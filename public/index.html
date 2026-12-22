@@ -37,6 +37,7 @@ try { if (!localStorage.getItem('finte-intro') && !matchMedia('(prefers-reduced-
     <div id="moves"></div>
     <div id="menu">
       <button id="again" class="main">Rematch</button>
+      <button id="leave">Leave</button>
       <button id="next">New opponent</button>
       <button id="habits">Show their habits</button>
       <p id="reveal"></p>
@@ -45,7 +46,18 @@ try { if (!localStorage.getItem('finte-intro') && !matchMedia('(prefers-reduced-
   <section id="poster">
     <p>Pick in secret. Reveal at once. First to five.</p>
     <button id="replay" aria-label="Finte. Play the intro again"></button>
-    <button id="play"><i></i><span>Play</span><i></i></button>
+    <div id="box">
+      <i></i>
+      <div id="status" role="status"><b></b><small id="link"></small></div>
+      <div id="buttons">
+        <button id="play" class="main">Play</button>
+        <button id="friend">Play a friend</button>
+        <button id="copy" class="main">Copy link</button>
+        <button id="fight" class="main">Fight</button>
+        <button id="cancel">Cancel</button>
+      </div>
+      <i></i>
+    </div>
   </section>
   <button id="sound" aria-pressed="true">Sound on</button>
 </main>
@@ -53,6 +65,7 @@ try { if (!localStorage.getItem('finte-intro') && !matchMedia('(prefers-reduced-
 <script src="bot.js"></script>
 <script src="fencer.js"></script>
 <script src="game.js"></script>
+<script src="online.js"></script>
 <script src="loader.js"></script>
 </body>
 </html>

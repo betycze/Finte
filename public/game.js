@@ -16,6 +16,7 @@ const STEP = 150;     // one step of ground
 const END = GAP / 2 + 110 + STEP;  // the piste ends here
 const SPEED = 0.78;   // pace of the exchange animation
 
+var net = null; // the online duel, see online.js
 let match = newMatch(), foe = 0, phase = 'start', left = 0, picks = [null, null];
 
 $('moves').innerHTML = MOVES.map(m => `<button id="m-${m}" data-m="${m}">${icon(m)}${NAMES[m]}<small></small></button>`).join('');
@@ -198,7 +199,7 @@ function measure() {
   W = innerWidth; H = innerHeight;
   canvas.width = W * d; canvas.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
   if (phase === 'start') {
-    poster.floor = floor = posterFloor(); poster.box = $('play').getBoundingClientRect(); poster.logo = $('replay').getBoundingClientRect();
+    poster.floor = floor = posterFloor(); poster.box = $('box').getBoundingClientRect(); poster.logo = $('replay').getBoundingClientRect();
     poster.base = base = W > H ? Math.min(H * .44 / 380, W / 1000) : Math.min(H * .34 / 380, W / 890);
     return draw();
   }
@@ -270,7 +271,7 @@ function drawPoster() {
     ctx.fillStyle = '#121016'; ctx.fillRect(0, y, W, H); drawStrip(); ctx.fillStyle = '#f4f3f8'; ctx.fillRect(0, y - 4 * poster.base, W, 4 * poster.base);
     ctx.restore();
   }
-  drawCords(shift); $('play').style.transform = cut ? `translateY(${shift}px)` : '';
+  drawCords(shift); $('box').style.transform = cut ? `translateY(${shift}px)` : '';
   if (cut > 0 && open < .5) { // the blade passes: a thin wedge from left to right
     const a = clamp01(cut / .16), t = H * .012 * (1 - open * 2), x = W * a; ctx.fillStyle = '#f4f3f8';
     ctx.beginPath(); ctx.moveTo(0, L); ctx.lineTo(x, L + (R - L) * a - t); ctx.lineTo(x + t * 5, L + (R - L) * a); ctx.lineTo(x, L + (R - L) * a + t); ctx.fill();
@@ -386,7 +387,7 @@ function hud() {
   [0, 1].forEach(p => {
     $('score' + p).textContent = match.score[p];
     const bad = isCornered(match, p);
-    $('note' + p).textContent = [bad && 'Cornered', match.noLunge[p] && 'can’t lunge'].filter(Boolean).join(', ').replace(/^c/, 'C');
+    $('note' + p).textContent = [bad && 'Cornered', match.noLunge[p] && 'can’t lunge', phase === 'pick' && net && (p ? net.locked : picks[0] && picks[0] !== 'none') && 'ready'].filter(Boolean).join(', ').replace(/^[cr]/, l => l.toUpperCase());
     $('note' + p).parentNode.parentNode.classList.toggle('bad', bad);
   });
   [...$('strip').children].forEach((e, i) => { e.className = (i === match.pos + 1 ? 'on ' : '') + (i !== 1 ? 'bad' : ''); });
@@ -417,20 +418,25 @@ function newRound() {
   document.querySelectorAll('.lit').forEach(e => e.classList.remove('lit'));
   toGuard(); Object.assign(cam, { tx: ground, tz: 1, want: 1 });
   scene = null; spark = null; burst = null; freeze = 0; beat = .25; stepAt = .5; slow = 1; slowLeft = 0;
-  picks = [null, botMove(foe, match, 1, legal(match, 1))]; // decided before the player picks
-  left = RULES.seconds;
-  bar(); $('count').textContent = RULES.seconds; // set before they become visible, or the old value flashes
+  picks = [null, net ? null : botMove(foe, match, 1, legal(match, 1))]; // decided before the player picks
+  left = net ? net.left() : RULES.seconds;
+  bar(); $('count').textContent = Math.max(1, Math.ceil(left)); // set before they become visible, or the old value flashes
   setPhase('pick'); say('', ''); hud(); measure();
 }
 
 function choose(m) {
   if (skipping || phase !== 'pick' || picks[0] || !legal(match, 0).includes(m)) return;
   picks[0] = m; sfx.pick();
+  if (net) { net.pick(m); wobble(0, 5); return hud(); } // the server answers when both have picked
   reveal(); // the bot has already decided, so there is nothing to wait for
 }
 
 function reveal() {
-  const r = resolve(match, [picks[0] || 'none', picks[1]]);
+  if (net) { if (!picks[0]) { picks[0] = 'none'; net.pick('none'); hud(); } return; }
+  showReveal([picks[0] || 'none', picks[1]]);
+}
+function showReveal(moves, state) {
+  const r = resolve(match, moves); if (state) r.state = state; // online, the server's word counts
   setPhase('reveal'); $('count').textContent = '';
   [0, 1].forEach(i => $('tag' + i).textContent = NAMES[r.moves[i]]);
   fencers.forEach(f => { f.q = []; f.tw = null; if (f.shown) f.pose = f.shown; });
@@ -447,6 +453,7 @@ function finish() {
   Object.assign(cam, { tx: ground, tz: 1, want: 1 });
   say(won ? 'Won' : 'Lost', won ? `You read them ${match.score.join('–')}.` : `They read you ${match.score[1]}–${match.score[0]}.`);
   $('reveal').textContent = ''; $('habits').hidden = false; $('habits').style.display = ''; hud(); measure();
+  if (net?.gone) { net.gone = false; $('call').lastChild.textContent += ' They left.'; }
 }
 
 // On the poster they fence for show: one lunges, the other parries, then they swap. Silent.
@@ -493,7 +500,7 @@ function greet() {
       sfx.clink(); wobble(0, 12); wobble(1, 12);
       const h = handOf(POSES.tap), d = GAP / 2 - POSES.tap.x - h[0];
       spark = { x: ground, y: h[1] + d * Math.tan(POSES.tap.bl * RAD), t: 0 };
-    }], [1.8, newRound]];
+    }], [1.8, () => net ? net.ready() : newRound()]];
   setPhase('greet'); hud(); measure();
 }
 
@@ -503,18 +510,18 @@ function frame(dt) {
   if (phase === 'start') showDuel(dt);
   else if (phase === 'pick') {
     idle += dt; fencers.forEach(f => animate(f, idle, dt));
-    const t = tension(); cam.tz = calm ? 1 : Math.min(1 + .13 * t * (1 - left / RULES.seconds), W / base / (GAP + 225));
+    const t = tension(); if (net) left = net.left() + dt; cam.tz = calm ? 1 : Math.min(1 + .13 * t * (1 - left / RULES.seconds), W / base / (GAP + 225));
     beat -= dt; if (t && beat <= 0) { sfx.heart(); beat = t > .8 ? .72 : .95; }
     stepAt -= dt; if (stepAt <= 0) { sfx.step(.45); stepAt = .74; }
     const before = Math.ceil(left); left -= dt;
     if (Math.ceil(left) !== before && left > 0 && !picks[0]) sfx.tick();
-    $('count').textContent = phase !== 'pick' ? '' : Math.max(1, Math.ceil(left));
+    $('count').textContent = phase !== 'pick' || left <= 0 ? '' : Math.max(1, Math.ceil(left));
     bar();
     if (left <= 0) reveal();
   } else if (phase === 'greet') {
     idle += dt; fencers.forEach(f => animate(f, idle, dt)); if (spark) spark.t += dt;
     while (greeting.length && greeting[0][0] <= idle) greeting.shift()[1]();
-  } else if (phase === 'end') {
+  } else if (phase === 'end' || phase === 'wait') {
     idle += dt; fencers.forEach(f => animate(f, idle, dt));
   } else if (phase === 'reveal') {
     let s = SPEED;
@@ -524,7 +531,7 @@ function frame(dt) {
     while (scene.ev.length && scene.ev[0].t <= scene.t) { const e = scene.ev.shift(); e.fn(); }
     fencers.forEach(f => animate(f, scene.t, dt));
     if (spark) spark.t += dt;
-    if (scene.t >= scene.end) match = scene.r.state, match.winner >= 0 ? finish() : newRound();
+    if (scene.t >= scene.end) match = scene.r.state, match.winner >= 0 ? finish() : net ? net.ready() : newRound();
   }
   if (phase === 'reveal' && scene) { // keep both fencers in frame
     const low = f => Math.max(0, 120 - f.pose.hy) * 1.7; // a fallen fencer takes up more room behind
@@ -534,7 +541,7 @@ function frame(dt) {
   const k = 1 - Math.exp(-dt * 11);
   cam.x += (cam.tx - cam.x) * k; cam.y += (cam.ty - cam.y) * k; cam.z += (cam.tz - cam.z) * k;
   shake *= Math.exp(-dt * 12); cheer *= Math.exp(-dt * 1.3);
-  tense += ((phase === 'pick' ? tension() : phase === 'reveal' ? tense : 0) - tense) * (1 - Math.exp(-dt * 5));
+  tense += ((phase === 'pick' ? tension() : phase === 'reveal' || phase === 'wait' ? tense : 0) - tense) * (1 - Math.exp(-dt * 5));
   if (burst) burst.t += dt;
   const bd = slowLeft > 0 ? dt * .45 : dt; bits.forEach(b => { b.t += bd; b.x += b.vx * bd; b.y += b.vy * bd; b.vy -= (b.dust ? 40 : 700) * bd; }); bits = bits.filter(b => b.t < b.life);
   fencers.forEach(f => { f.wt += dt; f.wob *= Math.exp(-dt * 6); });
@@ -544,14 +551,14 @@ function frame(dt) {
 // pointerdown reacts on press, not on release; click stays for keyboard focus + Enter
 for (const type of ['pointerdown', 'click']) $('moves').addEventListener(type, e => { const b = e.target.closest('button'); if (b) choose(b.dataset.m); });
 let skipping = false; // the tap that skips the salute must not also pick a move
-addEventListener('pointerdown', e => { skipping = phase === 'greet' && !e.target.closest('#sound'); if (skipping) newRound(); }, true);
+addEventListener('pointerdown', e => { skipping = phase === 'greet' && !net && !e.target.closest('#sound'); if (skipping) newRound(); }, true);
 addEventListener('keydown', e => {
   skipping = false;
-  if (phase === 'greet' && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab') { e.preventDefault(); return newRound(); }
+  if (phase === 'greet' && !net && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab') { e.preventDefault(); return newRound(); }
   if (KEYS[e.key] && phase === 'pick') { e.preventDefault(); if (!e.repeat) choose(KEYS[e.key]); }
 });
 $('play').onclick = () => start(false);
-$('again').onclick = () => start(true);
+$('again').onclick = () => net ? net.again() : start(true);
 $('next').onclick = () => start(false);
 $('habits').onclick = () => {
   const h = FOES[foe], line = (t, k) => `${t} they usually ${h[k][0]}. Punish it twice and they switch to ${h[k][1]}.`;
