@@ -267,7 +267,8 @@ function drawPoster() {
     ctx.save(); ctx.translate(0, top ? -shift : shift);
     if (cut) { ctx.beginPath(); ctx.moveTo(0, L); ctx.lineTo(W, R); ctx.lineTo(W, top ? 0 : H); ctx.lineTo(0, top ? 0 : H); ctx.clip(); }
     ctx.fillStyle = '#b9a5ff'; ctx.fillRect(0, 0, W, H); drawFan();
-    if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, r.x, r.y, r.width, r.height);
+    if (!calm && !logoArt.still) logoArt.draw(ctx, r, dpr, clamp01(cut / .16)); // back to the plain logo before the halves part
+    else if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, r.x, r.y, r.width, r.height);
     ctx.fillStyle = '#121016'; ctx.fillRect(0, y, W, H); drawStrip(); ctx.fillStyle = '#f4f3f8'; ctx.fillRect(0, y - 4 * poster.base, W, 4 * poster.base);
     ctx.restore();
   }
@@ -463,7 +464,9 @@ function showDuel(dt) {
     if (duel.rest) { duel.rest = 0; const x = reach('lunge', POSES.guard) - 20; fencers[0].pose = { ...POSES.lunge, x, bl: 24, ax: 112, ay: 22 }; fencers[1].pose = { ...POSES.parry }; burst = { ...clashAt(0, x), t: 0, life: 1e9 }; }
     return;
   }
-  duel.t += dt;
+  logoArt.tick(dt, document.documentElement.classList.contains('loading'));
+  const before = duel.t; duel.t += dt;
+  if (duel.by && before < 2.4 && duel.t >= 2.4) logoArt.play(); // between two attacks, so only one thing moves at a time
   if (duel.t > 3.3) {
     const a = duel.by = 1 - duel.by, x = reach('lunge', POSES.guard) - 20;
     duel.t = 0; duel.hit = false; duel.x = x; fencers.forEach(f => { f.q = []; });
