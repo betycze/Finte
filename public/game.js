@@ -23,17 +23,19 @@ let match = newMatch(), foe = 0, phase = 'start', left = 0, picks = [null, null]
 $('moves').innerHTML = MOVES.map(m => `<button id="m-${m}" data-m="${m}">${icon(m)}${NAMES[m]}<small></small></button>`).join('');
 
 // ---------- sound (all synthesized) ----------
-let ac, soundOn = true;
+let ac, soundOn = true; try { soundOn = localStorage.getItem('finte-sound') !== 'off'; } catch { }
 function wake() { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch { } }
+// Before the first tap the browser keeps sounds back, and they would all come at once with it.
+const audible = () => ac && soundOn && (ac.state === 'running' || navigator.userActivation?.hasBeenActive !== false);
 function tone(f, dur, vol, type = 'sine', to = f, delay = 0) {
-  if (!ac || !soundOn) return;
+  if (!audible()) return;
   const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur);
 }
 function noise(dur, vol, freq, to = freq) {
-  if (!ac || !soundOn) return;
+  if (!audible()) return;
   const t = ac.currentTime, b = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
@@ -524,7 +526,7 @@ function greet() {
 }
 
 function frame(dt) {
-  clock += dt; if (team) teamFrame(dt);
+  clock += dt; music.update(); if (team) teamFrame(dt);
   if (poster.on && phase !== 'start' && (poster.cut += dt / .6) >= 1) { poster.on = false; document.body.classList.remove('cut'); }
   if (phase === 'start') team || showDuel(dt);
   else if (phase === 'pick') {
@@ -585,7 +587,9 @@ $('habits').onclick = () => {
   $('reveal').textContent = [line('After you hit them,', 'hit'), line('After they hit you,', 'scored'), line('After no touch,', 'quiet'), 'If you retreat twice in a row, expect a feint.'].join('\n');
   $('habits').style.display = 'none'; measure();
 };
-$('sound').onclick = () => { soundOn = !soundOn; wake(); $('sound').textContent = soundOn ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', soundOn); };
+const showSound = () => { $('sound').textContent = soundOn ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', soundOn); };
+$('sound').onclick = () => { soundOn = !soundOn; wake(); showSound(); try { localStorage.setItem('finte-sound', soundOn ? 'on' : 'off'); } catch { } };
+showSound();
 logo.onload = () => { if (phase === 'start') draw(); };
 addEventListener('resize', measure);
 new ResizeObserver(measure).observe($('view'));
