@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Finte</title>
+<meta name="description" content="A two-minute fencing duel in your browser where the better reader wins. Pick lunge, parry, feint or retreat in secret and make them believe.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&display=swap">
+<link rel="preload" href="font/EhmckeFederfraktur.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+// first visit: cover the page with the loading screen before anything is drawn
+try { if (!localStorage.getItem('finte-intro') && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('loading'); } catch { }
+</script>
+</head>
+<body data-phase="start">
+<div id="loader"></div>
+<canvas id="stage" aria-hidden="true"></canvas>
+<main>
+  <header>
+    <div class="side you"><b id="score0">0</b><span>You<small id="note0"></small></span></div>
+    <div id="mid"><div id="clock"><i></i></div><div id="strip" aria-hidden="true"><i></i><i></i><i></i></div></div>
+    <div class="side foe"><span>Opponent<small id="note1"></small></span><b id="score1">0</b></div>
+  </header>
+
+  <section id="view">
+    <div id="intro">
+      <button id="replay" aria-label="Finte. Play the intro again"><img class="logo" src="finte-bone.svg" alt=""></button>
+      <p>Pick a move in secret. Both reveal at once. First to five points wins.</p>
+      <p>Retreat dodges a lunge. Retreat from a feint and you lose ground. Cornered, you can’t retreat and a hit on you counts double.</p>
+    </div>
+    <div id="count" aria-hidden="true"></div>
+    <div id="call" role="status"><strong></strong><span></span></div>
+    <div id="tag0" class="tag"></div>
+    <div id="tag1" class="tag"></div>
+  </section>
+
+  <footer>
+    <div id="log" aria-label="Last exchanges"></div>
+    <div id="moves"></div>
+    <div id="menu">
+      <button id="play" class="main">Play</button>
+      <button id="again" class="main">Rematch</button>
+      <button id="next">New opponent</button>
+      <button id="habits">Show their habits</button>
+      <p id="reveal"></p>
+    </div>
+  </footer>
+  <button id="sound" aria-pressed="true">Sound on</button>
+</main>
+<script src="rules.js"></script>
+<script src="bot.js"></script>
+<script src="fencer.js"></script>
+<script src="game.js"></script>
+<script src="loader.js"></script>
+</body>
+</html>
