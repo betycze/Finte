@@ -5,7 +5,7 @@ A 2D fencing duel in the browser. The better reader wins, not the faster hand.
 - `public/` is the game, plain files with no build step.
 - `public/rules.js` holds the rules as pure functions. The browser and the server use the same file.
 - `src/worker.js` runs online duels. Each duel is one Cloudflare Durable Object that owns the clock, both secret picks and the result.
-- `src/relay.js` runs online team relays: six seats, a bot in every empty one. `src/room.js` is what it shares with a duel.
+- `src/relay.js` runs online team relays: six seats, a bot in every empty one. A bot fences alone. When two friends share a team, one of them can take the third bout instead. `src/room.js` is what it shares with a duel.
 - `public/online.js` is the browser side of an online duel: the invite link, sending the pick, reconnecting.
 - `public/kits.js` holds the jackets: six colours, twelve countries, and the rule that changes the opponent's jacket when two look alike.
 - `public/pick.js` is the screen where you pick a jacket and one of five named opponents.

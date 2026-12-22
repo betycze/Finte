@@ -9,6 +9,7 @@ const FENCERS = [
 ];
 const recall = (k, ok, or) => { try { const v = localStorage.getItem(k); return ok(v) ? v : or; } catch { return or; } }, keep = (k, v) => { try { localStorage.setItem(k, v); } catch { } };
 let myKit = recall('finte-kit', v => KITS[v] && v, 'red'), rival = recall('finte-foe', v => v === '?' || FENCERS[v], '0'), theirKit = 'green';
+let myNick = cleanNick(recall('finte-nick', v => v, '')); // only friends you play online see it
 let looks = [KITS.red, KITS.green], pickFrom, tab = 0, tellKit = () => { };
 
 // Who wears what right now. Scores, lamps and marks take their colours from here too.

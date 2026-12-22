@@ -37,4 +37,6 @@ function resolve(state, moves) {
   if (Math.max(...s.score) >= target) s.winner = s.score[0] > s.score[1] ? 0 : 1;
   return { state: s, moves: m, points, both, cancelled, pushed };
 }
-if (typeof module !== 'undefined') module.exports = { RULES, MOVES, TEAM_GATES, newMatch, isCornered, legal, resolve };
+// A nickname as others may see it: letters, digits, spaces and _ . - only, so it can never be markup.
+const cleanNick = v => typeof v === 'string' ? [...v.normalize('NFKC').replace(/[^\p{L}\p{M}\p{N} _.-]/gu, '').replace(/ +/g, ' ').trim()].slice(0, 12).join('').trim() : '';
+if (typeof module !== 'undefined') module.exports = { cleanNick, RULES, MOVES, TEAM_GATES, newMatch, isCornered, legal, resolve };

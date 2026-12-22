@@ -408,14 +408,14 @@ function hud() {
     $('note' + p).parentNode.parentNode.classList.toggle('bad', bad);
   });
   [...$('strip').children].forEach((e, i) => { e.className = (i === match.pos + 1 ? 'on ' : '') + (i !== 1 ? 'bad' : ''); });
-  const ok = legal(match, 0);
+  const ok = legal(match, 0); $('moves').classList.toggle('watch', !!team?.watching);
   MOVES.forEach(m => {
     const b = $('m-' + m), can = ok.includes(m);
-    b.disabled = phase !== 'pick' || !can || !!picks[0]; b.classList.toggle('no', !can); b.classList.toggle('on', picks[0] === m);
+    b.disabled = phase !== 'pick' || !can || !!picks[0] || !!team?.watching; b.classList.toggle('no', !can); b.classList.toggle('on', picks[0] === m);
     b.lastChild.textContent = m === 'retreat' ? (can ? 'Dodges' : 'No room')
       : !can ? 'Not now' : 'Beats ' + RULES.beats[m][0];
   });
-  $('note1').parentNode.firstChild.data = net ? 'Opponent' : FENCERS[foe].name;
+  $('note1').parentNode.firstChild.data = net ? net.them || 'Opponent' : FENCERS[foe].name; $('note0').parentNode.firstChild.data = net && myNick || 'You';
   if (team) teamHud();
   const rows = match.log.slice(-8);
   $('log').innerHTML = rows.length ? `<div><span>${team ? team.up[0].name : 'You'}</span><span>${team ? team.up[1].name : 'Them'}</span></div>` + rows.map(e =>
@@ -445,7 +445,7 @@ function newRound() {
 }
 
 function choose(m) {
-  if (skipping || phase !== 'pick' || picks[0] || !legal(match, 0).includes(m)) return;
+  if (skipping || phase !== 'pick' || picks[0] || team?.watching || !legal(match, 0).includes(m)) return;
   picks[0] = m; sfx.pick();
   if (net) { net.pick(m); wobble(0, 5); return hud(); } // the server answers when both have picked
   reveal(); // the bot has already decided, so there is nothing to wait for

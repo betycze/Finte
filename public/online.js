@@ -11,7 +11,7 @@
   function connect() {
     clearTimeout(beat);
     if (ws) { ws.onclose = null; ws.close(); }
-    const sock = ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/${kind}/${code}?k=${key}&c=${myKit}`);
+    const sock = ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/${kind}/${code}?k=${key}&c=${myKit}&n=${encodeURIComponent(myNick)}`);
     silent = 0;
     const pulse = () => { if (sock !== ws) return; if (++silent > 3) return lost(); try { sock.send('ping'); } catch { } beat = setTimeout(pulse, 5000); };
     sock.onopen = () => { tries = 0; pulse(); };
@@ -42,7 +42,7 @@
   }
 
   const net = {
-    note: '', locked: false, mates: false, hints: [],
+    note: '', them: '', locked: false, mates: false, hints: [],
     isReady: p => p ? net.locked : team && !team.mine ? net.mates : picks[0] && picks[0] !== 'none',
     left: () => (due - performance.now()) / 1000,
     pick(m) { if (m === 'none' && team && !team.mine) return; send({ t: 'pick', n, move: m }); },
@@ -56,11 +56,11 @@
   let latest = null, amReady = false, wantsAgain = false; // latest: the line-up came while the result of the last match is still on screen
   function roster(r) {
     if (!team?.men) { team = newTeam(); team.men = {}; }
-    const man = m => Object.assign(team.men[m.id] ??= { id: m.id, up: 0, call: null, from: null, pose: null, foe: 0 }, { name: m.you ? 'You' : m.name, bot: m.bot, you: m.you });
+    const man = m => Object.assign(team.men[m.id] ??= { id: m.id, up: 0, call: null, from: null, pose: null, foe: 0 }, { name: m.you ? 'You' : m.name, bot: m.bot, you: m.you, twice: m.twice });
     team.sides = [r.us.map(man), r.them.map(man)]; team.online = lineup;
   }
   const lineup = {
-    place: k => send({ t: 'place', k }), cross: () => send({ t: 'cross' }), go: () => send({ t: 'go', on: !amReady }),
+    place: k => send({ t: 'place', k }), cross: () => send({ t: 'cross' }), go: () => send({ t: 'go', on: !amReady }), third: id => send({ t: 'third', id }),
   };
   function toLobby() {
     const m = latest; latest = null; wantsAgain = false; window.net = null; document.body.classList.remove('online', 'gone', 'cut'); document.documentElement.classList.remove('flip');
@@ -72,6 +72,10 @@
     roster(m.r); team.bout = 0; team.swap = 1; team.shown = team.sides[1]; Object.values(team.men).forEach(x => { x.call = null; x.up = 0; x.from = x.was = null; });
     amReady = m.you; const me = [...m.r.us].find(x => x.you).name;
     team.note = m.people < 2 ? `You are ${me}. Send the link, or start with bots.` : m.ready ? `You are ${me}. ${m.ready} of ${m.people} ready.` : `You are ${me}. Tap a ? to change teams.`;
+    const pair = team.sides[0].filter(x => !x.bot && !x.twice), spare = team.sides[0].find(x => x.bot || x.twice), twice = spare?.twice;
+    if (twice && !m.ready) team.note = 'Tap a number to change the order.';
+    document.body.classList.toggle('pair', pair.length === 2);
+    $('third').innerHTML = pair.length === 2 ? '<span>Third fencer</span>' + [{ id: '', name: 'Bot', on: !twice }, ...pair.sort((a, b) => !!b.you - !!a.you).map(x => ({ ...x, on: twice && spare.name === x.name && spare.you === x.you }))].map(x => `<button data-id="${x.id}" aria-pressed="${!!x.on}" ${x.on ? 'class="on"' : ''}>${x.name}</button>`).join('') : '';
     $('ready').textContent = m.people < 2 ? 'Start' : amReady ? 'Not yet' : 'Ready'; $('ready').classList.toggle('on', amReady);
     document.body.classList.add('team', 'room'); burst = null; bits = []; document.body.dataset.lobby = 'team'; lineUp(); measure();
   }
@@ -103,6 +107,7 @@
   }
 
   function on(m) {
+    if ('nick' in m) net.them = m.nick;
     if ('kit' in m) { theirKit = KITS[m.kit] ? m.kit : 'green'; setLooks(); }
     if (m.t === 'full') return stop(kind === 'relay' ? 'All six places are taken.' : 'This duel already has two fencers.');
     if (kind === 'relay') return onRelay(m);
@@ -162,6 +167,12 @@
   $('copy').textContent = label;
   const home = () => { if (joined || window.net) send({ t: 'leave' }); location.href = location.pathname; };
   $('leave').onclick = home; $('cancel').onclick = () => choosing ? closePick() : home();
+  $('third').onclick = e => { const b = e.target.closest('button'); if (b) { wake(); sfx.pick(); lineup.third(b.dataset.id === '' ? null : +b.dataset.id); } };
+  let typing = 0; const tellNick = () => { clearTimeout(typing); if (joined && phase === 'start') send({ t: 'nick', nick: myNick }); };
+  $('nick').value = myNick;
+  $('nick').oninput = () => { myNick = cleanNick($('nick').value); keep('finte-nick', myNick); clearTimeout(typing); typing = setTimeout(tellNick, 300); };
+  $('nick').onchange = () => { $('nick').value = myNick; tellNick(); };
+  $('nick').onkeydown = e => { if (e.key === 'Enter') $('nick').blur(); };
   tellKit = () => { if (kind === 'duel') send({ t: 'kit', kit: myKit }); };
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden && ws && ws.readyState > 1 && !(ended && phase === 'end') && document.body.dataset.lobby !== 'dead') { tries = 0; connect(); } });

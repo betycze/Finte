@@ -4,10 +4,10 @@ import rules from '../public/rules.js';
 const { legal, resolve } = rules, BASE = process.env.BASE || 'http://localhost:8799';
 const id = n => Array.from({ length: n }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.random() * 31 | 0]).join('');
 const sleep = ms => new Promise(r => setTimeout(r, ms)), rnd = a => a[Math.random() * a.length | 0];
-function join(code, key = id(24)) {
+function join(code, key = id(24), nick = '') {
   const c = { key, all: [], room: null, last: null };
   c.connect = () => {
-    const ws = c.ws = new WebSocket(`${BASE.replace('http', 'ws')}/api/relay/${code}?k=${key}`, { headers: { origin: BASE } });
+    const ws = c.ws = new WebSocket(`${BASE.replace('http', 'ws')}/api/relay/${code}?k=${key}&n=${encodeURIComponent(nick)}`, { headers: { origin: BASE } });
     ws.onmessage = e => { const m = JSON.parse(e.data); m.at = Date.now(); c.all.push(m); if (m.t === 'room') c.room = m; if (m.r) c.r = m.r; if (m.state) c.last = m; c.on?.(m); };
     ws.onclose = e => { c.closed = e.code; if (e.code === 4002) c.connect(); };
   };
@@ -21,7 +21,7 @@ function join(code, key = id(24)) {
 // Plays by itself: picks or calls at random, and is always ready for more.
 const auto = c => { c.on = m => {
   if (m.t === 'start') c.send({ t: 'ready', n: m.n });
-  if (m.t === 'round') { const mate = m.r.us[m.r.bout]; c.sent = null; if (mate.you || mate.bot || Math.random() < .5) c.send({ t: 'pick', n: m.n, move: c.sent = rnd(legal(m.state, 0)) }); }
+  if (m.t === 'round') { const mate = m.r.us[m.r.bout]; c.sent = null; if (mate.you || Math.random() < .5) c.send({ t: 'pick', n: m.n, move: c.sent = rnd(legal(m.state, 0)) }); }
   if (m.t === 'reveal' || m.t === 'wait') c.send({ t: 'ready', n: m.n });
 }; return c; };
 const bye = (...c) => c.forEach(x => x.ws.close());
@@ -52,11 +52,32 @@ const tests = {
     assert.ok(p.slice(0, 3).some(c => c.all.some(m => m.t === 'call')));
     p[1].send({ t: 'again' }); const back = p[2]; back.room = null; await back.when(() => back.room); assert.equal(back.room.ready, 0); bye(...p);
   },
-  async 'alone with five bots: a call is obeyed, silence is not waited for'() {
-    const c = join(id(8)); await c.when(() => c.room); c.send({ t: 'place', k: 2 }); await c.when(() => c.me() === 2); c.send({ t: 'go', on: true });
-    const s = await c.until(m => m.t === 'start'); c.send({ t: 'ready', n: s.n }); const r = await c.until(m => m.t === 'round'); assert.equal(r.span, 2);
-    c.send({ t: 'pick', n: r.n, move: 'feint' }); const v = await c.until(m => m.t === 'reveal'); assert.equal(v.moves[0], 'feint'); assert.ok(v.at - r.at < 500);
-    c.send({ t: 'ready', n: v.n }); const r2 = await c.until(m => m.t === 'round' && m.n > r.n), v2 = await c.until(m => m.t === 'reveal' && m.n > r.n); assert.ok(v2.moves[0] !== 'none' && v2.at - r2.at < 3300); bye(c);
+  async 'a bot fences alone: a call for it is ignored and nobody waits for one'() {
+    const c = join(id(8)); await c.when(() => c.room); c.send({ t: 'place', k: 2 }); await c.when(() => c.me() === 2); c.send({ t: 'third', id: 0 }); c.send({ t: 'go', on: true });
+    const s = await c.until(m => m.t === 'start'); assert.equal(s.r.us.filter(m => m.you).length, 1); c.send({ t: 'ready', n: s.n });
+    for (let n = s.n, k = 0; k < 3; k++) {
+      const r = await c.until(m => m.t === 'round' && m.n > n); assert.equal(r.span, 2); n = r.n; c.send({ t: 'pick', n, move: rnd(legal(r.state, 0)) });
+      const v = await c.until(m => m.t === 'reveal' && m.n === n); assert.ok(v.at - r.at > 1900 && v.at - r.at < 3300); assert.ok(!v.moves.includes('none')); c.send({ t: 'ready', n });
+    }
+    assert.ok(!c.all.some(m => m.t === 'locked' || m.t === 'call')); bye(c);
+  },
+  async 'two friends: one takes the third bout, both set the order, nicks are clean'() {
+    const code = id(8), a = join(code, id(24), ' Rad<b>ek '); await a.when(() => a.room); const b = join(code, id(24), 'Max'); await a.when(() => a.room.people === 2); await b.when(() => b.room);
+    const names = c => c.r.us.map(m => m.name).join(), seat = c => c.r.us.find(m => m.you && !m.twice).id, B = seat(b), at = c => c.r.us.findIndex(m => m.id === B);
+    assert.ok(names(b).includes('Radbek') && names(b).includes('Max')); assert.equal(b.r.us.concat(b.r.them).filter(m => m.name === 'Max').length, 1);
+    a.send({ t: 'third', id: 5 }); a.send({ t: 'third', id: 'x' }); a.send({ t: 'third', id: seat(a) }); await b.when(() => b.r.us.filter(m => m.name === 'Radbek').length === 2); assert.equal(a.r.us.filter(m => m.you).length, 2);
+    const seen = new Set([at(a)]); for (let k = 0; k < 2; k++) { const o = at(a); a.send({ t: 'place', k: o }); await a.when(() => at(a) !== o); seen.add(at(a)); } assert.equal(seen.size, 3); // every order
+    b.send({ t: 'place', k: 1 }); await a.when(() => at(a) === 1); b.send({ t: 'nick', nick: 'Dana' }); await a.when(() => names(a) === 'Radbek,Dana,Radbek');
+    auto(a); auto(b); a.send({ t: 'go', on: true }); b.send({ t: 'go', on: true }); await a.when(() => a.all.some(m => m.t === 'reveal' && Math.max(...m.state.score) === 15), 60000);
+    for (const c of [a, b]) for (const m of c.all) if (m.t === 'round') { assert.equal(m.r.us[m.r.bout].you, (m.r.bout === 1) === (c === b)); assert.equal(m.span, 3); assert.deepEqual(m.hints, []); }
+    const bad = a.all.filter(m => m.t === 'reveal' && m.moves[0] === 'none'); assert.equal(bad.length, 0);
+    a.send({ t: 'again' }); a.room = null; await a.when(() => a.room); const x = join(code); await x.when(() => x.room); await a.when(() => a.r.us.filter(m => !m.bot).length === 3); assert.equal(a.r.us.filter(m => m.you).length, 1); // a third friend gets that place
+    bye(a, b, x);
+  },
+  async 'the one with two bouts leaves: bots take both, and gives them back on return'() {
+    const code = id(8), a = auto(join(code)); await a.when(() => a.room); const b = auto(join(code)); await b.when(() => b.room && b.room.people === 2); const A = a.r.us.find(m => m.you).id;
+    b.send({ t: 'third', id: A }); await a.when(() => a.r.us.filter(m => m.you).length === 2); a.send({ t: 'go', on: true }); b.send({ t: 'go', on: true }); await b.until(m => m.t === 'round');
+    a.ws.close(); await b.when(() => b.r.us.filter(m => m.bot).length === 2); a.connect(); await b.when(() => b.r.us.every(m => !m.bot)); assert.equal(b.r.us.filter(m => m.you).length, 1); bye(a, b);
   },
   async 'cheating is ignored, no pick is a hesitation'() {
     const c = join(id(8)); await c.when(() => c.room); c.send({ t: 'place', k: 0 }); await c.when(() => c.me() === 0); c.send({ t: 'go', on: true });

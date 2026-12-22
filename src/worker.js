@@ -2,7 +2,7 @@
 // A pick never leaves this file before both are in or the time is up.
 import { Room, swap, EMPTY, GRACE, SETTLE } from './room.js';
 import rules from '../public/rules.js';
-const { RULES, MOVES, newMatch, legal, resolve } = rules;
+const { RULES, MOVES, newMatch, legal, resolve, cleanNick } = rules;
 
 const RETURN = 30000; // time to come back after a lost connection
 
@@ -32,8 +32,8 @@ function viewFor(seat, s) {
 const kitName = k => /^[a-z]{2,8}$/.test(k || '') ? k : ''; // only a name, the browsers know what it looks like
 
 export class Duel extends Room {
-  // Messages that start or restore a picture also say what the opponent wears.
-  send(seat, msg) { super.send(seat, msg.t === 'start' || msg.state ? { ...msg, kit: this.s.kits?.[1 - seat] || '' } : msg); }
+  // Messages that start or restore a picture also say who the opponent is and what they wear.
+  send(seat, msg) { super.send(seat, msg.t === 'start' || msg.state ? { ...msg, kit: this.s.kits?.[1 - seat] || '', nick: this.s.nicks?.[1 - seat] || '' } : msg); }
   constructor(ctx, env) {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
@@ -43,13 +43,13 @@ export class Duel extends Room {
 
   // ---------- joining ----------
   async fetch(req) {
-    const key = new URL(req.url).searchParams.get('k'), s = this.s, [client, server] = Object.values(new WebSocketPair());
+    const query = new URL(req.url).searchParams, key = query.get('k'), s = this.s, [client, server] = Object.values(new WebSocketPair());
     let seat = s.keys.indexOf(key);
     if (seat < 0) seat = s.keys.indexOf(null);
     if (seat < 0 && s.phase !== 'lobby') seat = [0, 1].find(i => !this.here(i)) ?? -1; // back with the link but a new browser tab
     if (seat < 0) { server.accept(); server.send('{"t":"full"}'); server.close(4000, 'full'); return new Response(null, { status: 101, webSocket: client }); }
     for (const w of this.sockets(seat)) { w.serializeAttachment({ seat, old: true }); try { w.close(4001, 'replaced'); } catch { } }
-    s.keys[seat] = key; (s.kits ??= ['', ''])[seat] = kitName(new URL(req.url).searchParams.get('c'));
+    s.keys[seat] = key; (s.kits ??= ['', ''])[seat] = kitName(query.get('c')); (s.nicks ??= ['', ''])[seat] = cleanNick(query.get('n'));
     this.ctx.acceptWebSocket(server, ['s' + seat]); server.serializeAttachment({ seat });
     await this.joined(seat);
     return new Response(null, { status: 101, webSocket: client });
@@ -112,6 +112,8 @@ export class Duel extends Room {
       await this.save(); this.send(1 - i, { t: 'again' });
     } else if (m.t === 'kit' && s.phase === 'lobby') {
       (s.kits ??= ['', ''])[i] = kitName(m.kit); await this.save();
+    } else if (m.t === 'nick' && s.phase === 'lobby') {
+      (s.nicks ??= ['', ''])[i] = cleanNick(m.nick); await this.save();
     } else if (m.t === 'leave') {
       if (['wait', 'pick', 'pause'].includes(s.phase)) await this.forfeit(i);
       ws.close(1000, 'bye');

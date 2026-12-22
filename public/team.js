@@ -1,5 +1,5 @@
 // Team relay: three against three, one after another, and the score is handed on. First to 5, then 10, then 15.
-// Offline all others are bots; online friends take their places, see online.js. You fence one of the three bouts. In the others you call moves from the bench, and in yours the bench calls for you.
+// Offline all others are bots; online friends take their places, see online.js. You fence one of the three bouts. In the others you call moves from the bench, and in yours the bench calls for you. Online a bot takes no calls.
 const MATES = ['Ada', 'Max', 'Leo', 'Eva'], RIVALS = ['Nia', 'Tom', 'Zoe', 'Kai', 'Rex'];
 const REST = [{ ...POSES.salute, bl: -62, ay: -60, ax: 40 }, { ...POSES.none, bl: -60 }]; // waiting, tip on the floor
 const PATHS = Object.fromEntries(Object.entries(ICONS).map(([k, v]) => [k, new Path2D(v.match(/d="([^"]+)"/)[1])]));
@@ -15,6 +15,7 @@ function newTeam() {
     shown: shuffle([...them]), // how they line up before the match, not the real order
     bout: 0, swap: 1, hints: [], note: '',
     get mine() { return this.sides[0][this.bout].you; },
+    get watching() { return !!net && this.sides[0][this.bout].bot !== false; }, // a bot fences this bout alone
     get up() { return [this.sides[0][this.bout], this.sides[1][this.bout]]; },
     span: () => team.mine ? RULES.seconds : 2,
   };
@@ -92,6 +93,7 @@ function drawSquad(zoom, ground0, bg, flip) {
       drawFencer(ctx, pose, { ...c, gap: poster.on ? '#121016' : bg });
       if (t) ctx.scale(-1, 1);
       if (!start && !poster.on && k === 1) {
+        if (m.name === team.up[t].name && m.bot === false && !m.call) { ctx.restore(); return; } // the same person is on the piste now
         ctx.scale(1, -1); ctx.font = '700 38px Archivo, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#a9a3b8'; ctx.fillText(m.name, 0, 56);
         if (m.call) { // the move they would play
           ctx.fillStyle = '#f4f3f8'; ctx.beginPath(); ctx.roundRect(-60, -510, 120, 116, 22); ctx.moveTo(-20, -396); ctx.lineTo(20, -396); ctx.lineTo(0, -362); ctx.fill();
@@ -149,8 +151,8 @@ function teamPick(gone) { // during a pick: hints arrive, a teammate decides alo
 }
 function teamHud() {
   [0, 1].forEach(p => {
-    $('note' + p).parentNode.firstChild.data = team.up[p].name; $('bar' + p).style.width = match.score[p] / TEAM_GATES[2] * 100 + '%';
-    if (!p && !team.mine && !$('note0').textContent && phase === 'pick') $('note0').textContent = picks[0] && picks[0] !== 'none' ? 'You called ' + picks[0] : team.up[0].bot === false ? 'Call a move for them' : 'Call a move or watch';
+    $('note' + p).parentNode.firstChild.data = team.up[p].you && net && myNick || team.up[p].name; $('bar' + p).style.width = match.score[p] / TEAM_GATES[2] * 100 + '%';
+    if (!p && !team.mine && !$('note0').textContent && phase === 'pick') $('note0').textContent = picks[0] && picks[0] !== 'none' ? 'You called ' + picks[0] : team.watching ? 'A bot, fencing alone' : team.up[0].bot === false ? 'Call a move for them' : 'Call a move or watch';
   });
   [...$('gates').children].forEach(e => e.classList.toggle('on', +e.textContent === match.target));
   MOVES.forEach(m => { $('m-' + m).dataset.calls = team.mine && phase === 'pick' ? waiting(0).filter(w => w.call === m).map(w => w.name[0]).join('') : ''; });
