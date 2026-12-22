@@ -18,6 +18,7 @@ const SPEED = 0.78;   // pace of the exchange animation
 
 var net = null; // the online duel, see online.js
 var team = null; // the team relay, see team.js
+var choosing = false; // the screen where you pick a kit and an opponent, see pick.js
 let match = newMatch(), foe = 0, phase = 'start', left = 0, picks = [null, null];
 
 $('moves').innerHTML = MOVES.map(m => `<button id="m-${m}" data-m="${m}">${icon(m)}${NAMES[m]}<small></small></button>`).join('');
@@ -197,7 +198,7 @@ function animate(f, t, dt) {
 let W = 0, H = 0, dpr = 1, floor = 0, base = 1;
 // The start poster. cut runs 0 to 1 after Play: a slash, then the halves fly apart and the arena is behind them.
 const logo = new Image(), poster = { cut: 0, on: true, floor: 0, base: 1, logo: null, box: null, cords: null };
-const posterFloor = () => H * (W > H ? .74 : .66);
+const posterFloor = () => H * (choosing ? W < H ? .45 : H < 480 ? .56 : .68 : W > H ? .74 : .66);
 logo.src = 'finte-ink.svg';
 function measure() {
   const d = dpr = Math.min(2, devicePixelRatio || 1);
@@ -205,7 +206,7 @@ function measure() {
   canvas.width = W * d; canvas.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
   if (phase === 'start') {
     poster.floor = floor = posterFloor(); poster.box = $('box').getBoundingClientRect(); poster.logo = $('replay').getBoundingClientRect();
-    poster.base = base = W > H ? Math.min(H * .44 / 380, W / 1000) : Math.min(H * .34 / 380, W / 890);
+    poster.base = base = choosing ? Math.min(W > H ? H * (H < 480 ? .37 : .43) / 380 : H * (H < 620 ? .21 : .25) / 380, W / (W > H ? 1050 : 860), (floor - 12) / 390) : W > H ? Math.min(H * .44 / 380, W / 1000) : Math.min(H * .34 / 380, W / 890);
     if (team) teamPlaces();
     return draw();
   }
@@ -273,20 +274,22 @@ function drawPoster() {
     ctx.save(); ctx.translate(0, top ? -shift : shift);
     if (cut) { ctx.beginPath(); ctx.moveTo(0, L); ctx.lineTo(W, R); ctx.lineTo(W, top ? 0 : H); ctx.lineTo(0, top ? 0 : H); ctx.clip(); }
     ctx.fillStyle = '#b9a5ff'; ctx.fillRect(0, 0, W, H); drawFan();
-    if (team) drawTeamPoster();
+    if (choosing) drawPickPoster();
+    else if (team) drawTeamPoster();
     else if (!calm && !logoArt.still) logoArt.draw(ctx, r, dpr, clamp01(cut / .16)); // back to the plain logo before the halves part
     else if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, r.x, r.y, r.width, r.height);
-    ctx.fillStyle = '#121016'; ctx.fillRect(0, y, W, H); team || drawStrip(); ctx.fillStyle = '#f4f3f8'; ctx.fillRect(0, y - 4 * poster.base, W, 4 * poster.base);
+    ctx.fillStyle = '#121016'; ctx.fillRect(0, y, W, H); team || choosing || drawStrip(); ctx.fillStyle = '#f4f3f8'; ctx.fillRect(0, y - 4 * poster.base, W, 4 * poster.base);
     if (team && W < H) ctx.fillRect(0, team.poster[1][0].y - 2, W, 3); // their line
     ctx.restore();
   }
-  team || drawCords(shift); $('box').style.transform = cut ? `translateY(${shift}px)` : '';
+  team || choosing || drawCords(shift); $('box').style.transform = cut ? `translateY(${shift}px)` : '';
   if (cut > 0 && open < .5) { // the blade passes: a thin wedge from left to right
     const a = clamp01(cut / .16), t = H * .012 * (1 - open * 2), x = W * a; ctx.fillStyle = '#f4f3f8';
     ctx.beginPath(); ctx.moveTo(0, L); ctx.lineTo(x, L + (R - L) * a - t); ctx.lineTo(x + t * 5, L + (R - L) * a); ctx.lineTo(x, L + (R - L) * a + t); ctx.fill();
   }
 }
 
+const lilacBands = c => { c.fillStyle = '#b9a5ff'; for (let x = 2; x < 130; x += 20) c.fillRect(x, -40, 9, 80); };
 function draw() {
   const flip = document.documentElement.classList.contains('flip');
   const bg = flip ? '#b9a5ff' : '#121016', ink = '#121016', bone = '#f4f3f8';
@@ -321,9 +324,9 @@ function draw() {
 
   if (team) drawSquad(zoom, ground0, bg, flip);
   const cols = [
-    { suit: flip ? ink : '#f23d27', legs: flip ? ink : '#f23d27', shoe: bone, light: bone, stripe: false },
-    { suit: flip ? ink : '#4fe0a0', legs: bone, shoe: flip ? ink : '#4fe0a0', light: bone, stripe: true },
-  ];
+    { suit: ink, armF: ink, armB: ink, legs: ink, shin: ink, shoe: bone, light: bone },
+    { suit: ink, armF: ink, armB: ink, legs: bone, shin: ink, shoe: ink, light: bone, pat: lilacBands },
+  ].map((c, i) => flip ? c : dress(looks[i], i ? -1 : 1)); // at the moment of a hit only two shapes are left
   const lead = scene && scene.r.points[1] ? [0, 1] : [1, 0];
   for (const i of team && phase === 'start' ? [] : lead) {
     const f = fencers[i], p = { ...f.pose }, off = team && ringOffset(i, zoom, ground0);
@@ -412,6 +415,7 @@ function hud() {
     b.lastChild.textContent = m === 'retreat' ? (can ? 'Dodges' : 'No room')
       : !can ? 'Not now' : 'Beats ' + RULES.beats[m][0];
   });
+  $('note1').parentNode.firstChild.data = net ? 'Opponent' : FENCERS[foe].name;
   if (team) teamHud();
   const rows = match.log.slice(-8);
   $('log').innerHTML = rows.length ? `<div><span>${team ? team.up[0].name : 'You'}</span><span>${team ? team.up[1].name : 'Them'}</span></div>` + rows.map(e =>
@@ -499,13 +503,13 @@ const clashAt = (i, x) => ({ x: worldX(i, tipOf({ ...POSES.lunge, x })[0] - 40),
 
 function start(sameFoe) {
   wake();
-  if (!sameFoe) { const o = foe; do foe = Math.floor(Math.random() * FOES.length); while (foe === o && match.log.length); }
+  if (!sameFoe) foe = rival === '?' ? Math.floor(Math.random() * FOES.length) : +rival;
   if (poster.on) {
-    sfx.whoosh(); sfx.clash(); if (calm) poster.on = false; else document.body.classList.add('cut');
+    sfx.whoosh(); sfx.clash(); if (calm) { poster.on = false; if (choosing) donePick(); } else document.body.classList.add('cut');
     fencers.forEach(f => { if (f.shown) f.pose = f.shown; }); bits = [];
   }
   if (team) foe = team.up[1].foe;
-  match = team ? freshBout([0, 0]) : newMatch(); greet();
+  match = team ? freshBout([0, 0]) : newMatch(); greet(); setLooks();
 }
 
 // Before the first exchange: both salute, then touch blades for luck. Any key or tap skips it.
@@ -527,8 +531,8 @@ function greet() {
 
 function frame(dt) {
   clock += dt; music.update(); if (team) teamFrame(dt);
-  if (poster.on && phase !== 'start' && (poster.cut += dt / .6) >= 1) { poster.on = false; document.body.classList.remove('cut'); }
-  if (phase === 'start') team || showDuel(dt);
+  if (poster.on && phase !== 'start' && (poster.cut += dt / .6) >= 1) { poster.on = false; document.body.classList.remove('cut'); if (choosing) donePick(); }
+  if (phase === 'start') team || (choosing ? showKits(dt) : showDuel(dt));
   else if (phase === 'pick') {
     idle += dt; fencers.forEach(f => animate(f, idle, dt));
     const t = tension(); if (net) left = net.left() + dt; cam.tz = calm ? 1 : Math.min(1 + .13 * t * (1 - left / RULES.seconds), W / base / (GAP + 225));
@@ -578,10 +582,10 @@ addEventListener('keydown', e => {
   if ((phase === 'greet' || phase === 'hand') && !net && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab') { e.preventDefault(); return newRound(); }
   if (KEYS[e.key] && phase === 'pick') { e.preventDefault(); if (!e.repeat) choose(KEYS[e.key]); }
 });
-$('play').onclick = () => start(false);
+$('play').onclick = () => openPick();
 $('again').onclick = () => net ? net.again() : team ? startTeam(true) : start(true);
 $('order').onclick = () => { location.hash = 'team'; location.reload(); };
-$('next').onclick = () => start(false);
+$('next').onclick = () => { location.hash = 'pick'; location.reload(); };
 $('habits').onclick = () => {
   const h = FOES[foe], line = (t, k) => `${t} they usually ${h[k][0]}. Punish it twice and they switch to ${h[k][1]}.`;
   $('reveal').textContent = [line('After you hit them,', 'hit'), line('After they hit you,', 'scored'), line('After no touch,', 'quiet'), 'If you retreat twice in a row, expect a feint.'].join('\n');
@@ -590,16 +594,15 @@ $('habits').onclick = () => {
 const showSound = () => { $('sound').textContent = soundOn ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', soundOn); };
 $('sound').onclick = () => { soundOn = !soundOn; wake(); showSound(); try { localStorage.setItem('finte-sound', soundOn ? 'on' : 'off'); } catch { } };
 showSound();
-logo.onload = () => { if (phase === 'start') draw(); };
-addEventListener('resize', measure);
-new ResizeObserver(measure).observe($('view'));
 
 // ---------- boot ----------
 let last = 0, manual = false;
 function loop(t) { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (!manual) { frame(dt); draw(); } requestAnimationFrame(loop); }
 function boot(d) { // a match in progress survives a new version of the page
   if (d?.match && d.phase !== 'start' && d.match.winner < 0 && 'pos' in d.match) { match = d.match; foe = d.foe; newRound(); }
-  hud(); measure(); requestAnimationFrame(loop);
+  setLooks(); hud(); measure(); requestAnimationFrame(loop);
+  logo.onload = () => { if (phase === 'start') draw(); };
+  addEventListener('resize', measure); new ResizeObserver(measure).observe($('view'));
 }
 window.claude?.hot?.snapshot?.(() => ({ match, foe, phase }));
-window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot();
+addEventListener('DOMContentLoaded', () => window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot()); // after the other scripts

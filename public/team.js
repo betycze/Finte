@@ -5,7 +5,6 @@ const REST = [{ ...POSES.salute, bl: -62, ay: -60, ax: 40 }, { ...POSES.none, bl
 const PATHS = Object.fromEntries(Object.entries(ICONS).map(([k, v]) => [k, new Path2D(v.match(/d="([^"]+)"/)[1])]));
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const blend = (a, b, k) => { const o = {}; for (const key in b) o[key] = typeof b[key] === 'number' ? a[key] + (b[key] - a[key]) * k : b[key]; return o; };
-const mixHex = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
 
 function newTeam() {
   const styles = shuffle(FOES.map((_, i) => i)), mates = shuffle([...MATES]), rivals = shuffle([...RIVALS]);
@@ -23,7 +22,7 @@ function newTeam() {
 
 // ---------- the line-up on the poster ----------
 function openTeam() {
-  team = newTeam(); document.body.dataset.lobby = 'team'; document.body.classList.add('team'); burst = null; bits = [];
+  team = newTeam(); document.body.dataset.lobby = 'team'; document.body.classList.add('team'); setLooks(); burst = null; bits = [];
   lineUp(); measure();
 }
 function lineUp() {
@@ -87,13 +86,10 @@ function drawSquad(zoom, ground0, bg, flip) {
       if (m.up > .02) pose = blend(pose, POSES.raise, Math.min(1, m.up * 1.6));
       pose = { ...pose, x: 0, hy: pose.hy + Math.sin(clock * 2.1 + j * 1.7 + t) * 2.5 };
       if (k > 0 && k < 1) { pose.fy += 16 * Math.max(0, Math.sin(clock * 15)); pose.by += 16 * Math.max(0, -Math.sin(clock * 15)); }
-      const s = p.z / zoom, d = p.dim, c = flip
-        ? { suit: '#8d76dd', legs: '#8d76dd', shoe: '#8d76dd', light: '#cfc2ff', blade: '#8d76dd' }
-        : t ? { suit: mixHex('#4fe0a0', '#2b7d5c', d), legs: mixHex('#f4f3f8', '#8a8796', d), shoe: mixHex('#4fe0a0', '#2b7d5c', d), light: mixHex('#f4f3f8', '#8a8796', d), blade: mixHex('#f4f3f8', '#8a8796', d) }
-          : { suit: mixHex('#f23d27', '#8f2c20', d), legs: mixHex('#f23d27', '#8f2c20', d), shoe: mixHex('#f4f3f8', '#8a8796', d), light: mixHex('#f4f3f8', '#8a8796', d), blade: mixHex('#f4f3f8', '#8a8796', d) };
+      const s = p.z / zoom, pale = '#8d76dd', c = flip ? { suit: pale, armF: pale, armB: pale, legs: pale, shin: pale, shoe: pale, light: '#cfc2ff', blade: pale, pat: t && lilacBands } : dress(looks[t], t ? -1 : 1, p.dim);
       ctx.save(); ctx.translate(cam.x + (p.x - W / 2) / zoom, (ground0 - p.y) / zoom); ctx.scale(t ? -s : s, s);
       if (poster.on) { const h = handOf(pose), q = tipOf(pose); ctx.lineCap = 'round'; ctx.lineWidth = 15; ctx.strokeStyle = '#121016'; ctx.beginPath(); ctx.moveTo(...h); ctx.lineTo(...q); ctx.stroke(); }
-      drawFencer(ctx, pose, { ...c, gap: poster.on ? '#121016' : bg, stripe: !!t });
+      drawFencer(ctx, pose, { ...c, gap: poster.on ? '#121016' : bg });
       if (t) ctx.scale(-1, 1);
       if (!start && !poster.on && k === 1) {
         ctx.scale(1, -1); ctx.font = '700 38px Archivo, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#a9a3b8'; ctx.fillText(m.name, 0, 56);

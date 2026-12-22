@@ -33,37 +33,34 @@ function joint(a, b, l1, l2, side) {
   return [a[0] + l1 * Math.cos(t), a[1] + l1 * Math.sin(t)];
 }
 
-// col: { suit, legs, shoe, light, gap, stripe }. pin: point (own space) the blade tip is stuck to.
+// col: { suit, armF, armB, legs, shin, shoe, light, blade, gap, pat, flag }, see dress() in kits.js. pin: point (own space) the blade tip is stuck to.
 function drawFencer(c, p, col, pin) {
+  shade = col.shade || (x => x);
   const S = shoulderOf(p), H = [p.hx, p.hy], hand = handOf(p), back = [S[0] + p.bx - 8, S[1] + p.bh - 10];
   const edge = () => { c.lineWidth = 9; c.strokeStyle = col.gap; c.lineJoin = 'round'; c.stroke(); };
   const fill = f => { c.fillStyle = f; c.fill(); };
   const path = (pts) => { c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.closePath(); };
 
   // Tapered limb from circle a,ra to circle b,rb.
-  function limb(a, ra, b, rb, color, striped, square) {
+  function limb(a, ra, b, rb, color, pat, square) {
     const t = Math.atan2(b[1] - a[1], b[0] - a[0]), q = Math.PI / 2;
     c.beginPath(); c.arc(...a, ra, t + q, t - q);
     if (square) { c.lineTo(b[0] + rb * Math.cos(t - q), b[1] + rb * Math.sin(t - q)); c.lineTo(b[0] + rb * Math.cos(t + q), b[1] + rb * Math.sin(t + q)); }
     else c.arc(...b, rb, t - q, t + q);
     c.closePath(); edge(); fill(color);
-    if (striped) {
-      c.save(); c.clip(); c.translate(...a); c.rotate(t); c.fillStyle = col.gap;
-      for (let x = 2; x < 130; x += 20) c.fillRect(x, -40, 9, 80);
-      c.restore();
-    }
+    if (pat) { c.save(); c.clip(); c.translate(...a); c.rotate(t); pat(c, 'limb', col); c.restore(); }
   }
   function leg(fx, fy, side, bend) {
     const ankle = [fx, fy + 20], hip = [H[0] + side * 9, H[1]], k = joint(hip, ankle, 98, 96, bend);
-    limb(k, 15, ankle, 10, col.suit, col.stripe, true);
-    limb(hip, 25, k, 18, col.legs);
+    limb(k, 15, ankle, 10, col.shin, col.pat, true);
+    limb(hip, 25, k, 18, col.legs, col.thigh && col.pat);
     path([[fx - 17, fy], [fx - 19, fy + 17], [fx - 13, fy + 25], [fx + 11, fy + 25], [fx + 17, fy + 17], [fx + 43, fy + 10], [fx + 46, fy + 1]]);
     edge(); fill(col.shoe);
   }
 
   // back arm
   const be = joint(S, back, 66, 62, 1);
-  limb(be, 12, back, 9, col.suit, col.stripe); limb(S, 18, be, 13, col.suit, col.stripe);
+  limb(be, 12, back, 9, col.armB, col.pat); limb(S, 18, be, 13, col.armB, col.pat);
   c.beginPath(); c.arc(...back, 11, 0, 7); edge(); fill(col.light);
 
   leg(p.bf, p.by, -1, p.kb); leg(p.ff, p.fy, 1, 1);
@@ -74,10 +71,12 @@ function drawFencer(c, p, col, pin) {
   c.beginPath(); c.moveTo(-6, -34); c.quadraticCurveTo(-34, -10, -31, 18); c.quadraticCurveTo(-24, 60, -32, 100);
   c.quadraticCurveTo(-26, 132, 2, 134); c.quadraticCurveTo(32, 128, 33, 92); c.quadraticCurveTo(31, 52, 29, 16);
   c.quadraticCurveTo(24, -12, -6, -34); c.closePath(); edge(); fill(col.suit);
+  if (col.pat) { c.save(); c.clip(); col.pat(c, 'body', col); c.restore(); }
   c.translate(8, 174); c.rotate(p.lean * RAD * .75);
   c.beginPath(); c.ellipse(0, 0, 31, 36, 0, 0, 7); edge(); fill(col.suit);
   c.save(); c.clip();
-  c.beginPath(); c.moveTo(4, 40); c.lineTo(-3, -40); c.lineTo(50, -40); c.lineTo(50, 40); c.closePath(); fill(col.light);
+  c.beginPath(); c.moveTo(4, 40); c.lineTo(-3, -40); c.lineTo(50, -40); c.lineTo(50, 40); c.closePath();
+  if (col.flag) { c.save(); c.scale(col.face || 1, -1); FLAGS[col.flag](c, 64, 74); c.restore(); } else fill(col.light);
   c.lineWidth = 2.6; c.strokeStyle = col.gap; c.beginPath();
   c.moveTo(4, 40); c.lineTo(-3, -40);
   c.save(); c.beginPath(); c.moveTo(4, 40); c.lineTo(-3, -40); c.lineTo(50, -40); c.lineTo(50, 40); c.clip();
@@ -100,7 +99,7 @@ function drawFencer(c, p, col, pin) {
   // front arm, glove, guard
   const e = joint(S, hand, 63, 62, -1), t = Math.atan2(hand[1] - e[1], hand[0] - e[0]);
   const cuff = [hand[0] - 30 * Math.cos(t), hand[1] - 30 * Math.sin(t)];
-  limb(e, 15, cuff, 13, col.suit, col.stripe, true); limb(S, 23, e, 16, col.suit, col.stripe);
+  limb(e, 15, cuff, 13, col.armF, col.pat, true); limb(S, 23, e, 16, col.armF, col.pat);
   limb(cuff, 14, hand, 10, col.light, false, true);
   c.save(); c.translate(...hand); c.rotate(pin ? Math.atan2(tip[1] - hand[1], tip[0] - hand[0]) : p.bl * RAD);
   c.beginPath(); c.moveTo(-6, -19); c.quadraticCurveTo(16, 0, -6, 19); c.quadraticCurveTo(-1, 0, -6, -19); c.closePath(); edge(); fill(col.blade);

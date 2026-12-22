@@ -4,8 +4,8 @@ import rules from '../public/rules.js';
 const { legal, resolve, newMatch } = rules, BASE = process.env.BASE || 'http://localhost:8799';
 const id = n => Array.from({ length: n }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.random() * 31 | 0]).join('');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-function join(code, key = id(24), origin = BASE) {
-  const ws = new WebSocket(`${BASE.replace('http', 'ws')}/api/duel/${code}?k=${key}`, { headers: { origin } }), c = { ws, key, got: [], n: 0 };
+function join(code, key = id(24), origin = BASE, kit = '') {
+  const ws = new WebSocket(`${BASE.replace('http', 'ws')}/api/duel/${code}?k=${key}&c=${kit}`, { headers: { origin } }), c = { ws, key, got: [], n: 0 };
   ws.onmessage = e => { const m = JSON.parse(e.data); m.at = Date.now(); c.got.push(m); c.on?.(m); };
   ws.onclose = e => { c.closed = e.code; };
   c.send = m => ws.send(typeof m === 'string' ? m : JSON.stringify(m));
@@ -17,6 +17,12 @@ async function pair() { const code = id(8), a = join(code); await a.next('lobby'
 const rnd = a => a[Math.random() * a.length | 0];
 
 const tests = {
+  async 'each side is told what the other wears, also after a change and a reload'() {
+    const code = id(8), a = join(code, id(24), BASE, 'cz'); await a.next('lobby'); a.send({ t: 'kit', kit: 'jp' }); await sleep(100);
+    const b = join(code, id(24), BASE, '<b>'); assert.equal((await a.next('start')).kit, ''); assert.equal((await b.next('start')).kit, 'jp');
+    a.send({ t: 'ready', n: 0 }); b.send({ t: 'ready', n: 0 }); await b.next('round'); a.ws.close(); b.ws.close(); await sleep(100);
+    const b2 = join(code, b.key); await sleep(100); const a2 = join(code, a.key, BASE, 'us'); const r = await b2.next('round', 9000); assert.equal(r.kit, 'us'); a2.ws.close(); b2.ws.close();
+  },
   async 'full duel, both screens agree, nothing leaks, rematch'() {
     const [a, b] = await pair(); let sa = newMatch(), n;
     for (;;) {

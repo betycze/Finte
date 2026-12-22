@@ -29,7 +29,11 @@ function viewFor(seat, s) {
   };
 }
 
+const kitName = k => /^[a-z]{2,8}$/.test(k || '') ? k : ''; // only a name, the browsers know what it looks like
+
 export class Duel extends Room {
+  // Messages that start or restore a picture also say what the opponent wears.
+  send(seat, msg) { super.send(seat, msg.t === 'start' || msg.state ? { ...msg, kit: this.s.kits?.[1 - seat] || '' } : msg); }
   constructor(ctx, env) {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
@@ -45,7 +49,7 @@ export class Duel extends Room {
     if (seat < 0 && s.phase !== 'lobby') seat = [0, 1].find(i => !this.here(i)) ?? -1; // back with the link but a new browser tab
     if (seat < 0) { server.accept(); server.send('{"t":"full"}'); server.close(4000, 'full'); return new Response(null, { status: 101, webSocket: client }); }
     for (const w of this.sockets(seat)) { w.serializeAttachment({ seat, old: true }); try { w.close(4001, 'replaced'); } catch { } }
-    s.keys[seat] = key;
+    s.keys[seat] = key; (s.kits ??= ['', ''])[seat] = kitName(new URL(req.url).searchParams.get('c'));
     this.ctx.acceptWebSocket(server, ['s' + seat]); server.serializeAttachment({ seat });
     await this.joined(seat);
     return new Response(null, { status: 101, webSocket: client });
@@ -106,6 +110,8 @@ export class Duel extends Room {
       s.again[i] = true;
       if (s.again[1 - i]) return this.begin();
       await this.save(); this.send(1 - i, { t: 'again' });
+    } else if (m.t === 'kit' && s.phase === 'lobby') {
+      (s.kits ??= ['', ''])[i] = kitName(m.kit); await this.save();
     } else if (m.t === 'leave') {
       if (['wait', 'pick', 'pause'].includes(s.phase)) await this.forfeit(i);
       ws.close(1000, 'bye');

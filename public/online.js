@@ -11,7 +11,7 @@
   function connect() {
     clearTimeout(beat);
     if (ws) { ws.onclose = null; ws.close(); }
-    const sock = ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/${kind}/${code}?k=${key}`);
+    const sock = ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/${kind}/${code}?k=${key}&c=${myKit}`);
     silent = 0;
     const pulse = () => { if (sock !== ws) return; if (++silent > 3) return lost(); try { sock.send('ping'); } catch { } beat = setTimeout(pulse, 5000); };
     sock.onopen = () => { tries = 0; pulse(); };
@@ -103,6 +103,7 @@
   }
 
   function on(m) {
+    if ('kit' in m) { theirKit = KITS[m.kit] ? m.kit : 'green'; setLooks(); }
     if (m.t === 'full') return stop(kind === 'relay' ? 'All six places are taken.' : 'This duel already has two fencers.');
     if (kind === 'relay') return onRelay(m);
     if (m.t === 'lobby') { joined = true; lobby('open'); say2(m.met ? 'Waiting for them to come back' : 'Waiting for your friend'); }
@@ -131,12 +132,13 @@
 
   // Into the arena. now = without the salute, after a reload.
   function enter(now) {
+    if (choosing && phase === 'start') closePick(); // the friend came while a jacket was being picked
     window.net = net; document.body.classList.add('online'); document.body.classList.remove('gone');
     if (now && poster.on) { poster.on = false; if (phase === 'start') toGuard(); }
   }
 
   // ---------- the scoring box on the poster is the lobby ----------
-  function lobby(state) { document.body.dataset.lobby = state; measure(); }
+  function lobby(state) { if (choosing) { pickFrom = state; return state === 'dead' && closePick(); } document.body.dataset.lobby = state; measure(); }
   const link = () => `${location.origin}${location.pathname}?${kind === 'relay' ? 't' : 'd'}=${code}`;
   function sit() {
     try { key = sessionStorage.getItem('finte-' + code) || ''; } catch { }
@@ -159,7 +161,8 @@
   const touch = matchMedia('(pointer: coarse)').matches, label = touch && navigator.share ? 'Send link' : 'Copy link';
   $('copy').textContent = label;
   const home = () => { if (joined || window.net) send({ t: 'leave' }); location.href = location.pathname; };
-  $('cancel').onclick = $('leave').onclick = home;
+  $('leave').onclick = home; $('cancel').onclick = () => choosing ? closePick() : home();
+  tellKit = () => { if (kind === 'duel') send({ t: 'kit', kit: myKit }); };
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden && ws && ws.readyState > 1 && !(ended && phase === 'end') && document.body.dataset.lobby !== 'dead') { tries = 0; connect(); } });
 

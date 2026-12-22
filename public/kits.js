@@ -1,0 +1,109 @@
+// What the fencers wear: six colours, each with its own pattern, and twelve countries with the flag on the mask.
+// Patterns are painted inside a clipped part of the body: 'limb' (x runs along it) or 'body' (y up, x forward). Flags are w by h, centred, y down.
+const INK = '#121016', BONE = '#f4f3f8', LILAC = '#b9a5ff', KEY = '#262230';
+const mixHex = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+let shade = x => x; // drawFencer sets this, so the bench is dimmer than the fencers on the piste
+
+const box = (c, col, x, y, w, h) => { c.fillStyle = shade(col); c.fillRect(x, y, w, h); };
+const poly = (c, col, pts) => { c.fillStyle = shade(col); c.beginPath(); pts.forEach(q => c.lineTo(...q)); c.closePath(); c.fill(); };
+const disc = (c, col, x, y, r) => { c.fillStyle = shade(col); c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+const star = (c, col, x, y, r) => poly(c, col, Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .42 : r; return [x + q * Math.cos(a), y + q * Math.sin(a)]; }));
+const upright = (...cs) => (c, w, h) => cs.forEach((q, i) => box(c, q, -w / 2 + i * w / cs.length, -h / 2, w / cs.length + .6, h));
+const level = (...cs) => (c, w, h) => cs.forEach((q, i) => box(c, q, -w / 2, -h / 2 + i * h / cs.length, w, h / cs.length + .6));
+
+const FLAGS = {
+  cz: (c, w, h) => { level(BONE, '#e0232e')(c, w, h); poly(c, '#1f4fa3', [[-w / 2, -h / 2], [0, 0], [-w / 2, h / 2]]); },
+  sk: (c, w, h) => {
+    level(BONE, '#1f55b0', '#e8202a')(c, w, h);
+    const shield = (col, k) => poly(c, col, [[-.36, -.25], [-.02, -.25], [-.02, .06], [-.07, .19], [-.19, .29], [-.31, .19], [-.36, .06]].map(([x, y]) => [(-.19 + (x + .19) * k) * w, (.02 + (y - .02) * k) * h]));
+    shield(BONE, 1.14); shield('#e8202a', 1); box(c, BONE, -w * .21, -h * .17, w * .04, h * .32); box(c, BONE, -w * .27, -h * .1, w * .16, h * .05); box(c, BONE, -w * .29, 0, w * .2, h * .05);
+  },
+  pl: level(BONE, '#e0243f'), hu: level('#d8323f', BONE, '#3f8657'), de: level('#332e3d', '#e3222c', '#ffcb1f'), ua: level('#1f63c4', '#ffd91f'),
+  fr: upright('#2447b2', BONE, '#ec2f3c'), it: upright('#0f9a50', BONE, '#dc2f3c'),
+  se: (c, w, h) => { box(c, '#1467ae', -w / 2, -h / 2, w, h); box(c, '#ffd01f', -w * .2, -h / 2, w * .13, h); box(c, '#ffd01f', -w / 2, -h * .09, w, h * .18); },
+  us: (c, w, h) => {
+    for (let i = 0; i < 13; i++) box(c, i % 2 ? BONE : '#c8233a', -w / 2, -h / 2 + i * h / 13, w, h / 13 + .6);
+    box(c, '#2b3f7f', -w / 2, -h / 2, w * .44, h * 7 / 13);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) star(c, BONE, -w / 2 + w * (.08 + i * .14), -h / 2 + h * (.09 + j * .18), Math.min(w, h) * .065);
+  },
+  br: (c, w, h) => { box(c, '#12a04a', -w / 2, -h / 2, w, h); poly(c, '#ffdc1f', [[-w * .42, 0], [0, -h * .4], [w * .42, 0], [0, h * .4]]); disc(c, '#22388f', 0, 0, Math.min(w, h) * .21); },
+  jp: (c, w, h) => { box(c, BONE, -w / 2, -h / 2, w, h); disc(c, '#c8102e', 0, 0, Math.min(w, h) * .3); },
+};
+
+const PATTERNS = {
+  bands: (c, part) => { if (part === 'limb') for (let x = 2; x < 130; x += 20) box(c, INK, x, -40, 9, 80); },
+  checks: (c, part) => { const s = part === 'limb' ? 12 : 16; for (let i = -4; i < 12; i++) for (let j = -4; j < 10; j++) if (i + j & 1) box(c, INK, i * s, j * s, s + .4, s + .4); },
+  diamonds: (c, part) => {
+    const w = part === 'limb' ? 15 : 16, h = part === 'limb' ? 14 : 25; c.lineWidth = 2.5; c.strokeStyle = INK;
+    for (let i = -3; i < 10; i++) for (let j = -4; j < 7; j++) if (i + j & 1) { const x = i * w, y = j * h; if (i & 1) poly(c, BONE, [[x - w, y], [x, y - h], [x + w, y], [x, y + h]]); c.beginPath(); c.moveTo(x - w, y); c.lineTo(x, y - h); c.lineTo(x + w, y); c.stroke(); }
+  },
+  sash: (c, part) => { if (part === 'limb') return box(c, BONE, 30, -40, 20, 80); c.save(); c.rotate(.62); box(c, BONE, -10, -60, 30, 240); c.restore(); },
+  piping: (c, part) => part === 'limb' ? box(c, INK, 38, -40, 13, 80) : box(c, INK, -3, -60, 7, 220),
+};
+const onBody = f => (c, part, k) => { if (part === 'body') f(c, k); };
+// main: the colour of the score, the lamp and the marks. more: other colours to change into when two kits look alike.
+const kit = (name, suit, o) => ({ name, suit, main: suit, legs: suit, shoe: BONE, more: [BONE], ...o });
+const KITS = {
+  red: kit('Red', '#f23d27'),
+  green: kit('Green', '#4fe0a0', { legs: BONE, shoe: '#4fe0a0', pat: PATTERNS.bands }),
+  yellow: kit('Yellow', '#ffc933', { pat: PATTERNS.checks }),
+  blue: kit('Blue', '#2d74ff', { pat: PATTERNS.sash }),
+  pink: kit('Pink', '#ff74b8', { pat: PATTERNS.diamonds, thigh: true }),
+  white: kit('White', BONE, { shoe: '#8a80a6', pat: PATTERNS.piping, more: ['#8a80a6'] }),
+
+  cz: kit('Czechia', '#e0232e', { flag: 'cz', arms: BONE, shin: '#1f4fa3', more: ['#2f6bd8', BONE], pat: onBody(c => { box(c, BONE, -60, 52, 120, 120); poly(c, '#1f4fa3', [[-60, 150], [18, 52], [-60, -46]]); }) }),
+  sk: kit('Slovakia', '#1f55b0', { flag: 'sk', arms: '#1f55b0', legs: BONE, shin: '#e8202a', more: ['#e8202a', BONE], pat: onBody(c => { box(c, '#e8202a', -60, -60, 120, 84); box(c, BONE, -60, 24, 120, 14); box(c, BONE, -2, 48, 8, 62); box(c, BONE, -14, 88, 32, 8); box(c, BONE, -18, 70, 40, 8); }) }),
+  pl: kit('Poland', '#e0243f', { flag: 'pl', arms: BONE, more: [BONE], pat: onBody(c => box(c, BONE, -60, 48, 120, 120)) }),
+  hu: kit('Hungary', '#d8323f', { flag: 'hu', legs: BONE, shin: '#3f8657', more: ['#4aa868', BONE], pat: onBody(c => { box(c, BONE, -60, 24, 120, 50); box(c, '#3f8657', -60, -60, 120, 84); }) }),
+  de: kit('Germany', '#ffcb1f', { flag: 'de', arms: '#3f394c', legs: '#3f394c', shin: '#e3222c', more: ['#e3222c', BONE], pat: onBody(c => { box(c, '#3f394c', -60, 78, 120, 100); box(c, '#e3222c', -60, 30, 120, 48); }) }),
+  ua: kit('Ukraine', '#ffd91f', { flag: 'ua', arms: '#1f63c4', more: ['#2f7ae0', BONE], pat: onBody(c => { box(c, '#1f63c4', -60, 28, 120, 120); for (let i = -3; i < 4; i++) poly(c, '#1f63c4', [[i * 18 - 9, 29], [i * 18, 8], [i * 18 + 9, 29]]); }) }),
+  fr: kit('France', '#2447b2', { flag: 'fr', legs: BONE, shin: '#ec2f3c', more: ['#ec2f3c', BONE], pat: onBody((c, k) => { c.scale(k.face || 1, 1); box(c, BONE, -12, -60, 22, 240); box(c, '#ec2f3c', 10, -60, 60, 240); }) }),
+  it: kit('Italy', '#0f9a50', { flag: 'it', front: '#dc2f3c', legs: BONE, more: ['#dc2f3c', BONE], pat: onBody(c => { box(c, BONE, -60, -60, 120, 240); c.rotate(.5); box(c, '#0f9a50', -80, 20, 160, 24); box(c, '#dc2f3c', -80, -6, 160, 24); }) }),
+  se: kit('Sweden', '#1467ae', { flag: 'se', more: ['#ffd01f', BONE], pat: (c, part) => { if (part === 'limb') return box(c, '#ffd01f', 34, -40, 15, 80); box(c, '#ffd01f', -16, -60, 17, 240); box(c, '#ffd01f', -60, 58, 120, 17); } }),
+  us: kit('USA', '#2b3f7f', { flag: 'us', main: '#c8233a', arms: '#c8233a', shin: '#c8233a', more: ['#4a63b8', BONE], pat: (c, part) => {
+    if (part === 'limb') for (let x = 6; x < 130; x += 18) box(c, BONE, x, -40, 9, 80);
+    else for (let j = 0; j < 7; j++) for (let i = -1; i < 2; i++) star(c, BONE, i * 24 + (j % 2 ? 12 : 0), -18 + j * 23, 7);
+  } }),
+  br: kit('Brazil', '#12a04a', { flag: 'br', arms: '#ffdc1f', shin: '#ffdc1f', more: ['#ffdc1f', BONE], pat: onBody(c => { poly(c, '#ffdc1f', [[-34, 54], [1, 110], [36, 54], [1, -2]]); disc(c, '#22388f', 1, 54, 17); }) }),
+  jp: kit('Japan', BONE, { flag: 'jp', main: '#c8102e', shoe: '#c8102e', more: ['#c8102e', '#8a80a6'], pat: (c, part) => part === 'limb' ? box(c, '#c8102e', 40, -40, 12, 80) : disc(c, '#c8102e', 2, 66, 25) }),
+};
+const MYSTERY = kit('?', '#4a4458', { main: '#a9a3b8', shoe: '#6d6485', light: '#8a80a6' }); // an opponent not yet known
+const COLOURS = Object.keys(KITS).filter(k => !KITS[k].flag), COUNTRIES = Object.keys(KITS).filter(k => KITS[k].flag);
+
+// ---------- two kits in one match must never be mistaken for each other ----------
+const apart = (a, b) => { const v = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)); return Math.hypot(v[0] * .55, v[1] * .77, v[2] * .33) * 1.7; };
+const partsOf = k => [k.suit, k.front || k.arms || k.suit, k.legs];
+const unlike = (a, b) => partsOf(a).reduce((n, p, i) => n + apart(p, partsOf(b)[i]), 0) / 3;
+// The kit b as seen by a: unchanged when it differs enough, else all in one of its other colours. The mask keeps its flag.
+function against(a, b) {
+  const rank = col => partsOf(a).reduce((n, p) => n + apart(p, col), 0) / 3 + apart(a.main, col);
+  const best = [b.main, ...b.more].sort((x, y) => rank(y) - rank(x))[0];
+  if (unlike(a, b) < 110) return { ...b, suit: best, main: best, arms: best, front: null, legs: best, shin: b.main === best ? b.more[0] : b.main, shoe: BONE, pat: null };
+  return apart(a.main, b.main) < 75 ? { ...b, main: [...b.more].sort((x, y) => apart(a.main, y) - apart(a.main, x))[0] } : b;
+}
+const textOn = col => apart(col, INK) > 150 ? INK : BONE;
+
+// Colours for drawFencer. dim: 0 on the piste, 1 on the bench.
+function dress(k, face, dim = 0) {
+  const t = dim ? x => x === INK ? x : mixHex(x, INK, dim * .45) : x => x;
+  return { ...k, light: t(k.light || BONE), suit: t(k.suit), armB: t(k.arms || k.suit), armF: t(k.front || k.arms || k.suit), legs: t(k.legs), shin: t(k.shin || k.suit), shoe: t(k.shoe), blade: t(BONE), face, shade: t };
+}
+
+// ---------- small pictures for buttons and lamps ----------
+const pictures = {};
+function picture(id, w, h, paint) {
+  if (!pictures[id]) { const el = document.createElement('canvas'), c = el.getContext('2d'); el.width = w * 2; el.height = h * 2; c.scale(2, 2); shade = x => x; paint(c); pictures[id] = `url(${el.toDataURL()})`; }
+  return pictures[id];
+}
+const swatch = (k, w, h) => picture([k.name, k.suit, w, h], w, h, c => {
+  c.translate(w / 2, h / 2);
+  if (k.flag && k.pat) return FLAGS[k.flag](c, w, h);
+  box(c, k.suit, -w, -h, w * 2, h * 2); if (!k.pat) return;
+  if (k.pat === PATTERNS.bands) for (let i = -3; i < 3; i++) box(c, INK, i * w / 5 + w / 20, -h, w / 11, h * 2);
+  else if (k.pat === PATTERNS.sash) { c.rotate(.7); box(c, BONE, -w * .13, -h * 2, w * .26, h * 4); }
+  else if (k.pat === PATTERNS.piping) box(c, INK, -w * .06, -h, w * .12, h * 2);
+  else { c.scale(w / 70, w / 70); k.pat(c, 'body', k); }
+});
+const portrait = k => picture('face ' + k.name, 72, 82, c => { // mask and shoulder, looking left
+  const z = .61; c.translate(36 + 26 * z, 34 + 338 * z); c.scale(-z, -z); drawFencer(c, { ...POSES.guard }, { ...dress(k, -1), gap: KEY });
+});

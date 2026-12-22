@@ -1,0 +1,69 @@
+// The screen after Play: your jacket on the left, your opponent on the right. Both are remembered on this device.
+// Each opponent is one row of FOES in bot.js. The line hints at its character, never at a move. (No k in the names, it reads as t in the display font.)
+const FENCERS = [
+  { name: 'The Hothead', kit: 'yellow', line: 'Hit it and it gets angry.' },
+  { name: 'The Wall', kit: 'blue', line: 'Nothing gets through. Almost.' },
+  { name: 'The Jester', kit: 'pink', line: 'Never trust its first move.' },
+  { name: 'The Ghost', kit: 'white', line: 'Scores and disappears.' },
+  { name: 'The Wolf', kit: 'green', line: 'Can smell a lead.' },
+];
+const recall = (k, ok, or) => { try { const v = localStorage.getItem(k); return ok(v) ? v : or; } catch { return or; } }, keep = (k, v) => { try { localStorage.setItem(k, v); } catch { } };
+let myKit = recall('finte-kit', v => KITS[v] && v, 'red'), rival = recall('finte-foe', v => v === '?' || FENCERS[v], '0'), theirKit = 'green';
+let looks = [KITS.red, KITS.green], pickFrom, tab = 0, tellKit = () => { };
+
+// Who wears what right now. Scores, lamps and marks take their colours from here too.
+function setLooks() {
+  const me = KITS[myKit], solo = !team && !pickFrom && document.body.dataset.lobby !== 'open' && document.body.dataset.lobby !== 'guest' && !net;
+  const them = !solo ? KITS[team ? 'green' : theirKit] : phase === 'start' && !choosing ? KITS.green : phase === 'start' && rival === '?' ? MYSTERY : KITS[FENCERS[phase === 'start' ? rival : foe].kit];
+  looks = [me, against(me, them)];
+  const css = document.documentElement.style;
+  ['me', 'foe'].forEach((n, i) => { css.setProperty('--' + n, looks[i].main); css.setProperty('--on-' + n, textOn(looks[i].main)); css.setProperty('--lamp-' + n, swatch(looks[i], 60, 64)); });
+}
+
+function openPick() {
+  const from = document.body.dataset.lobby; pickFrom = from; choosing = true; tab = KITS[myKit].flag ? 1 : 0;
+  document.body.dataset.lobby = 'pick'; document.body.classList.toggle('jacket', !!from); $('go').textContent = from ? 'Done' : 'Fight'; $('cancel').textContent = 'Menu';
+  fencers.forEach(f => { f.q = []; f.tw = { from: { ...f.shown || f.pose }, to: POSES.guard, t0: 0, dur: .3 }; }); duel.t = 0; duel.rest = 1; burst = null; bits = [];
+  showPick(); measure(); $('go').focus({ preventScroll: true });
+}
+function donePick() { choosing = false; delete document.body.dataset.lobby; document.body.classList.remove('jacket'); $('cancel').textContent = 'Cancel'; }
+function closePick() {
+  const from = pickFrom; donePick(); duel.t = 0; duel.by = 1; duel.hit = true; fencers.forEach(f => { f.q = []; f.tw = null; f.pose = { ...POSES.guard }; });
+  if (from) document.body.dataset.lobby = from;
+  pickFrom = undefined; setLooks(); measure();
+}
+function showPick() {
+  const list = tab ? COUNTRIES : COLOURS, grid = $('kits').lastElementChild, foes = $('foes').lastElementChild;
+  [...$('tabs').children].forEach((b, i) => { b.classList.toggle('on', i === tab); b.setAttribute('aria-pressed', i === tab); });
+  grid.classList.toggle('flags', !!tab);
+  if (grid.dataset.tab !== '' + tab) { grid.dataset.tab = tab; grid.innerHTML = list.map(k => `<button data-k="${k}" aria-label="${KITS[k].name}" title="${KITS[k].name}"></button>`).join(''); [...grid.children].forEach(b => { b.style.backgroundImage = swatch(KITS[b.dataset.k], 64, tab ? 45 : 64); }); }
+  if (!foes.children.length) {
+    foes.innerHTML = [...FENCERS.map((f, i) => `<button data-k="${i}"><b></b>${f.name.slice(4)}</button>`), '<button data-k="?"><b>?</b>Surprise</button>'].join('');
+    FENCERS.forEach((f, i) => { foes.children[i].firstChild.style.backgroundImage = portrait(KITS[f.kit]); });
+  }
+  for (const [el, v] of [[grid, myKit], [foes, rival]]) [...el.children].forEach(b => { b.classList.toggle('on', b.dataset.k === v); b.setAttribute('aria-pressed', b.dataset.k === v); });
+  setLooks();
+}
+const nudge = i => { sfx.pick(); wobble(i, 9); }; // the one who changed shakes the blade
+$('tabs').onclick = e => { const i = [...$('tabs').children].indexOf(e.target); if (i >= 0) { tab = i; showPick(); } };
+$('kits').lastElementChild.onclick = e => { const k = e.target.dataset.k; if (k) { myKit = k; keep('finte-kit', k); tellKit(); nudge(0); showPick(); } };
+$('foes').lastElementChild.onclick = e => { const b = e.target.closest('button'); if (b) { rival = b.dataset.k; keep('finte-foe', rival); nudge(1); showPick(); } };
+$('go').onclick = () => { wake(); if (pickFrom) return closePick(); start(false); };
+$('jacket').onclick = () => { wake(); openPick(); };
+
+if (location.hash === '#pick') { history.replaceState(null, '', location.pathname); openPick(); }
+
+function showKits(dt) { duel.t += dt; fencers.forEach(f => animate(f, duel.t, dt)); }
+function drawPickPoster() { // instead of the logo: a bill for the fight
+  const wide = W > H, edge = Math.max(16, W * .036), foe = pickFrom ? { name: 'Friend', line: '' } : rival === '?' ? { name: 'Surprise', line: 'Any of the five.' } : FENCERS[rival];
+  const text = (t, x, y, s, side, face) => { ctx.font = face ? `400 ${s}px "Ehmcke Federfraktur"` : `700 ${s}px Archivo, "Helvetica Neue", Arial, sans-serif`; ctx.textAlign = side; ctx.fillText(t, x, y); };
+  ctx.fillStyle = INK; ctx.textBaseline = 'alphabetic';
+  if (wide) {
+    const s = Math.min(H * .137, W * (H < 480 ? .062 : .074)), y = Math.max(s * 1.08, H * .147), u = Math.max(13, s * .19), mine = KITS[myKit];
+    text('You', edge, y, s, 'left', true); text(foe.name, W - edge, y, s, 'right', true);
+    text(mine.name, edge + 2, y + u * 2, u, 'left'); text(foe.line, W - edge - 2, y + u * 2, u, 'right');
+  } else {
+    const s = Math.min(W * .165, H * .085), y = Math.max(46 + s * .7, H * .13);
+    text(foe.name, W / 2, y, s, 'center', true); text(foe.line, W / 2, y + Math.max(24, s * .5), Math.max(14, s * .23), 'center');
+  }
+}
