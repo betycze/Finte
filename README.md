@@ -6,6 +6,7 @@ A 2D fencing duel in the browser. The better reader wins, not the faster hand.
 - `public/rules.js` holds the rules as pure functions. The browser and the server use the same file.
 - `src/worker.js` runs online duels. Each duel is one Cloudflare Durable Object that owns the clock, both secret picks and the result.
 - `public/online.js` is the browser side of an online duel: the invite link, sending the pick, reconnecting.
+- `public/team.js` is the team relay: you and two bots against three bots, score handed on at 5, 10 and 15.
 
 Run it with `npx wrangler dev --port 8799`, then test the server with `node test/online.mjs`. A push to `main` deploys to Cloudflare.
 

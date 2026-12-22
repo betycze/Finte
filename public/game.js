@@ -17,6 +17,7 @@ const END = GAP / 2 + 110 + STEP;  // the piste ends here
 const SPEED = 0.78;   // pace of the exchange animation
 
 var net = null; // the online duel, see online.js
+var team = null; // the team relay, see team.js
 let match = newMatch(), foe = 0, phase = 'start', left = 0, picks = [null, null];
 
 $('moves').innerHTML = MOVES.map(m => `<button id="m-${m}" data-m="${m}">${icon(m)}${NAMES[m]}<small></small></button>`).join('');
@@ -144,6 +145,7 @@ function land(r, scorers) {
   slow = .1; slowLeft = final ? 1.3 : .85; shake = Math.max(...r.points) > 1 || final ? 24 : 16;
   scorers.forEach(i => { const c = chestOf(fencers[1 - i].pose), x = worldX(1 - i, c[0]); scatter(x, c[1], final ? 16 : 10); burst = { x, y: c[1], t: 0, big: final }; });
   cheer = final ? 1.6 : 1; sfx.crowd(final);
+  if (team) scorers.forEach(i => waiting(i).forEach(m => { m.up = 1; }));
   sfx.touch(); try { navigator.vibrate?.(60); } catch { }
   document.documentElement.classList.add('flip');
   if (!calm && H >= 480) cam.want = final ? 1.3 : 1.2;
@@ -155,11 +157,12 @@ function land(r, scorers) {
 
 // The piste rule is explained once per browser, at the moment it first matters.
 let taught = false; try { taught = !!localStorage.getItem('finte-corner'); } catch { }
-const lesson = r => !taught && r.pushed >= 0 && isCornered(r.state, r.pushed);
+const lesson = r => !taught && !(team && !team.mine) && r.pushed >= 0 && isCornered(r.state, r.pushed);
 
 function why(r) {
+  if (team && !team.mine) return teamWhy(r);
   const [a, b] = r.moves;
-  if (r.cancelled) return 'At 4–4 a double doesn’t count.';
+  if (r.cancelled) return 'A double can’t finish it for both.';
   const twice = Math.max(...r.points) > 1;
   if (r.both) return !twice ? 'Both of you lunged. A point each.' : r.points[0] > 1 ? 'Both lunged. They were cornered: 2 for you, 1 for them.' : 'Both lunged. You were cornered: 2 for them, 1 for you.';
   if (r.points[0]) return (b === 'none' ? 'They hesitated.' : `Your ${a} beats their ${b}.`) + (twice ? ' Cornered: 2 points.' : '');
@@ -201,11 +204,12 @@ function measure() {
   if (phase === 'start') {
     poster.floor = floor = posterFloor(); poster.box = $('box').getBoundingClientRect(); poster.logo = $('replay').getBoundingClientRect();
     poster.base = base = W > H ? Math.min(H * .44 / 380, W / 1000) : Math.min(H * .34 / 380, W / 890);
+    if (team) teamPlaces();
     return draw();
   }
   const v = $('view').getBoundingClientRect();
   floor = v.bottom - Math.min(46, v.height * .1);
-  const air = H < 480 ? 6 : W > 600 ? 70 : 150; // room for the call above the masks
+  const air = H < 480 ? 6 : W > 600 ? (team && phase !== 'end' ? 130 : 70) : team && H < 640 ? 64 : 150; // room for the call above the masks
   base = Math.min(W / 800, (floor - v.top - air) / 440, 1.25);
   draw();
 }
@@ -267,12 +271,14 @@ function drawPoster() {
     ctx.save(); ctx.translate(0, top ? -shift : shift);
     if (cut) { ctx.beginPath(); ctx.moveTo(0, L); ctx.lineTo(W, R); ctx.lineTo(W, top ? 0 : H); ctx.lineTo(0, top ? 0 : H); ctx.clip(); }
     ctx.fillStyle = '#b9a5ff'; ctx.fillRect(0, 0, W, H); drawFan();
-    if (!calm && !logoArt.still) logoArt.draw(ctx, r, dpr, clamp01(cut / .16)); // back to the plain logo before the halves part
+    if (team) drawTeamPoster();
+    else if (!calm && !logoArt.still) logoArt.draw(ctx, r, dpr, clamp01(cut / .16)); // back to the plain logo before the halves part
     else if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, r.x, r.y, r.width, r.height);
-    ctx.fillStyle = '#121016'; ctx.fillRect(0, y, W, H); drawStrip(); ctx.fillStyle = '#f4f3f8'; ctx.fillRect(0, y - 4 * poster.base, W, 4 * poster.base);
+    ctx.fillStyle = '#121016'; ctx.fillRect(0, y, W, H); team || drawStrip(); ctx.fillStyle = '#f4f3f8'; ctx.fillRect(0, y - 4 * poster.base, W, 4 * poster.base);
+    if (team && W < H) ctx.fillRect(0, team.poster[1][0].y - 2, W, 3); // their line
     ctx.restore();
   }
-  drawCords(shift); $('box').style.transform = cut ? `translateY(${shift}px)` : '';
+  team || drawCords(shift); $('box').style.transform = cut ? `translateY(${shift}px)` : '';
   if (cut > 0 && open < .5) { // the blade passes: a thin wedge from left to right
     const a = clamp01(cut / .16), t = H * .012 * (1 - open * 2), x = W * a; ctx.fillStyle = '#f4f3f8';
     ctx.beginPath(); ctx.moveTo(0, L); ctx.lineTo(x, L + (R - L) * a - t); ctx.lineTo(x + t * 5, L + (R - L) * a); ctx.lineTo(x, L + (R - L) * a + t); ctx.fill();
@@ -311,14 +317,15 @@ function draw() {
   ctx.fillStyle = bone; ctx.fillRect(-4, -26, 8, 22);
   if (poster.on) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawPoster(); ctx.restore(); }
 
+  if (team) drawSquad(zoom, ground0, bg, flip);
   const cols = [
     { suit: flip ? ink : '#f23d27', legs: flip ? ink : '#f23d27', shoe: bone, light: bone, stripe: false },
     { suit: flip ? ink : '#4fe0a0', legs: bone, shoe: flip ? ink : '#4fe0a0', light: bone, stripe: true },
   ];
   const lead = scene && scene.r.points[1] ? [0, 1] : [1, 0];
-  for (const i of lead) {
-    const f = fencers[i], p = { ...f.pose };
-    if (phase !== 'reveal' && phase !== 'greet') { // breathing on the toes, identical for every move so it leaks nothing
+  for (const i of team && phase === 'start' ? [] : lead) {
+    const f = fencers[i], p = { ...f.pose }, off = team && ringOffset(i, zoom, ground0);
+    if (phase !== 'reveal' && phase !== 'greet' && phase !== 'hand') { // breathing on the toes, identical for every move so it leaks nothing
       if (phase === 'start') { const q = { ...p }; stance(q, clock / (i ? 1.62 : 1.45) + i * .37); for (const k in p) p[k] += (q[k] - p[k]) * duel.rest; }
       else if (phase !== 'end') stance(p, clock / (i ? 1.62 : 1.45) + i * .37);
       else p.hy += Math.sin(clock * 2.4 + i) * 2;
@@ -326,6 +333,10 @@ function draw() {
     if (f.wob > .2) { p.bl += Math.sin(f.wt * 34) * f.wob * .5; p.flex = Math.cos(f.wt * 34) * f.wob * 1.6; }
     f.shown = { ...p }; delete f.shown.flex;
     ctx.save(); ctx.translate(worldX(i, p.x), 0); if (i) ctx.scale(-1, 1);
+    if (off) { // walking to the piste
+      ctx.translate(i ? -off.x : off.x, off.y); ctx.scale(off.s, off.s); f.trail = [];
+      if (off.walk) { p.fy += 16 * Math.max(0, Math.sin(clock * 15)); p.by += 16 * Math.max(0, -Math.sin(clock * 15)); }
+    }
     // blade smear
     const tip = tipOf(p), h = handOf(p); f.trail.unshift([tip[0], tip[1], p.x + h[0], h[1]]); f.trail.length = Math.min(f.trail.length, 5);
     const l = f.trail[f.trail.length - 1];
@@ -382,7 +393,7 @@ function say(big, small) {
   $('call').children[0].textContent = big; $('call').children[1].textContent = small; }
 
 // Time left. Clipped from both ends, so the round corners keep their shape.
-function bar() { $('clock').firstChild.style.clipPath = `inset(0 ${50 * (1 - Math.max(0, left / RULES.seconds))}% round 4px)`; }
+function bar() { $('clock').firstChild.style.clipPath = `inset(0 ${50 * (1 - Math.max(0, left / (team ? team.span() : RULES.seconds)))}% round 4px)`; }
 
 function hud() {
   [0, 1].forEach(p => {
@@ -399,13 +410,14 @@ function hud() {
     b.lastChild.textContent = m === 'retreat' ? (can ? 'Dodges' : 'No room')
       : !can ? 'Not now' : 'Beats ' + RULES.beats[m][0];
   });
+  if (team) teamHud();
   const rows = match.log.slice(-8);
-  $('log').innerHTML = rows.length ? '<div><span>You</span><span>Them</span></div>' + rows.map(e =>
+  $('log').innerHTML = rows.length ? `<div><span>${team ? team.up[0].name : 'You'}</span><span>${team ? team.up[1].name : 'Them'}</span></div>` + rows.map(e =>
     `<div>${e.moves.map((m, p) => icon(m).replace('<svg', `<svg class="${e.points[p] ? 'p' + p : ''}"`)).join('')}</div>`).join('') : '';
 }
 
 // How much this exchange matters. Only public facts, so it gives nothing away.
-const tension = () => match.score.some(v => v === RULES.target - 1) ? 1 : match.pos ? .65 : 0;
+const tension = () => match.score.some(v => v === (match.target ?? RULES.target) - 1) ? 1 : match.pos ? .65 : 0;
 let idle = 0;
 function toGuard() {
   // move the pair's home without moving the fencers: they walk there from where they stand
@@ -420,7 +432,8 @@ function newRound() {
   toGuard(); Object.assign(cam, { tx: ground, tz: 1, want: 1 });
   scene = null; spark = null; burst = null; freeze = 0; beat = .25; stepAt = .5; slow = 1; slowLeft = 0;
   picks = [null, net ? null : botMove(foe, match, 1, legal(match, 1))]; // decided before the player picks
-  left = net ? net.left() : RULES.seconds;
+  left = net ? net.left() : team ? team.span() : RULES.seconds;
+  if (team) { team.swap = 1; askBench(); }
   bar(); $('count').textContent = Math.max(1, Math.ceil(left)); // set before they become visible, or the old value flashes
   setPhase('pick'); say('', ''); hud(); measure();
 }
@@ -445,6 +458,7 @@ function showReveal(moves, state) {
 }
 
 function finish() {
+  if (team && team.bout < TEAM_GATES.length - 1) return handOver();
   const won = match.winner === 0;
   setPhase('end');
   const lose = 1 - match.winner, down = fencers[lose].pose.hy < 70 ? 'fall' : 'kneel';
@@ -453,6 +467,7 @@ function finish() {
   document.querySelectorAll('.lit').forEach(e => e.classList.remove('lit'));
   Object.assign(cam, { tx: ground, tz: 1, want: 1 });
   say(won ? 'Won' : 'Lost', won ? `You read them ${match.score.join('–')}.` : `They read you ${match.score[1]}–${match.score[0]}.`);
+  if (team) { say(won ? 'Won' : 'Lost', `${won ? 'Your' : 'Their'} team won ${Math.max(...match.score)}–${Math.min(...match.score)}.`); waiting(match.winner).forEach(m => { m.up = 3; }); }
   $('reveal').textContent = ''; $('habits').hidden = false; $('habits').style.display = ''; hud(); measure();
   if (net?.gone) { net.gone = false; $('call').lastChild.textContent += ' They left.'; }
 }
@@ -487,7 +502,8 @@ function start(sameFoe) {
     sfx.whoosh(); sfx.clash(); if (calm) poster.on = false; else document.body.classList.add('cut');
     fencers.forEach(f => { if (f.shown) f.pose = f.shown; }); bits = [];
   }
-  match = newMatch(); greet();
+  if (team) foe = team.up[1].foe;
+  match = team ? freshBout([0, 0]) : newMatch(); greet();
 }
 
 // Before the first exchange: both salute, then touch blades for luck. Any key or tap skips it.
@@ -508,9 +524,9 @@ function greet() {
 }
 
 function frame(dt) {
-  clock += dt;
+  clock += dt; if (team) teamFrame(dt);
   if (poster.on && phase !== 'start' && (poster.cut += dt / .6) >= 1) { poster.on = false; document.body.classList.remove('cut'); }
-  if (phase === 'start') showDuel(dt);
+  if (phase === 'start') team || showDuel(dt);
   else if (phase === 'pick') {
     idle += dt; fencers.forEach(f => animate(f, idle, dt));
     const t = tension(); if (net) left = net.left() + dt; cam.tz = calm ? 1 : Math.min(1 + .13 * t * (1 - left / RULES.seconds), W / base / (GAP + 225));
@@ -519,12 +535,12 @@ function frame(dt) {
     const before = Math.ceil(left); left -= dt;
     if (Math.ceil(left) !== before && left > 0 && !picks[0]) sfx.tick();
     $('count').textContent = phase !== 'pick' || left <= 0 ? '' : Math.max(1, Math.ceil(left));
-    bar();
-    if (left <= 0) reveal();
+    bar(); if (team && phase === 'pick') teamPick(team.span() - left);
+    if (left <= 0 && phase === 'pick') reveal();
   } else if (phase === 'greet') {
     idle += dt; fencers.forEach(f => animate(f, idle, dt)); if (spark) spark.t += dt;
     while (greeting.length && greeting[0][0] <= idle) greeting.shift()[1]();
-  } else if (phase === 'end' || phase === 'wait') {
+  } else if (phase === 'end' || phase === 'wait' || phase === 'hand') {
     idle += dt; fencers.forEach(f => animate(f, idle, dt));
   } else if (phase === 'reveal') {
     let s = SPEED;
@@ -554,14 +570,15 @@ function frame(dt) {
 // pointerdown reacts on press, not on release; click stays for keyboard focus + Enter
 for (const type of ['pointerdown', 'click']) $('moves').addEventListener(type, e => { const b = e.target.closest('button'); if (b) choose(b.dataset.m); });
 let skipping = false; // the tap that skips the salute must not also pick a move
-addEventListener('pointerdown', e => { skipping = phase === 'greet' && !net && !e.target.closest('#sound'); if (skipping) newRound(); }, true);
+addEventListener('pointerdown', e => { skipping = (phase === 'greet' || phase === 'hand') && !net && !e.target.closest('#sound'); if (skipping) newRound(); }, true);
 addEventListener('keydown', e => {
   skipping = false;
-  if (phase === 'greet' && !net && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab') { e.preventDefault(); return newRound(); }
+  if ((phase === 'greet' || phase === 'hand') && !net && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab') { e.preventDefault(); return newRound(); }
   if (KEYS[e.key] && phase === 'pick') { e.preventDefault(); if (!e.repeat) choose(KEYS[e.key]); }
 });
 $('play').onclick = () => start(false);
-$('again').onclick = () => net ? net.again() : start(true);
+$('again').onclick = () => net ? net.again() : team ? startTeam(true) : start(true);
+$('order').onclick = () => { location.hash = 'team'; location.reload(); };
 $('next').onclick = () => start(false);
 $('habits').onclick = () => {
   const h = FOES[foe], line = (t, k) => `${t} they usually ${h[k][0]}. Punish it twice and they switch to ${h[k][1]}.`;

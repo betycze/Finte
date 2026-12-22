@@ -41,16 +41,41 @@ header{display:grid;grid-template-columns:1fr minmax(60px,320px) 1fr;gap:16px;al
 @media(hover:hover){#box .main:hover{background:#d3c7ff}#box button:not(.main):hover{background:#3b3350}}
 #status{display:grid;align-content:center;font-size:max(14px,.2em);line-height:1.3;padding:0 .5em;max-width:min(40vw,22em)}#status small{font:500 .8em/1.3 var(--ui);user-select:all;-webkit-user-select:all;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* which buttons are in the box: start, open = waiting with a link, guest = came by a link, dead = cannot join */
-body:not([data-lobby]) :is(#status,#copy,#fight,#cancel),[data-lobby] :is(#play,#friend),[data-lobby=open] #fight,[data-lobby=guest] :is(#copy,#link),[data-lobby=dead] :is(#copy,#fight,#link){display:none!important}
+body:not([data-lobby]) :is(#status,#copy,#fight,#cancel,#ready,#us,#them),[data-lobby] :is(#play,#friend,#team),[data-lobby]:not([data-lobby=team]) :is(#ready,#us,#them),[data-lobby=team] :is(#status,#copy,#fight,#replay,#poster>p),[data-lobby=open] #fight,[data-lobby=guest] :is(#copy,#link),[data-lobby=dead] :is(#copy,#fight,#link){display:none!important}
 [data-lobby=open]:not(.cut) #box i:last-child{background:#cfcbdc;animation:lamp 1.2s infinite}@keyframes lamp{50%{background:#a9a3b8}}
 @media(max-aspect-ratio:1/1){
   #poster{--floor:66%;--box:.45}#poster>p{width:auto;padding-right:110px}#replay{top:13%;width:min(94vw,72vh)}
   #box{font-size:clamp(76px,11vh,110px);width:min(100vw - 40px,5em);min-width:0;height:1.5em}#buttons{flex:1;flex-direction:column}
   #box button{font-size:max(17px,.24em);flex:1 1 0}#box i{width:.6em}
+  body:not([data-lobby]) #box{height:2em}
   #status{position:absolute;left:-10px;right:-10px;top:calc(100% + .7em);max-width:none;text-align:center;color:var(--bone);font-size:16px}#status small{color:#bdb6cd}
 }
 @media(prefers-reduced-motion:reduce){#box i{animation:none!important}}
 /* after Play the box lights up and drops away with the lower half of the poster */
+/* team relay */
+:is(#us,#them){position:absolute;top:calc(var(--floor) + 14px);width:32%;display:grid;grid-template-columns:repeat(3,1fr)}#us{left:1%}#them{right:1%}
+:is(#us,#them)>*{display:grid;justify-items:center;gap:6px;min-height:0;padding:0;background:none;color:var(--bone);font:700 clamp(13px,1.1vw,22px)/1.2 var(--ui)}
+:is(#us,#them) b{display:grid;place-items:center;font-size:1.5em;width:min(2em,80%);height:2em;border-radius:8px;background:var(--key);color:#a9a3b8}
+#us b{background:var(--bone);color:var(--ink)}#us .on b{background:var(--lilac)}#us .on{color:var(--lilac)}
+@media(hover:hover){#us button:hover b{background:#d3c7ff}}
+[data-lobby=team] #box{font-size:clamp(48px,9.5vh,120px);min-width:0}[data-lobby=team] #box button{min-width:5.2em}
+@media(max-aspect-ratio:1/1){
+  :is(#us,#them){width:auto;left:12px;right:12px}#them{top:calc(37% + 6px);color:var(--ink)}#them>*{color:var(--ink);gap:3px}#us{top:calc(var(--floor) + 8px)}[data-lobby=team] #poster{--box:.68}[data-lobby=team] #box{font-size:clamp(60px,9vh,90px);width:min(100vw - 40px,5em)}
+}
+#race{display:none}.team #race{display:grid;gap:4px;position:relative;padding-bottom:22px}
+#race>i{height:9px;border-radius:3px;background:var(--red);transition:width .3s}#bar1{background:var(--green)!important}
+#gates{position:absolute;inset:-4px 0 0;pointer-events:none}#gates b{position:absolute;right:calc(100%*2/3);width:0;padding-top:32px;display:flex;justify-content:center;font:700 14px/1 var(--ui);color:#a9a3b8}
+#gates b::before{content:"";position:absolute;top:0;right:-3px;width:3px;height:30px;background:#6d6485}
+#gates b:nth-child(2){right:calc(100%/3)}#gates b:nth-child(3){right:0}#gates .on{color:var(--lilac);font-size:17px}#gates .on::before{background:var(--lilac);width:5px;right:-4px}
+.flip #gates b{color:var(--ink)}.flip #gates b::before{background:var(--ink)}
+.team #mid{opacity:1}.team #mid>:not(#race){transition:opacity .12s}.team:not([data-phase=pick]) #mid>:not(#race){opacity:0}
+#moves button{position:relative}#moves button[data-calls]:not([data-calls=""])::after{content:attr(data-calls);position:absolute;top:-9px;right:8px;min-width:26px;height:26px;padding:0 8px;border-radius:13px;background:var(--red);color:var(--ink);font:700 14px/26px var(--ui);letter-spacing:.12em;text-indent:.12em}
+.team :is(#next,#habits){display:none!important}.team[data-phase=end] #order{display:block}#order{display:none}
+[data-phase=hand] #moves{visibility:hidden}.team[data-phase=end] #race{display:none}
+@media(max-width:600px){.team:not([data-phase=start]) #sound{top:calc(162px + env(safe-area-inset-top))}[data-phase=hand] #call strong{font-size:min(17vw,14vh);white-space:nowrap}
+  .team:not([data-phase=end]) :is(#call,#count){top:clamp(0px,5vh,44px)!important}}
+@media(max-width:600px) and (max-height:640px){.team:is([data-phase=hand],[data-phase=end]) #sound{display:none}.team #count{font-size:52px;top:0!important}.team:not([data-phase=end]) #call{top:0!important}.team:not([data-phase=end]) #call strong{font-size:52px}}
+@media(max-height:479px){.team:not([data-phase=pick]) #race{display:none}.team:not([data-phase=end]) #call{top:-52px!important}.team #count{top:-4px!important}#moves button[data-calls]:not([data-calls=""])::after{top:-13px;right:-4px;height:20px;line-height:20px}}
 body.cut #poster{display:block;pointer-events:none}body.cut #poster>:not(#box){display:none}
 body.cut #box i{box-shadow:0 0 0 .13em var(--red)}body.cut #box i:last-child{box-shadow:0 0 0 .13em var(--green)}
 [data-phase=greet] :is(header,#moves,#sound){animation:in .3s .3s backwards}@keyframes in{from{opacity:0}}
@@ -105,7 +130,7 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
 #sound{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(88px,calc(74px + env(safe-area-inset-top)));min-height:44px;padding:0 4px;background:none;color:var(--soft);font:500 14px var(--ui)}
 [data-phase=start] #sound{top:calc(max(14px,2.6vh,env(safe-area-inset-top)) - 11px);right:max(16px,2vw,env(safe-area-inset-right));color:var(--ink);font:700 clamp(15px,1vw,22px)/1.4 var(--ui)}
 
-@media(min-width:601px){#call{top:-68px}#call strong{font-size:clamp(60px,12vh,96px)}#call span{margin-top:2px}}
+@media(min-width:601px){#call{top:-68px}.team:not([data-phase=end]) #call{top:8px}.team #count{top:14px!important}#call strong{font-size:clamp(60px,12vh,96px)}#call span{margin-top:2px}}
 @media(max-width:600px){#call,#count{top:44px}header{grid-template-columns:1fr 1fr}#mid{grid-area:2/1/3/3}#sound{top:max(100px,calc(88px + env(safe-area-inset-top)))}#call span{font-size:16px}.side b{width:56px;height:58px;line-height:58px;font-size:48px}.side{gap:9px}header{gap:8px}}
 @media(max-height:480px){
   main{padding-block:8px}

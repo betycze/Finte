@@ -21,7 +21,7 @@ try { if (!localStorage.getItem('finte-intro') && !matchMedia('(prefers-reduced-
 <main>
   <header>
     <div class="side you"><b id="score0">0</b><span>You<small id="note0"></small></span></div>
-    <div id="mid"><div id="clock"><i></i></div><div id="strip" aria-hidden="true"><i></i><i></i><i></i></div></div>
+    <div id="mid"><div id="race" aria-hidden="true"><i id="bar0"></i><i id="bar1"></i><div id="gates"><b>5</b><b>10</b><b>15</b></div></div><div id="clock"><i></i></div><div id="strip" aria-hidden="true"><i></i><i></i><i></i></div></div>
     <div class="side foe"><span>Opponent<small id="note1"></small></span><b id="score1">0</b></div>
   </header>
 
@@ -38,6 +38,7 @@ try { if (!localStorage.getItem('finte-intro') && !matchMedia('(prefers-reduced-
     <div id="menu">
       <button id="again" class="main">Rematch</button>
       <button id="leave">Leave</button>
+      <button id="order">New order</button>
       <button id="next">New opponent</button>
       <button id="habits">Show their habits</button>
       <p id="reveal"></p>
@@ -46,12 +47,15 @@ try { if (!localStorage.getItem('finte-intro') && !matchMedia('(prefers-reduced-
   <section id="poster">
     <p>Pick in secret. Reveal at once. First to five.</p>
     <button id="replay" aria-label="Finte. Play the intro again"></button>
+    <div id="us"></div><div id="them"></div>
     <div id="box">
       <i></i>
       <div id="status" role="status"><b></b><small id="link"></small></div>
       <div id="buttons">
         <button id="play" class="main">Play</button>
         <button id="friend">Play a friend</button>
+        <button id="team">Team relay</button>
+        <button id="ready" class="main">Ready</button>
         <button id="copy" class="main">Copy link</button>
         <button id="fight" class="main">Fight</button>
         <button id="cancel">Cancel</button>
@@ -66,6 +70,7 @@ try { if (!localStorage.getItem('finte-intro') && !matchMedia('(prefers-reduced-
 <script src="fencer.js"></script>
 <script src="logo.js"></script>
 <script src="game.js"></script>
+<script src="team.js"></script>
 <script src="online.js"></script>
 <script src="loader.js"></script>
 </body>

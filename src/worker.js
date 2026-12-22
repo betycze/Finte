@@ -25,7 +25,7 @@ const swap = a => [a[1], a[0]];
 function viewFor(seat, s) {
   if (!seat) return s;
   return {
-    score: swap(s.score), pos: -s.pos || 0, noLunge: swap(s.noLunge), winner: s.winner < 0 ? -1 : 1 - s.winner,
+    score: swap(s.score), target: s.target, pos: -s.pos || 0, noLunge: swap(s.noLunge), winner: s.winner < 0 ? -1 : 1 - s.winner,
     log: s.log.map(e => ({ moves: swap(e.moves), points: swap(e.points), pushed: e.pushed < 0 ? -1 : 1 - e.pushed })),
   };
 }

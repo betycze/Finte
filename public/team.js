@@ -1,0 +1,174 @@
+// Team relay: three against three, one after another, and the score is handed on. First to 5, then 10, then 15.
+// You fence one of the three bouts. In the others you call moves from the bench, and in yours the bench calls for you.
+const MATES = ['Ada', 'Max', 'Leo', 'Eva'], RIVALS = ['Nia', 'Tom', 'Zoe', 'Kai', 'Rex'];
+const REST = [{ ...POSES.salute, bl: -62, ay: -60, ax: 40 }, { ...POSES.none, bl: -60 }]; // waiting, tip on the floor
+const PATHS = Object.fromEntries(Object.entries(ICONS).map(([k, v]) => [k, new Path2D(v.match(/d="([^"]+)"/)[1])]));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const blend = (a, b, k) => { const o = {}; for (const key in b) o[key] = typeof b[key] === 'number' ? a[key] + (b[key] - a[key]) * k : b[key]; return o; };
+const mixHex = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+
+function newTeam() {
+  const styles = shuffle(FOES.map((_, i) => i)), mates = shuffle([...MATES]), rivals = shuffle([...RIVALS]);
+  const man = (name, foe, you) => ({ name, foe, you, up: 0, call: null, from: null, pose: null });
+  const them = [0, 1, 2].map(i => man(rivals[i], styles[i]));
+  return {
+    sides: [[man(mates[0], styles[3]), man('You', 0, true), man(mates[1], styles[4])], them],
+    shown: shuffle([...them]), // how they line up before the match, not the real order
+    bout: 0, swap: 1, hints: [],
+    get mine() { return this.sides[0][this.bout].you; },
+    get up() { return [this.sides[0][this.bout], this.sides[1][this.bout]]; },
+    span: () => team.mine ? RULES.seconds : 2,
+  };
+}
+
+// ---------- the line-up on the poster ----------
+function openTeam() {
+  team = newTeam(); document.body.dataset.lobby = 'team'; document.body.classList.add('team'); burst = null; bits = [];
+  lineUp(); measure();
+}
+function lineUp() {
+  const tile = (n, name, k) => `<button data-k="${k}" ${name === 'You' ? 'class="on"' : ''} aria-label="${name}, bout ${n}"><b>${n}</b><span>${name}</span></button>`;
+  $('us').innerHTML = team.sides[0].map((m, k) => tile(k + 1, m.name, k)).join('');
+  $('them').innerHTML = team.shown.map(m => `<div><b>?</b><span>${m.name}</span></div>`).join('');
+}
+$('us').onclick = e => { // take that place; whoever stood there takes yours
+  const b = e.target.closest('button'); if (!b) return;
+  const s = team.sides[0], k = +b.dataset.k, i = s.findIndex(m => m.you); [s[i], s[k]] = [s[k], s[i]];
+  wake(); sfx.pick(); lineUp(); measure();
+};
+// Where everyone stands on the poster, in screen pixels. Read once, the elements are gone after Ready.
+function teamPlaces() {
+  const wide = W > H;
+  team.poster = [$('us'), $('them')].map((row, t) => [...row.children].map(el => {
+    const r = el.getBoundingClientRect(), z = Math.min(r.width / (wide ? 215 : 250), H * (wide ? .5 : .185) / 520);
+    return { x: r.x + r.width / 2 - (t ? -14 : 14) * z, y: r.top - (wide ? 14 : 8), z, dim: 0 };
+  }));
+}
+function drawTeamPoster() { // instead of the logo
+  const wide = W > H, s = wide ? Math.min(H * .15, W * .085) : Math.min(W * .13, H * .075), y = wide ? H * .1 : Math.max(66, H * .095);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#121016';
+  ctx.font = `400 ${s}px "Ehmcke Federfraktur"`; ctx.fillText('Set your order', W / 2, y);
+  ctx.font = `700 ${Math.max(14, s * .24)}px Archivo, sans-serif`; ctx.fillText(wide ? 'Take a place. They won’t see it until the salute.' : 'Take a place. They won’t see it.', W / 2, y + s * .8);
+}
+
+// ---------- places in the arena ----------
+const benchPlace = (t, j) => {
+  const z = base * .6, d = (100 + 200 * j) * z, off = W < 700 ? -120 : 0; // no room for a bench on a phone: they wait outside
+  return { x: t ? W - d - off : d + off, y: floor, z, dim: 1 };
+};
+const ringPlace = i => ({ x: W / 2 + worldX(i, 0) * base, y: floor, z: base, dim: 0 });
+const waiting = t => team.sides[t].filter((_, k) => k !== team.bout);
+const progress = () => poster.on ? (phase === 'start' ? 0 : inOut(poster.cut)) : inOut(team.swap);
+function placeOf(m, t) {
+  const j = waiting(t).indexOf(m), to = j < 0 ? ringPlace(t) : benchPlace(t, j), k = progress();
+  return k < 1 && m.from ? blend(m.from, to, k) : to;
+}
+// Everyone starts walking from where they are now.
+function moveOut(change) {
+  const now = team.sides.map((side, t) => side.map(m => {
+    const k = side.indexOf(m) === team.bout, f = fencers[t], p = placeOf(m, t);
+    return { at: k ? { ...p, x: W / 2 + worldX(t, f.pose.x) * base } : p, pose: k ? { ...f.pose, x: 0 } : { ...m.pose || REST[0] } };
+  }));
+  team.sides.forEach((side, t) => side.forEach((m, k) => { m.from = now[t][k].at; m.pose = m.was = now[t][k].pose; m.call = null; }));
+  change(); team.swap = 0;
+  [0, 1].forEach(t => { fencers[t].pose = { ...team.up[t].pose, x: 0 }; fencers[t].shown = null; });
+}
+
+// Everyone who is not fencing, or all six on the poster. Runs inside the arena's transform.
+function drawSquad(zoom, ground0, bg, flip) {
+  const start = phase === 'start', k = progress();
+  team.sides.forEach((side, t) => {
+    const list = start ? side : waiting(t);
+    list.forEach((m, j) => {
+      const p = start ? team.poster[t][t ? team.shown.indexOf(m) : j] : placeOf(m, t), rest = start ? POSES.salute : REST[j % 2];
+      let pose = m.pose = k < 1 && m.was && !start ? blend(m.was, rest, k) : { ...rest };
+      if (m.up > .02) pose = blend(pose, POSES.raise, Math.min(1, m.up * 1.6));
+      pose = { ...pose, x: 0, hy: pose.hy + Math.sin(clock * 2.1 + j * 1.7 + t) * 2.5 };
+      if (k > 0 && k < 1) { pose.fy += 16 * Math.max(0, Math.sin(clock * 15)); pose.by += 16 * Math.max(0, -Math.sin(clock * 15)); }
+      const s = p.z / zoom, d = p.dim, c = flip
+        ? { suit: '#8d76dd', legs: '#8d76dd', shoe: '#8d76dd', light: '#cfc2ff', blade: '#8d76dd' }
+        : t ? { suit: mixHex('#4fe0a0', '#2b7d5c', d), legs: mixHex('#f4f3f8', '#8a8796', d), shoe: mixHex('#4fe0a0', '#2b7d5c', d), light: mixHex('#f4f3f8', '#8a8796', d), blade: mixHex('#f4f3f8', '#8a8796', d) }
+          : { suit: mixHex('#f23d27', '#8f2c20', d), legs: mixHex('#f23d27', '#8f2c20', d), shoe: mixHex('#f4f3f8', '#8a8796', d), light: mixHex('#f4f3f8', '#8a8796', d), blade: mixHex('#f4f3f8', '#8a8796', d) };
+      ctx.save(); ctx.translate(cam.x + (p.x - W / 2) / zoom, (ground0 - p.y) / zoom); ctx.scale(t ? -s : s, s);
+      if (poster.on) { const h = handOf(pose), q = tipOf(pose); ctx.lineCap = 'round'; ctx.lineWidth = 15; ctx.strokeStyle = '#121016'; ctx.beginPath(); ctx.moveTo(...h); ctx.lineTo(...q); ctx.stroke(); }
+      drawFencer(ctx, pose, { ...c, gap: poster.on ? '#121016' : bg, stripe: !!t });
+      if (t) ctx.scale(-1, 1);
+      if (!start && !poster.on && k === 1) {
+        ctx.scale(1, -1); ctx.font = '700 38px Archivo, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#a9a3b8'; ctx.fillText(m.name, 0, 56);
+        if (m.call) { // the move they would play
+          ctx.fillStyle = '#f4f3f8'; ctx.beginPath(); ctx.roundRect(-60, -510, 120, 116, 22); ctx.moveTo(-20, -396); ctx.lineTo(20, -396); ctx.lineTo(0, -362); ctx.fill();
+          ctx.translate(-42, -494); ctx.scale(3.5, 3.5); ctx.strokeStyle = '#121016'; ctx.lineWidth = 2.6; ctx.lineCap = ctx.lineJoin = 'round'; ctx.stroke(PATHS[m.call]);
+        }
+      }
+      ctx.restore();
+    });
+  });
+}
+// How far the fencer on the piste still is from their place, in arena units.
+function ringOffset(i, zoom, ground0) {
+  const k = progress(); if (k >= 1) return null;
+  const p = placeOf(team.up[i], i);
+  return { x: (p.x - W / 2) / zoom - worldX(i, 0), y: (ground0 - p.y) / zoom, s: p.z / zoom, walk: k > 0 };
+}
+
+// ---------- the match ----------
+function startTeam(again) {
+  if (again) { shuffle(team.sides[1]); moveOut(() => { shuffle(team.sides[1]); team.bout = 0; }); }
+  else {
+    team.sides.forEach((side, t) => side.forEach((m, k) => { m.from = team.poster[t][t ? team.shown.indexOf(m) : k]; m.was = m.pose = { ...POSES.salute }; }));
+    fencers.forEach(f => { f.pose = { ...POSES.salute }; f.shown = null; f.wob = 0; f.q = []; }); duel.rest = 1;
+  }
+  start(true);
+}
+const freshBout = score => newMatch(score, TEAM_GATES[team.bout]);
+function handOver() {
+  const score = [...match.score];
+  document.documentElement.classList.remove('flip'); document.querySelectorAll('.lit').forEach(e => e.classList.remove('lit'));
+  fencers.forEach(f => { f.pin = false; f.q = []; f.tw = null; f.trail = []; });
+  moveOut(() => { team.bout++; }); match = freshBout(score);
+  foe = team.up[1].foe; scene = null; spark = null; burst = null; freeze = 0; slow = 1; slowLeft = 0; picks = [null, null]; idle = 0;
+  Object.assign(cam, { tx: ground, tz: 1, want: 1 });
+  [0, 1].forEach(i => go(i, 0, .8, 'guard')); team.steps = 0;
+  setPhase('hand'); const n = team.up[0].name, last = team.bout === TEAM_GATES.length - 1;
+  say('Hand over', `${n} ${team.mine ? 'take' : 'takes'} it from ${score.join('–')}. First to ${match.target} ${last ? 'wins the match' : 'ends the bout'}.`);
+  hud(); measure();
+}
+function teamFrame(dt) {
+  if (team.swap < 1) { team.swap = Math.min(1, team.swap + dt / 1); const n = Math.floor(team.swap * 5); if (n !== team.steps && team.swap < 1) { team.steps = n; sfx.step(.7); } }
+  team.sides.flat().forEach(m => { m.up *= Math.exp(-dt * 1.6); });
+  if (phase === 'hand' && idle > 2.4) greet();
+}
+// The bench of the player's own bout says what it would do. It only knows what everybody has seen.
+function askBench() {
+  team.sides.flat().forEach(m => { m.call = null; });
+  team.hints = team.mine ? waiting(0).map((m, i) => ({ m, at: .35 + i * .3 + Math.random() * .8, move: advise(match, 0, legal(match, 0)) })) : [];
+}
+function teamPick(gone) { // during a pick: hints arrive, a teammate decides alone if you say nothing
+  let fresh = false;
+  team.hints.forEach(h => { if (!h.m.call && gone >= h.at) { h.m.call = h.move; fresh = true; } });
+  if (fresh) { sfx.tick(); hud(); }
+  if (!team.mine && gone > 1.8 && !picks[0]) { picks[0] = botMove(team.up[0].foe, match, 0, legal(match, 0)); reveal(); }
+}
+function teamHud() {
+  [0, 1].forEach(p => {
+    $('note' + p).parentNode.firstChild.data = team.up[p].name; $('bar' + p).style.width = match.score[p] / TEAM_GATES[2] * 100 + '%';
+    if (!p && !team.mine && !$('note0').textContent && phase === 'pick') $('note0').textContent = 'Call a move or watch';
+  });
+  [...$('gates').children].forEach(e => e.classList.toggle('on', +e.textContent === match.target));
+  MOVES.forEach(m => { $('m-' + m).dataset.calls = team.mine && phase === 'pick' ? waiting(0).filter(w => w.call === m).map(w => w.name[0]).join('') : ''; });
+}
+function teamWhy(r) { // the same as why(), for a bout somebody else fences
+  const [A, B] = team.up.map(m => m.name), [a, b] = r.moves, two = Math.max(...r.points) > 1 ? ' Cornered: 2 points.' : '';
+  if (r.cancelled) return 'A double can’t finish it for both.';
+  if (r.both) return `Both lunged. ${r.points.join('–')}.`;
+  if (r.points[0]) return (b === 'none' ? `${B} hesitated.` : `${A}’s ${a} beats ${B}’s ${b}.`) + two;
+  if (r.points[1]) return `${B}’s ${b} beats ${A}’s ${a}.` + two;
+  if (r.pushed >= 0) return `${[A, B][r.pushed]} fell for the feint` + (isCornered(r.state, r.pushed) ? ' and is cornered.' : '.');
+  if (a === 'lunge' && b === 'retreat') return `Out of range. ${A} can’t lunge next.`;
+  if (b === 'lunge' && a === 'retreat') return `${B} missed and can’t lunge next.`;
+  return 'No touch.';
+}
+
+$('team').onclick = () => { wake(); openTeam(); };
+$('ready').onclick = () => startTeam(false);
+if (location.hash === '#team') { history.replaceState(null, '', location.pathname); openTeam(); }

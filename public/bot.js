@@ -52,4 +52,14 @@ function botMove(foe, state, p, legalMoves, rnd = Math.random) {
   // Random, with retreat half as likely as the rest.
   return weighted({ retreat: 1, parry: 2, feint: 2, lunge: 2 }, legalMoves, rnd);
 }
-if (typeof module !== 'undefined') module.exports = { FOES, HABIT, situation, botMove };
+// What a teammate on the bench would do for player p: counter what the opponent did before in the same situation. Often right, not always.
+function advise(state, p, legalMoves, rnd = Math.random) {
+  if (state.noLunge[1 - p] && rnd() < .8) return 'feint';
+  const sit = situation(state.log, 1 - p), seen = {};
+  state.log.forEach((e, i) => { if (situation(state.log.slice(0, i), 1 - p) === sit) seen[e.moves[1 - p]] = (seen[e.moves[1 - p]] || 0) + 1; });
+  const likely = Object.keys(seen).sort((a, b) => seen[b] - seen[a])[0];
+  const answer = { lunge: 'parry', parry: 'feint', feint: 'lunge', retreat: 'feint' }[likely];
+  if (legalMoves.includes(answer) && rnd() < .8) return answer;
+  return weighted({ retreat: 1, parry: 2, feint: 2, lunge: 2 }, legalMoves, rnd);
+}
+if (typeof module !== 'undefined') module.exports = { FOES, HABIT, situation, botMove, advise };
