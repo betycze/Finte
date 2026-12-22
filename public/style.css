@@ -127,7 +127,7 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
 #reveal{flex-basis:100%;color:var(--bone);margin:0;text-align:center;font-size:15px;min-height:0;white-space:pre-line}
 #reveal:empty,#again,#leave,#next,#habits{display:none}
 [data-phase=end] #menu{display:flex}
-[data-phase=end] :is(#again,#next,#habits),.online[data-phase=end] #leave{display:block}.online :is(#next,#habits),.gone #again{display:none!important}
+[data-phase=end] :is(#again,#next,#habits,#leave){display:block}.online :is(#next,#habits),.gone #again{display:none!important}
 [data-phase=start] :is(header,#view,footer),[data-phase=end] #moves,body:not([data-phase=start],.cut) #poster{display:none}
 #sound{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(88px,calc(74px + env(safe-area-inset-top)));min-height:44px;padding:0 4px;background:none;color:var(--soft);font:500 14px var(--ui)}
 [data-phase=start] #sound{top:calc(max(14px,2.6vh,env(safe-area-inset-top)) - 11px);right:max(16px,2vw,env(safe-area-inset-right));color:var(--ink);font:700 clamp(15px,1vw,22px)/1.4 var(--ui)}
