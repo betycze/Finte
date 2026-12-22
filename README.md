@@ -5,9 +5,10 @@ A 2D fencing duel in the browser. The better reader wins, not the faster hand.
 - `public/` is the game, plain files with no build step.
 - `public/rules.js` holds the rules as pure functions. The browser and the server use the same file.
 - `src/worker.js` runs online duels. Each duel is one Cloudflare Durable Object that owns the clock, both secret picks and the result.
+- `src/relay.js` runs online team relays: six seats, a bot in every empty one. `src/room.js` is what it shares with a duel.
 - `public/online.js` is the browser side of an online duel: the invite link, sending the pick, reconnecting.
 - `public/team.js` is the team relay: you and two bots against three bots, score handed on at 5, 10 and 15.
 
-Run it with `npx wrangler dev --port 8799`, then test the server with `node test/online.mjs`. A push to `main` deploys to Cloudflare.
+Run it with `npx wrangler dev --port 8799`, then test the server with `node test/online.mjs` and `node test/relay.mjs`. A push to `main` deploys to Cloudflare.
 
 The font Ehmcke Federfraktur by Peter Wiegel is under the license in `public/font/OFL.txt`.

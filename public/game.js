@@ -399,7 +399,7 @@ function hud() {
   [0, 1].forEach(p => {
     $('score' + p).textContent = match.score[p];
     const bad = isCornered(match, p);
-    $('note' + p).textContent = [bad && 'Cornered', match.noLunge[p] && 'can’t lunge', phase === 'pick' && net && (p ? net.locked : picks[0] && picks[0] !== 'none') && 'ready'].filter(Boolean).join(', ').replace(/^[cr]/, l => l.toUpperCase());
+    $('note' + p).textContent = [bad && 'Cornered', match.noLunge[p] && 'can’t lunge', phase === 'pick' && net && net.isReady(p) && 'ready'].filter(Boolean).join(', ').replace(/^[cr]/, l => l.toUpperCase());
     $('note' + p).parentNode.parentNode.classList.toggle('bad', bad);
   });
   [...$('strip').children].forEach((e, i) => { e.className = (i === match.pos + 1 ? 'on ' : '') + (i !== 1 ? 'bad' : ''); });

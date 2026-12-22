@@ -1,27 +1,26 @@
 // Online duels. Each duel is one Durable Object that owns the clock, the rules and both secret picks.
 // A pick never leaves this file before both are in or the time is up.
-import { DurableObject } from 'cloudflare:workers';
+import { Room, swap, EMPTY, GRACE, SETTLE } from './room.js';
 import rules from '../public/rules.js';
 const { RULES, MOVES, newMatch, legal, resolve } = rules;
 
-const GRACE = 800;            // extra time on the server, so a pick made at the last moment still arrives
-const SETTLE = 8000;          // longest wait for both screens to finish showing an exchange
-const RETURN = 30000;         // time to come back after a lost connection
-const EMPTY = 15 * 60 * 1000; // an empty duel is deleted after this
+const RETURN = 30000; // time to come back after a lost connection
+
+export { Relay } from './relay.js';
 
 export default {
   async fetch(req, env) {
-    const url = new URL(req.url), m = url.pathname.match(/^\/api\/duel\/([a-z0-9]{8})$/);
+    const url = new URL(req.url), m = url.pathname.match(/^\/api\/(duel|relay)\/([a-z0-9]{8})$/);
     if (!m) return url.pathname.startsWith('/api/') ? new Response('Not found', { status: 404 }) : env.ASSETS.fetch(req);
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
     if (req.headers.get('Origin') !== url.origin) return new Response('Wrong origin', { status: 403 });
     if (!/^[a-z0-9]{24}$/.test(url.searchParams.get('k') || '')) return new Response('Bad key', { status: 400 });
-    return env.DUEL.get(env.DUEL.idFromName(m[1])).fetch(req);
+    const rooms = m[1] === 'duel' ? env.DUEL : env.RELAY;
+    return rooms.get(rooms.idFromName(m[2])).fetch(req);
   },
 };
 
 // Everyone sees themselves as player 0, on the left.
-const swap = a => [a[1], a[0]];
 function viewFor(seat, s) {
   if (!seat) return s;
   return {
@@ -30,24 +29,13 @@ function viewFor(seat, s) {
   };
 }
 
-export class Duel extends DurableObject {
+export class Duel extends Room {
   constructor(ctx, env) {
     super(ctx, env);
-    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     ctx.blockConcurrencyWhile(async () => {
       this.s = await ctx.storage.get('s') || { keys: [null, null], phase: 'lobby', n: 0, match: newMatch(), picks: [null, null], ready: [false, false], again: [false, false], due: null };
     });
   }
-
-  // ---------- helpers ----------
-  sockets(seat, except) { return this.ctx.getWebSockets('s' + seat).filter(w => w !== except && w.readyState === 1 && !w.deserializeAttachment()?.old); }
-  here(seat, except) { return this.sockets(seat, except).length > 0; }
-  send(seat, msg) { const t = JSON.stringify(msg); for (const w of this.sockets(seat)) try { w.send(t); } catch { } }
-  async save(due) {
-    if (due !== undefined) { this.s.due = due; if (due) await this.ctx.storage.setAlarm(due.at); else await this.ctx.storage.deleteAlarm(); }
-    await this.ctx.storage.put('s', this.s);
-  }
-  after(kind, ms) { return { kind, at: Date.now() + ms }; }
 
   // ---------- joining ----------
   async fetch(req) {

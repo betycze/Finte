@@ -1,5 +1,5 @@
 // Team relay: three against three, one after another, and the score is handed on. First to 5, then 10, then 15.
-// You fence one of the three bouts. In the others you call moves from the bench, and in yours the bench calls for you.
+// Offline all others are bots; online friends take their places, see online.js. You fence one of the three bouts. In the others you call moves from the bench, and in yours the bench calls for you.
 const MATES = ['Ada', 'Max', 'Leo', 'Eva'], RIVALS = ['Nia', 'Tom', 'Zoe', 'Kai', 'Rex'];
 const REST = [{ ...POSES.salute, bl: -62, ay: -60, ax: 40 }, { ...POSES.none, bl: -60 }]; // waiting, tip on the floor
 const PATHS = Object.fromEntries(Object.entries(ICONS).map(([k, v]) => [k, new Path2D(v.match(/d="([^"]+)"/)[1])]));
@@ -14,7 +14,7 @@ function newTeam() {
   return {
     sides: [[man(mates[0], styles[3]), man('You', 0, true), man(mates[1], styles[4])], them],
     shown: shuffle([...them]), // how they line up before the match, not the real order
-    bout: 0, swap: 1, hints: [],
+    bout: 0, swap: 1, hints: [], note: '',
     get mine() { return this.sides[0][this.bout].you; },
     get up() { return [this.sides[0][this.bout], this.sides[1][this.bout]]; },
     span: () => team.mine ? RULES.seconds : 2,
@@ -27,15 +27,17 @@ function openTeam() {
   lineUp(); measure();
 }
 function lineUp() {
-  const tile = (n, name, k) => `<button data-k="${k}" ${name === 'You' ? 'class="on"' : ''} aria-label="${name}, bout ${n}"><b>${n}</b><span>${name}</span></button>`;
-  $('us').innerHTML = team.sides[0].map((m, k) => tile(k + 1, m.name, k)).join('');
-  $('them').innerHTML = team.shown.map(m => `<div><b>?</b><span>${m.name}</span></div>`).join('');
+  const name = m => m.name + (team.online && m.bot ? ' <small>bot</small>' : ''), other = team.online ? 'button' : 'div';
+  $('us').innerHTML = team.sides[0].map((m, k) => `<button data-k="${k}" ${m.you ? 'class="on"' : ''} aria-label="${m.name}, bout ${k + 1}"><b>${k + 1}</b><span>${name(m)}</span></button>`).join('');
+  $('them').innerHTML = team.shown.map(m => `<${other}><b>?</b><span>${name(m)}</span></${other}>`).join('');
 }
 $('us').onclick = e => { // take that place; whoever stood there takes yours
   const b = e.target.closest('button'); if (!b) return;
+  if (team.online) { wake(); sfx.pick(); return team.online.place(+b.dataset.k); }
   const s = team.sides[0], k = +b.dataset.k, i = s.findIndex(m => m.you); [s[i], s[k]] = [s[k], s[i]];
   wake(); sfx.pick(); lineUp(); measure();
 };
+$('them').onclick = e => { if (team.online && e.target.closest('button')) { wake(); sfx.pick(); team.online.cross(); } };
 // Where everyone stands on the poster, in screen pixels. Read once, the elements are gone after Ready.
 function teamPlaces() {
   const wide = W > H;
@@ -48,7 +50,7 @@ function drawTeamPoster() { // instead of the logo
   const wide = W > H, s = wide ? Math.min(H * .15, W * .085) : Math.min(W * .13, H * .075), y = wide ? H * .1 : Math.max(66, H * .095);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#121016';
   ctx.font = `400 ${s}px "Ehmcke Federfraktur"`; ctx.fillText('Set your order', W / 2, y);
-  ctx.font = `700 ${Math.max(14, s * .24)}px Archivo, sans-serif`; ctx.fillText(wide ? 'Take a place. They won’t see it until the salute.' : 'Take a place. They won’t see it.', W / 2, y + s * .8);
+  ctx.font = `700 ${Math.max(14, s * .24)}px Archivo, sans-serif`; ctx.fillText(team.note || (wide ? 'Take a place. They won’t see it until the salute.' : 'Take a place. They won’t see it.'), W / 2, y + s * .8);
 }
 
 // ---------- places in the arena ----------
@@ -141,18 +143,18 @@ function teamFrame(dt) {
 // The bench of the player's own bout says what it would do. It only knows what everybody has seen.
 function askBench() {
   team.sides.flat().forEach(m => { m.call = null; });
-  team.hints = team.mine ? waiting(0).map((m, i) => ({ m, at: .35 + i * .3 + Math.random() * .8, move: advise(match, 0, legal(match, 0)) })) : [];
+  team.hints = net ? net.hints.map((h, i) => ({ m: team.sides[0].find(m => m.id === h.id), at: .35 + i * .3 + Math.random() * .8, move: h.move })) : team.mine ? waiting(0).map((m, i) => ({ m, at: .35 + i * .3 + Math.random() * .8, move: advise(match, 0, legal(match, 0)) })) : [];
 }
 function teamPick(gone) { // during a pick: hints arrive, a teammate decides alone if you say nothing
   let fresh = false;
   team.hints.forEach(h => { if (!h.m.call && gone >= h.at) { h.m.call = h.move; fresh = true; } });
   if (fresh) { sfx.tick(); hud(); }
-  if (!team.mine && gone > 1.8 && !picks[0]) { picks[0] = botMove(team.up[0].foe, match, 0, legal(match, 0)); reveal(); }
+  if (!net && !team.mine && gone > 1.8 && !picks[0]) { picks[0] = botMove(team.up[0].foe, match, 0, legal(match, 0)); reveal(); }
 }
 function teamHud() {
   [0, 1].forEach(p => {
     $('note' + p).parentNode.firstChild.data = team.up[p].name; $('bar' + p).style.width = match.score[p] / TEAM_GATES[2] * 100 + '%';
-    if (!p && !team.mine && !$('note0').textContent && phase === 'pick') $('note0').textContent = 'Call a move or watch';
+    if (!p && !team.mine && !$('note0').textContent && phase === 'pick') $('note0').textContent = picks[0] && picks[0] !== 'none' ? 'You called ' + picks[0] : team.up[0].bot === false ? 'Call a move for them' : 'Call a move or watch';
   });
   [...$('gates').children].forEach(e => e.classList.toggle('on', +e.textContent === match.target));
   MOVES.forEach(m => { $('m-' + m).dataset.calls = team.mine && phase === 'pick' ? waiting(0).filter(w => w.call === m).map(w => w.name[0]).join('') : ''; });
@@ -162,7 +164,7 @@ function teamWhy(r) { // the same as why(), for a bout somebody else fences
   if (r.cancelled) return 'A double can’t finish it for both.';
   if (r.both) return `Both lunged. ${r.points.join('–')}.`;
   if (r.points[0]) return (b === 'none' ? `${B} hesitated.` : `${A}’s ${a} beats ${B}’s ${b}.`) + two;
-  if (r.points[1]) return `${B}’s ${b} beats ${A}’s ${a}.` + two;
+  if (r.points[1]) return (a === 'none' ? `${A} hesitated.` : `${B}’s ${b} beats ${A}’s ${a}.`) + two;
   if (r.pushed >= 0) return `${[A, B][r.pushed]} fell for the feint` + (isCornered(r.state, r.pushed) ? ' and is cornered.' : '.');
   if (a === 'lunge' && b === 'retreat') return `Out of range. ${A} can’t lunge next.`;
   if (b === 'lunge' && a === 'retreat') return `${B} missed and can’t lunge next.`;
@@ -170,5 +172,5 @@ function teamWhy(r) { // the same as why(), for a bout somebody else fences
 }
 
 $('team').onclick = () => { wake(); openTeam(); };
-$('ready').onclick = () => startTeam(false);
+$('ready').onclick = () => team.online ? team.online.go() : startTeam(false);
 if (location.hash === '#team') { history.replaceState(null, '', location.pathname); openTeam(); }
