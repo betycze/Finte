@@ -19,8 +19,6 @@ const SPEED = 0.78;   // pace of the exchange animation
 let match = newMatch(), foe = 0, phase = 'start', left = 0, picks = [null, null];
 
 $('moves').innerHTML = MOVES.map(m => `<button id="m-${m}" data-m="${m}">${icon(m)}${NAMES[m]}<small></small></button>`).join('');
-$('bar').insertAdjacentHTML('beforeend', ['lunge', 'feint', 'parry', 'retreat'].map(m =>
-  `<div>${icon(m)}<span><b>${NAMES[m]}</b><span>${m === 'retreat' ? 'Dodges lunge' : 'Beats ' + RULES.beats[m][0]}</span></span></div>`).join(''));
 
 // ---------- sound (all synthesized) ----------
 let ac, soundOn = true;
@@ -192,15 +190,16 @@ function animate(f, t, dt) {
 // ---------- drawing ----------
 let W = 0, H = 0, dpr = 1, floor = 0, base = 1;
 // The start poster. cut runs 0 to 1 after Play: a slash, then the halves fly apart and the arena is behind them.
-const logo = new Image(), poster = { cut: 0, on: true, floor: 0, base: 1, logo: null };
+const logo = new Image(), poster = { cut: 0, on: true, floor: 0, base: 1, logo: null, box: null, cords: null };
+const posterFloor = () => H * (W > H ? .74 : .66);
 logo.src = 'finte-ink.svg';
 function measure() {
   const d = dpr = Math.min(2, devicePixelRatio || 1);
   W = innerWidth; H = innerHeight;
   canvas.width = W * d; canvas.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
   if (phase === 'start') {
-    poster.floor = floor = $('bar').getBoundingClientRect().top; poster.logo = $('replay').getBoundingClientRect();
-    poster.base = base = W > H ? Math.min(H * .435 / 380, W / 1000) : Math.min(H * .3 / 380, W / 830);
+    poster.floor = floor = posterFloor(); poster.box = $('play').getBoundingClientRect(); poster.logo = $('replay').getBoundingClientRect();
+    poster.base = base = W > H ? Math.min(H * .44 / 380, W / 1000) : Math.min(H * .34 / 380, W / 890);
     return draw();
   }
   const v = $('view').getBoundingClientRect();
@@ -219,17 +218,59 @@ function stance(p, t) {
   p.hy += Math.sin(u * 12.566) * 3.5; p.bl += Math.sin(t * 9.1) * 3.5; p.ay += Math.cos(t * 7.3) * 4; p.bh += Math.sin(u * 6.283) * 5;
 }
 
+// An epee pointing right, pommel at 0. Built once per size, used for the fan behind the logo.
+function sword(len, w) {
+  const p = new Path2D(); p.roundRect(0, -w * 1.5, w * 17, w * 3, w * 1.5); p.arc(w, 0, w * 2.6, 0, 7);
+  p.moveTo(w * 15, -w * 9); p.quadraticCurveTo(w * 27, 0, w * 15, w * 9); p.quadraticCurveTo(w * 18.5, 0, w * 15, -w * 9);
+  p.moveTo(w * 17, -w * 1.7); p.lineTo(len, -w * .8); p.lineTo(len + w * 3, 0); p.lineTo(len, w * .8); p.lineTo(w * 17, w * 1.7); return p;
+}
+function drawFan() {
+  const z = poster.base, wide = W > H, n = wide ? 13 : 11, r = 190 * z, len = W * (wide ? .47 : .8) - r;
+  if (poster.fanFor !== W + 'x' + H) { poster.fan = sword(len, 5 * z); poster.fanFor = W + 'x' + H; }
+  ctx.fillStyle = '#a48df0';
+  for (let i = 0; i < n; i++) {
+    ctx.save(); ctx.translate(W / 2, poster.floor - 110 * z);
+    ctx.rotate(Math.PI * (1.03 + i * .94 / (n - 1)) + (calm ? 0 : Math.sin(clock * .5) * .025)); ctx.translate(r, 0); ctx.fill(poster.fan); ctx.restore();
+  }
+}
+// The piste seen from the front row: a strip with a centre line, on-guard lines and a marked last step at each end.
+function drawStrip() {
+  const { floor: y, base: z } = poster, wide = W > H, b = y + (H - y) * (wide ? .3 : .2), vy = y - H * .45, E = wide ? 640 : 370;
+  const at = (x, v) => [W / 2 + x * z * ((v - vy) / (y - vy)), v];
+  const quad = (x0, x1, col) => { ctx.fillStyle = col; ctx.beginPath(); [at(x0, y), at(x1, y), at(x1, b), at(x0, b)].forEach(q => ctx.lineTo(...q)); ctx.fill(); };
+  quad(-E, E, '#3a3643');
+  for (const s of [-1, 1]) { quad(s * E, s * (E - 130), '#5b5470'); quad(s * E - 5, s * E + 5, '#f4f3f8'); const g = s * (wide ? 230 : 180); quad(g - 3, g + 3, '#8a80a6'); }
+  quad(-4, 4, '#f4f3f8');
+  const l = at(-E - 5, b)[0], w = W - 2 * l;
+  ctx.fillStyle = '#f4f3f8'; ctx.fillRect(l, b, w, 6 * z); ctx.fillStyle = '#26222f'; ctx.fillRect(l, b + 6 * z, w, 16 * z);
+}
+// Body cords, from the back of each jacket to the scoring box. After Play they drop with the box.
+function drawCords(shift) {
+  const { floor: y, base: z, box } = poster, wide = W > H;
+  if (!poster.cut) poster.cords = fencers.map((f, i) => { const p = f.shown || f.pose; return [W / 2 + worldX(i, p.x + p.hx - 26) * z, y - (p.hy + 26) * z]; });
+  ctx.save(); ctx.translate(0, shift); ctx.lineCap = 'round';
+  poster.cords.forEach(([hx, hy], i) => {
+    const s = i ? 1 : -1, sway = calm ? 0 : Math.sin(clock * 2.1 + i * 2) * 14 * z, out = s * (wide ? 215 : 90) * z + sway, gx = hx + s * (wide ? 120 : 45) * z, gy = y + H * .02;
+    const ex = wide ? (i ? box.right - 6 : box.left + 6) : W / 2 + s * box.width * .36, ey = wide ? box.top + box.height / 2 : box.top + 6;
+    const c = new Path2D(); c.moveTo(hx, hy); c.bezierCurveTo(hx + out, hy + 20 * z, gx + s * 60 * z + sway, y - 70 * z, gx, gy);
+    c.bezierCurveTo(gx - s * 40 * z, y + (ey - y) * .6, ex + (wide ? s * 150 * z : 0), ey - (wide ? 0 : 40 * z), ex, ey);
+    ctx.strokeStyle = '#121016'; ctx.lineWidth = 12 * z; ctx.stroke(c); ctx.strokeStyle = '#f4f3f8'; ctx.lineWidth = 5 * z; ctx.stroke(c);
+  });
+  ctx.restore();
+}
+
 function drawPoster() {
   const { cut, floor: y, logo: r } = poster, open = clamp01((cut - .22) / .78), shift = open * open * H;
   const L = H * .57, R = H * .41; // the slash, left and right end
   for (const top of cut ? [true, false] : [true]) {
     ctx.save(); ctx.translate(0, top ? -shift : shift);
     if (cut) { ctx.beginPath(); ctx.moveTo(0, L); ctx.lineTo(W, R); ctx.lineTo(W, top ? 0 : H); ctx.lineTo(0, top ? 0 : H); ctx.clip(); }
-    ctx.fillStyle = '#b9a5ff'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#b9a5ff'; ctx.fillRect(0, 0, W, H); drawFan();
     if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, r.x, r.y, r.width, r.height);
-    ctx.fillStyle = '#121016'; ctx.fillRect(0, y, W, H); ctx.fillStyle = '#f4f3f8'; ctx.fillRect(0, y - 4 * poster.base, W, 4 * poster.base);
+    ctx.fillStyle = '#121016'; ctx.fillRect(0, y, W, H); drawStrip(); ctx.fillStyle = '#f4f3f8'; ctx.fillRect(0, y - 4 * poster.base, W, 4 * poster.base);
     ctx.restore();
   }
+  drawCords(shift); $('play').style.transform = cut ? `translateY(${shift}px)` : '';
   if (cut > 0 && open < .5) { // the blade passes: a thin wedge from left to right
     const a = clamp01(cut / .16), t = H * .012 * (1 - open * 2), x = W * a; ctx.fillStyle = '#f4f3f8';
     ctx.beginPath(); ctx.moveTo(0, L); ctx.lineTo(x, L + (R - L) * a - t); ctx.lineTo(x + t * 5, L + (R - L) * a); ctx.lineTo(x, L + (R - L) * a + t); ctx.fill();
@@ -276,7 +317,8 @@ function draw() {
   for (const i of lead) {
     const f = fencers[i], p = { ...f.pose };
     if (phase !== 'reveal' && phase !== 'greet') { // breathing on the toes, identical for every move so it leaks nothing
-      if (phase !== 'end') stance(p, clock / (i ? 1.62 : 1.45) + i * .37);
+      if (phase === 'start') { const q = { ...p }; stance(q, clock / (i ? 1.62 : 1.45) + i * .37); for (const k in p) p[k] += (q[k] - p[k]) * duel.rest; }
+      else if (phase !== 'end') stance(p, clock / (i ? 1.62 : 1.45) + i * .37);
       else p.hy += Math.sin(clock * 2.4 + i) * 2;
     }
     if (f.wob > .2) { p.bl += Math.sin(f.wt * 34) * f.wob * .5; p.flex = Math.cos(f.wt * 34) * f.wob * 1.6; }
@@ -293,7 +335,7 @@ function draw() {
     if (f.pin) { const o = chestOf(fencers[1 - i].pose); pin = [GAP - o[0] - p.x, o[1]]; }
     if (poster.on) { // an ink edge, or a white blade is lost on lilac
       ctx.lineCap = 'round'; ctx.lineWidth = 15; ctx.strokeStyle = ink; ctx.beginPath(); ctx.moveTo(h[0], h[1]);
-      ctx.quadraticCurveTo((h[0] + tip[0]) / 2, (h[1] + tip[1]) / 2 + (p.flex || 0), ...tip); ctx.stroke();
+      ctx.quadraticCurveTo((h[0] + tip[0] - p.x) / 2, (h[1] + tip[1]) / 2 + (p.flex || 0), tip[0] - p.x, tip[1]); ctx.stroke();
     }
     drawFencer(ctx, p, { ...cols[i], gap: bg, blade: flip ? ink : bone }, pin);
     ctx.restore();
@@ -305,10 +347,15 @@ function draw() {
     else for (let j = 0; j < 3; j++) { const q = b.a + b.t * 6 + j * 2.1; ctx.lineTo(b.x + Math.cos(q) * b.r * k, b.y + Math.sin(q) * b.r * k); }
     ctx.fill();
   }
-  if (burst && burst.t < .16) { // flat star at the point of contact
-    const R = (burst.big ? 120 : 84) * (1 - burst.t / .16 * .7); ctx.fillStyle = bone; ctx.beginPath();
-    for (let j = 0; j < 16; j++) { const q = j * .3927 + .2, r = j % 2 ? R * .34 : R * (j % 4 ? .72 : 1); ctx.lineTo(burst.x + Math.cos(q) * r, burst.y + Math.sin(q) * r); }
-    ctx.fill();
+  if (burst && burst.t < (burst.life || .16)) { // flat star at the point of contact
+    const R = (burst.big ? 120 : poster.on ? 68 : 84) * (1 - burst.t / (burst.life || .16) * .7);
+    const star = (R, col) => {
+      ctx.fillStyle = col; ctx.beginPath();
+      for (let j = 0; j < 16; j++) { const q = j * .3927 + .2, r = j % 2 ? R * .34 : R * (j % 4 ? .72 : 1); ctx.lineTo(burst.x + Math.cos(q) * r, burst.y + Math.sin(q) * r); }
+      ctx.fill();
+    };
+    if (poster.on) star(R * 1.45, ink);
+    star(R, bone);
   }
   if (spark && spark.t < .16) {
     const r = 18 + spark.t * 420; ctx.strokeStyle = bone; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath();
@@ -402,10 +449,34 @@ function finish() {
   $('reveal').textContent = ''; $('habits').hidden = false; $('habits').style.display = ''; hud(); measure();
 }
 
+// On the poster they fence for show: one lunges, the other parries, then they swap. Silent.
+const duel = { t: 9, by: 1, rest: 1, hit: true };
+function showDuel(dt) {
+  if (calm) { // reduced motion: hold the moment of the parry
+    if (duel.rest) { duel.rest = 0; const x = reach('lunge', POSES.guard) - 20; fencers[0].pose = { ...POSES.lunge, x, bl: 24, ax: 112, ay: 22 }; fencers[1].pose = { ...POSES.parry }; burst = { ...clashAt(0, x), t: 0, life: 1e9 }; }
+    return;
+  }
+  duel.t += dt;
+  if (duel.t > 3.3) {
+    const a = duel.by = 1 - duel.by, x = reach('lunge', POSES.guard) - 20;
+    duel.t = 0; duel.hit = false; duel.x = x; fencers.forEach(f => { f.q = []; });
+    go(a, 1, .22, 'lunge', { x }); go(1 - a, 1.03, .15, 'parry'); go(a, 1.18, .1, 'lunge', { x, bl: 24, ax: 112, ay: 22 });
+    [0, 1].forEach(i => go(i, 2.05, .5, 'guard'));
+  }
+  const busy = duel.t > .9 && duel.t < 2.5;
+  duel.rest += ((busy ? 0 : 1) - duel.rest) * (1 - Math.exp(-dt * 12));
+  if (!duel.hit && duel.t >= 1.18) { duel.hit = true; wobble(0, 14); wobble(1, 14); shake = 6; const c = clashAt(duel.by, duel.x); burst = { ...c, t: 0, life: .5 }; scatter(c.x, c.y, 7); }
+  fencers.forEach(f => animate(f, duel.t, dt));
+}
+const clashAt = (i, x) => ({ x: worldX(i, tipOf({ ...POSES.lunge, x })[0] - 40), y: 274 });
+
 function start(sameFoe) {
   wake();
   if (!sameFoe) { const o = foe; do foe = Math.floor(Math.random() * FOES.length); while (foe === o && match.log.length); }
-  if (poster.on) { sfx.whoosh(); sfx.clash(); if (calm) poster.on = false; }
+  if (poster.on) {
+    sfx.whoosh(); sfx.clash(); if (calm) poster.on = false; else document.body.classList.add('cut');
+    fencers.forEach(f => { if (f.shown) f.pose = f.shown; }); bits = [];
+  }
   match = newMatch(); greet();
 }
 
@@ -428,8 +499,9 @@ function greet() {
 
 function frame(dt) {
   clock += dt;
-  if (poster.on && phase !== 'start' && (poster.cut += dt / .6) >= 1) poster.on = false;
-  if (phase === 'pick') {
+  if (poster.on && phase !== 'start' && (poster.cut += dt / .6) >= 1) { poster.on = false; document.body.classList.remove('cut'); }
+  if (phase === 'start') showDuel(dt);
+  else if (phase === 'pick') {
     idle += dt; fencers.forEach(f => animate(f, idle, dt));
     const t = tension(); cam.tz = calm ? 1 : Math.min(1 + .13 * t * (1 - left / RULES.seconds), W / base / (GAP + 225));
     beat -= dt; if (t && beat <= 0) { sfx.heart(); beat = t > .8 ? .72 : .95; }
