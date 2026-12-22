@@ -19,6 +19,8 @@ const SPEED = 0.78;   // pace of the exchange animation
 let match = newMatch(), foe = 0, phase = 'start', left = 0, picks = [null, null];
 
 $('moves').innerHTML = MOVES.map(m => `<button id="m-${m}" data-m="${m}">${icon(m)}${NAMES[m]}<small></small></button>`).join('');
+$('bar').insertAdjacentHTML('beforeend', ['lunge', 'feint', 'parry', 'retreat'].map(m =>
+  `<div>${icon(m)}<span><b>${NAMES[m]}</b><span>${m === 'retreat' ? 'Dodges lunge' : 'Beats ' + RULES.beats[m][0]}</span></span></div>`).join(''));
 
 // ---------- sound (all synthesized) ----------
 let ac, soundOn = true;
@@ -59,7 +61,7 @@ const fencers = [0, 1].map(() => ({ pose: { ...POSES.guard }, q: [], tw: null, p
 const cam = { want: 1, x: 0, y: 150, z: 1, tx: 0, ty: 150, tz: 1 };
 let scene = null, slow = 1, slowLeft = 0, shake = 0, clock = 0;
 let freeze = 0, cheer = 0, tense = 0, beat = 0, stepAt = 0, bits = [], burst = null;
-const out = t => 1 - (1 - t) ** 3, inOut = t => t * t * (3 - 2 * t);
+const clamp01 = t => Math.min(1, Math.max(0, t)), out = t => 1 - (1 - t) ** 3, inOut = t => t * t * (3 - 2 * t);
 
 const go = (i, at, dur, pose, extra) => fencers[i].q.push({ at, dur, pose: { ...POSES[pose], ...extra } });
 let ground = 0;      // where the pair stands on the piste
@@ -103,8 +105,13 @@ function buildScene(r) {
       if (v === 'retreat') { go(i, 0, .11, 'hop'); go(i, .11, .14, 'retreat'); at(.2, () => { sfx.step(1.6); wobble(i, 7); }); }
       if (v === 'none') go(i, 0, .2, 'none');
     });
-    at(.25, () => { say('', why(r)); if (r.pushed >= 0) { sfx.gasp(); cheer = .35; } });
-    if (r.pushed >= 0) end = 1.05;
+    at(.25, () => { say('', why(r));
+      if (lesson(r)) {
+        say('', r.pushed ? 'They retreated from a feint and lost ground. Cornered: no retreat, and a hit on them counts double.' : 'You retreated from a feint and lost ground. Cornered: no retreat, and a hit on you counts double.');
+        taught = true; try { localStorage.setItem('finte-corner', '1'); } catch { }
+      }
+      if (r.pushed >= 0) { sfx.gasp(); cheer = .35; } });
+    if (r.pushed >= 0) end = lesson(r) ? 2.4 : 1.05;
   }
   scene = { t: 0, end, ev: ev.sort((a, b) => a.t - b.t), r };
 }
@@ -147,6 +154,10 @@ function land(r, scorers) {
   say(r.cancelled ? 'Double' : r.both ? 'Double' : 'Touch', why(r));
 }
 
+// The piste rule is explained once per browser, at the moment it first matters.
+let taught = false; try { taught = !!localStorage.getItem('finte-corner'); } catch { }
+const lesson = r => !taught && r.pushed >= 0 && isCornered(r.state, r.pushed);
+
 function why(r) {
   const [a, b] = r.moves;
   if (r.cancelled) return 'At 4–4 a double doesn’t count.';
@@ -179,19 +190,23 @@ function animate(f, t, dt) {
 }
 
 // ---------- drawing ----------
-let home = 0, W = 0, H = 0, floor = 0, base = 1;
+let W = 0, H = 0, dpr = 1, floor = 0, base = 1;
+// The start poster. cut runs 0 to 1 after Play: a slash, then the halves fly apart and the arena is behind them.
+const logo = new Image(), poster = { cut: 0, on: true, floor: 0, base: 1, logo: null };
+logo.src = 'finte-ink.svg';
 function measure() {
-  const d = Math.min(2, devicePixelRatio || 1);
+  const d = dpr = Math.min(2, devicePixelRatio || 1);
   W = innerWidth; H = innerHeight;
   canvas.width = W * d; canvas.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+  if (phase === 'start') {
+    poster.floor = floor = $('bar').getBoundingClientRect().top; poster.logo = $('replay').getBoundingClientRect();
+    poster.base = base = W > H ? Math.min(H * .435 / 380, W / 1000) : Math.min(H * .3 / 380, W / 830);
+    return draw();
+  }
   const v = $('view').getBoundingClientRect();
   floor = v.bottom - Math.min(46, v.height * .1);
   const air = H < 480 ? 6 : W > 600 ? 70 : 150; // room for the call above the masks
-  base = Math.min(W / 800, (floor - v.top - air) / 440, 1.25); home = 0;
-  if (phase === 'start') {
-    if (W > 1000 || H < 480) { base = Math.min(W * .64 / 780, (floor - v.top) / 420, 1.25); home = -W * .16 / base; } // logo beside the fencers
-    else base = Math.min(W / 800, (floor - $('intro').getBoundingClientRect().bottom - 20) / 390);
-  }
+  base = Math.min(W / 800, (floor - v.top - air) / 440, 1.25);
   draw();
 }
 const crowd = Array.from({ length: 64 }, (_, i) => [(i - 32) * 62 + (i * 37 % 23), 112 + (i * 53 % 34), 24 + (i * 29 % 9)]);
@@ -204,14 +219,33 @@ function stance(p, t) {
   p.hy += Math.sin(u * 12.566) * 3.5; p.bl += Math.sin(t * 9.1) * 3.5; p.ay += Math.cos(t * 7.3) * 4; p.bh += Math.sin(u * 6.283) * 5;
 }
 
+function drawPoster() {
+  const { cut, floor: y, logo: r } = poster, open = clamp01((cut - .22) / .78), shift = open * open * H;
+  const L = H * .57, R = H * .41; // the slash, left and right end
+  for (const top of cut ? [true, false] : [true]) {
+    ctx.save(); ctx.translate(0, top ? -shift : shift);
+    if (cut) { ctx.beginPath(); ctx.moveTo(0, L); ctx.lineTo(W, R); ctx.lineTo(W, top ? 0 : H); ctx.lineTo(0, top ? 0 : H); ctx.clip(); }
+    ctx.fillStyle = '#b9a5ff'; ctx.fillRect(0, 0, W, H);
+    if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, r.x, r.y, r.width, r.height);
+    ctx.fillStyle = '#121016'; ctx.fillRect(0, y, W, H); ctx.fillStyle = '#f4f3f8'; ctx.fillRect(0, y - 4 * poster.base, W, 4 * poster.base);
+    ctx.restore();
+  }
+  if (cut > 0 && open < .5) { // the blade passes: a thin wedge from left to right
+    const a = clamp01(cut / .16), t = H * .012 * (1 - open * 2), x = W * a; ctx.fillStyle = '#f4f3f8';
+    ctx.beginPath(); ctx.moveTo(0, L); ctx.lineTo(x, L + (R - L) * a - t); ctx.lineTo(x + t * 5, L + (R - L) * a); ctx.lineTo(x, L + (R - L) * a + t); ctx.fill();
+  }
+}
+
 function draw() {
   const flip = document.documentElement.classList.contains('flip');
   const bg = flip ? '#b9a5ff' : '#121016', ink = '#121016', bone = '#f4f3f8';
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-  const z = base * cam.z, sh = calm ? 0 : shake;
+  // while the poster opens, the fencers glide from their place on it to their place in the arena
+  const mix = poster.on ? inOut(poster.cut) : 1, zoom = poster.base + (base - poster.base) * mix, ground0 = poster.floor + (floor - poster.floor) * mix;
+  const z = zoom * cam.z, sh = calm ? 0 : shake;
   ctx.save();
-  ctx.translate(W / 2 + Math.sin(clock * 91) * sh, floor + Math.cos(clock * 77) * sh * .6);
-  ctx.scale(1, -1); ctx.scale(z, z); ctx.translate(-cam.x - home, -(cam.y - 150) * (1 - 1 / cam.z));
+  ctx.translate(W / 2 + Math.sin(clock * 91) * sh, ground0 + Math.cos(clock * 77) * sh * .6);
+  ctx.scale(1, -1); ctx.scale(z, z); ctx.translate(-cam.x, -(cam.y - 150) * (1 - 1 / cam.z));
 
   // crowd, barrier, piste
   if (tense > .02 && !flip) { // one light on the piste, the crowd fades into the dark
@@ -232,6 +266,7 @@ function draw() {
   });
   ctx.fillStyle = flip ? ink : bone; ctx.fillRect(-END, -4, END * 2, 4);
   ctx.fillStyle = bone; ctx.fillRect(-4, -26, 8, 22);
+  if (poster.on) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawPoster(); ctx.restore(); }
 
   const cols = [
     { suit: flip ? ink : '#f23d27', legs: flip ? ink : '#f23d27', shoe: bone, light: bone, stripe: false },
@@ -256,6 +291,10 @@ function draw() {
     }
     let pin = null;
     if (f.pin) { const o = chestOf(fencers[1 - i].pose); pin = [GAP - o[0] - p.x, o[1]]; }
+    if (poster.on) { // an ink edge, or a white blade is lost on lilac
+      ctx.lineCap = 'round'; ctx.lineWidth = 15; ctx.strokeStyle = ink; ctx.beginPath(); ctx.moveTo(h[0], h[1]);
+      ctx.quadraticCurveTo((h[0] + tip[0]) / 2, (h[1] + tip[1]) / 2 + (p.flex || 0), ...tip); ctx.stroke();
+    }
     drawFencer(ctx, p, { ...cols[i], gap: bg, blade: flip ? ink : bone }, pin);
     ctx.restore();
   }
@@ -366,6 +405,7 @@ function finish() {
 function start(sameFoe) {
   wake();
   if (!sameFoe) { const o = foe; do foe = Math.floor(Math.random() * FOES.length); while (foe === o && match.log.length); }
+  if (poster.on) { sfx.whoosh(); sfx.clash(); if (calm) poster.on = false; }
   match = newMatch(); greet();
 }
 
@@ -378,7 +418,7 @@ function greet() {
   fencers.forEach(f => { f.pin = false; f.q = []; f.tw = null; });
   [0, 1].forEach(i => { go(i, 0, .4, 'salute'); go(i, .8, .26, 'raise'); go(i, 1.1, .12, 'tap'); go(i, 1.5, .3, 'guard'); });
   greeting = [
-    [.05, sfx.whoosh], [.35, () => say('', 'Good luck.')], [1.2, () => {
+    [.05, sfx.whoosh], [.5, () => say('', 'Good luck.')], [1.2, () => {
       sfx.clink(); wobble(0, 12); wobble(1, 12);
       const h = handOf(POSES.tap), d = GAP / 2 - POSES.tap.x - h[0];
       spark = { x: ground, y: h[1] + d * Math.tan(POSES.tap.bl * RAD), t: 0 };
@@ -388,6 +428,7 @@ function greet() {
 
 function frame(dt) {
   clock += dt;
+  if (poster.on && phase !== 'start' && (poster.cut += dt / .6) >= 1) poster.on = false;
   if (phase === 'pick') {
     idle += dt; fencers.forEach(f => animate(f, idle, dt));
     const t = tension(); cam.tz = calm ? 1 : Math.min(1 + .13 * t * (1 - left / RULES.seconds), W / base / (GAP + 225));
@@ -446,6 +487,7 @@ $('habits').onclick = () => {
   $('habits').style.display = 'none'; measure();
 };
 $('sound').onclick = () => { soundOn = !soundOn; wake(); $('sound').textContent = soundOn ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', soundOn); };
+logo.onload = () => { if (phase === 'start') draw(); };
 addEventListener('resize', measure);
 new ResizeObserver(measure).observe($('view'));
 

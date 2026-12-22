@@ -34,7 +34,7 @@
         <path class="f" d="M-22 -104C72 -66 72 66 -22 104C6 40 6 -40 -22 -104Z"/>
       </g></g>
       <path id="l-star" class="f" d="${star}"/>
-      <text id="l-num" x="${wide ? 84 : 60}" y="${wide ? 290 : 380}"></text><text id="l-say" x="${wide ? 98 : 72}" y="${wide ? 440 : 540}"></text>
+      <text id="l-num" x="${wide ? 84 : 60}" y="${wide ? 290 : 380}"></text><text id="l-say" x="${wide ? 98 : 72}" y="${wide ? 440 : 540}"></text><path id="l-wipe" d="${star}" fill="var(--lbg)" transform="scale(0)"/>
     </svg><p>Tap to skip</p>`;
     return { X, Y, len };
   }
@@ -78,9 +78,10 @@
       $('lines').style.opacity = dark && t < 2 ? 1 : 0;
       $('num').textContent = hit ? 'Touch' : Math.round(p * 100); $('num').setAttribute('font-size', hit ? 270 : 340);
       $('say').textContent = hit ? '' : t < .8 ? 'Loading' : t < 1.4 ? 'Ready.' : t < 2.4 ? 'Made you look.' : '';
-      // the star of the hit grows until the whole screen is ink, and the game is behind it
-      const z = !hit ? 0 : t < 3.05 ? .55 + .45 * ease((t - 2.48) / .12) : 1 + ((t - 3.05) / .3) ** 2 * 60;
-      $('star').setAttribute('transform', `translate(${tip} ${g.Y - 34}) scale(${z})`);
+      // the star of the hit, then a lilac one grows over everything, and the lilac start poster is behind it
+      const z = !hit ? 0 : .55 + .45 * ease((t - 2.48) / .12), at = `translate(${tip} ${g.Y - 34})`;
+      $('star').setAttribute('transform', `${at} scale(${z})`);
+      $('wipe').setAttribute('transform', `${at} scale(${t < 3.05 ? 0 : ((t - 3.05) / .3) ** 2 * 60})`);
       if (t > 3.36) return done();
       requestAnimationFrame(frame);
     }
