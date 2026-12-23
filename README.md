@@ -12,6 +12,7 @@ A 2D fencing duel in the browser. The better reader wins, not the faster hand.
 - `public/turn.js` moves between the start poster, that screen, the line-up of the team relay and the end of a match.
 - `public/music.js` is the menu music, `public/menu.mp3`. The score and the instruments are in `tools/music.cjs`, which writes that file.
 - `public/orders.js` counts wins on the device and gives an order for 10, 25, 50, 100, 250 and 500 of them: the ceremony after the match and the case in the menu. The master's voice is in `public/voice/`, one recording for each order and each short line; when a recording changes, so do the times at the top of `orders.js`.
+- `public/coach.js` is the way in: Maestro Baldo, four lessons and a match to three. His lines and moves are the list `STORY`. A new player gets it with the first Play, everyone else from Lessons on the poster.
 - `public/team.js` is the team relay: you and two bots against three bots, score handed on at 5, 10 and 15.
 
 Run it with `npx wrangler dev --port 8799`, then test the server with `node test/online.mjs` and `node test/relay.mjs`. A push to `main` deploys to Cloudflare.

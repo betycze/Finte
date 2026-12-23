@@ -18,6 +18,7 @@ const SPEED = 0.78;   // pace of the exchange animation
 
 var net = null; // the online duel, see online.js
 var team = null; // the team relay, see team.js
+var tale = null; // the lessons with Baldo, see coach.js
 var choosing = false; // the screen where you pick a kit and an opponent, see pick.js
 let match = newMatch(), foe = 0, phase = 'start', left = 0, picks = [null, null];
 
@@ -160,7 +161,7 @@ function land(r, scorers) {
 
 // The piste rule is explained once per browser, at the moment it first matters.
 let taught = false; try { taught = !!localStorage.getItem('finte-corner'); } catch { }
-const lesson = r => !taught && !(team && !team.mine) && r.pushed >= 0 && isCornered(r.state, r.pushed);
+const lesson = r => !taught && !tale && !(team && !team.mine) && r.pushed >= 0 && isCornered(r.state, r.pushed);
 
 function why(r) {
   if (team && !team.mine) return teamWhy(r);
@@ -212,8 +213,9 @@ function measure() {
   }
   const v = $('view').getBoundingClientRect();
   floor = v.bottom - Math.min(46, v.height * .1);
-  const air = H < 480 ? 6 : W > 600 ? (team && phase !== 'end' ? 130 : 70) : team && H < 640 ? 64 : 150; // room for the call above the masks
+  const air = H < 480 ? 6 : W > 600 ? (team && phase !== 'end' || tale ? 130 : 70) : team && H < 640 ? 64 : 150; // room for the call above the masks
   base = Math.min(W / 800, (floor - v.top - air) / 440, 1.25);
+  tale?.fit(v);
   draw();
 }
 const crowd = Array.from({ length: 64 }, (_, i) => [(i - 32) * 62 + (i * 37 % 23), 112 + (i * 53 % 34), 24 + (i * 29 % 9)]);
@@ -307,14 +309,15 @@ function draw() {
   ctx.scale(1, -1); ctx.scale(z, z); ctx.translate(-cam.x, -(cam.y - 150) * (1 - 1 / cam.z));
 
   // crowd, barrier, piste
-  if (tense > .02 && !flip) { // one light on the piste, the crowd fades into the dark
+  if (tale) tale.cellar(ctx, flip);
+  if (tense > .02 && !flip && !tale) { // one light on the piste, the crowd fades into the dark
     ctx.globalAlpha = tense; ctx.fillStyle = '#211c2d'; ctx.beginPath();
     ctx.moveTo(ground - 130, 1500); ctx.lineTo(ground + 130, 1500); ctx.lineTo(ground + 470, 0); ctx.lineTo(ground - 470, 0); ctx.fill(); ctx.globalAlpha = 1;
   }
   ctx.fillStyle = flip ? '#ab95f4' : '#1c1923'; ctx.globalAlpha = flip ? 1 : 1 - tense * .75;
-  for (let [x, y, r] of crowd) {
+  if (!tale) for (let [x, y, r] of crowd) {
     if (!calm) y += Math.sin(clock * 1.7 + x) * 2 * (1 - tense) + Math.abs(Math.sin(clock * 9 + x * 1.3)) * 26 * Math.min(1, cheer); ctx.beginPath(); ctx.arc(x, y + 62, r, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(x, y - 30, r * 1.9, 66, 0, 0, 7); ctx.fill(); }
-  ctx.fillStyle = flip ? '#a08aec' : '#24202d'; ctx.fillRect(-3000, 0, 6000, 88); ctx.globalAlpha = 1;
+  ctx.fillStyle = flip ? '#a08aec' : '#24202d'; if (!tale) ctx.fillRect(-3000, 0, 6000, 88); ctx.globalAlpha = 1;
   ctx.fillStyle = flip ? ink : '#08070a'; ctx.fillRect(-3000, -3000, 6000, 3000);
   // the piste: a raised strip with a marked last step at each end
   ctx.fillStyle = flip ? ink : '#3a3643'; ctx.fillRect(-END, -26, END * 2, 26);
@@ -383,6 +386,7 @@ function draw() {
     ctx.stroke();
   }
   ctx.restore();
+  if (tale && !poster.on) tale.paint(ctx, z, ground0);
 
   if (phase === 'reveal') [0, 1].forEach(i => { // move names under the feet
     const el = $('tag' + i), v = $('view').getBoundingClientRect(), w = el.offsetWidth;
@@ -410,18 +414,18 @@ function hud() {
     $('note' + p).parentNode.parentNode.classList.toggle('bad', bad);
   });
   [...$('strip').children].forEach((e, i) => { e.className = (i === match.pos + 1 ? 'on ' : '') + (i !== 1 ? 'bad' : ''); });
-  const ok = legal(match, 0); $('moves').classList.toggle('watch', !!team?.watching);
+  const ok = legal(match, 0).filter(m => !tale || tale.may(m)); $('moves').classList.toggle('watch', !!team?.watching);
   MOVES.forEach(m => {
     const b = $('m-' + m), can = ok.includes(m);
     b.disabled = phase !== 'pick' || !can || !!picks[0] || !!team?.watching; b.classList.toggle('no', !can); b.classList.toggle('on', picks[0] === m);
-    b.lastChild.textContent = m === 'retreat' ? (can ? 'Dodges' : 'No room')
+    b.lastChild.textContent = m === 'retreat' ? (can ? 'Dodges' : legal(match, 0).includes(m) ? 'Not now' : 'No room')
       : !can ? 'Not now' : 'Beats ' + RULES.beats[m][0];
   });
-  $('note1').parentNode.firstChild.data = net ? net.them || 'Opponent' : FENCERS[foe].name; $('note0').parentNode.firstChild.data = net && myNick || 'You';
+  $('note1').parentNode.firstChild.data = tale ? 'Baldo' : net ? net.them || 'Opponent' : FENCERS[foe].name; $('note0').parentNode.firstChild.data = net && myNick || 'You';
   if (team) teamHud();
-  const rows = match.log.slice(-8);
-  $('log').innerHTML = rows.length ? `<div><span>${team ? team.up[0].name : 'You'}</span><span>${team ? team.up[1].name : 'Them'}</span></div>` + rows.map(e =>
-    `<div>${e.moves.map((m, p) => icon(m).replace('<svg', `<svg class="${e.points[p] ? 'p' + p : ''}"`)).join('')}</div>`).join('') : '';
+  const rows = match.log.slice(-8), mark = tale?.bout ? i => match.log[match.log.length - rows.length + i - 1]?.points[0] : () => 0; // Baldo marks the rounds after you hit him
+  $('log').innerHTML = rows.length ? `<div><span>${team ? team.up[0].name : 'You'}</span><span>${team ? team.up[1].name : 'Them'}</span></div>` + rows.map((e, i) =>
+    `<div${mark(i) ? ' class="mark"' : ''}>${e.moves.map((m, p) => icon(m).replace('<svg', `<svg class="${e.points[p] ? 'p' + p : ''}"`)).join('')}</div>`).join('') + (mark(rows.length) && match.winner < 0 ? '<div class="mark"><b></b><b>?</b></div>' : '') : '';
 }
 
 // How much this exchange matters. Only public facts, so it gives nothing away.
@@ -435,12 +439,12 @@ function toGuard() {
 }
 
 function newRound() {
-  honours.playing();
+  tale || honours.playing();
   document.documentElement.classList.remove('flip');
   document.querySelectorAll('.lit').forEach(e => e.classList.remove('lit'));
   toGuard(); Object.assign(cam, { tx: ground, tz: 1, want: 1 });
   scene = null; spark = null; burst = null; freeze = 0; beat = .25; stepAt = .5; slow = 1; slowLeft = 0;
-  picks = [null, net ? null : botMove(foe, match, 1, legal(match, 1))]; // decided before the player picks
+  picks = [null, net ? null : tale ? tale.move() : botMove(foe, match, 1, legal(match, 1))]; // decided before the player picks
   left = net ? net.left() : team ? team.span() : RULES.seconds;
   if (team) { team.swap = 1; askBench(); }
   bar(); $('count').textContent = Math.max(1, Math.ceil(left)); // set before they become visible, or the old value flashes
@@ -448,7 +452,7 @@ function newRound() {
 }
 
 function choose(m) {
-  if (skipping || phase !== 'pick' || picks[0] || team?.watching || !legal(match, 0).includes(m)) return;
+  if (skipping || phase !== 'pick' || picks[0] || team?.watching || !legal(match, 0).includes(m) || tale && !tale.may(m)) return;
   picks[0] = m; sfx.pick();
   if (net) { net.pick(m); wobble(0, 5); return hud(); } // the server answers when both have picked
   reveal(); // the bot has already decided, so there is nothing to wait for
@@ -534,7 +538,7 @@ function greet() {
 }
 
 function frame(dt) {
-  clock += dt; music.update(); turn.tick(dt); honours.tick(dt); if (team) teamFrame(dt);
+  clock += dt; music.update(); turn.tick(dt); honours.tick(dt); tale?.tick(dt); if (team) teamFrame(dt);
   if (poster.on && phase !== 'start' && (poster.cut += dt / .6) >= 1) { poster.on = false; document.body.classList.remove('cut'); if (choosing) donePick(); }
   if (phase === 'start') team || (choosing ? showKits(dt) : showDuel(dt));
   else if (phase === 'pick') {
@@ -542,7 +546,7 @@ function frame(dt) {
     const t = tension(); if (net) left = net.left() + dt; cam.tz = calm ? 1 : Math.min(1 + .13 * t * (1 - left / RULES.seconds), W / base / (GAP + 225));
     beat -= dt; if (t && beat <= 0) { sfx.heart(); beat = t > .8 ? .72 : .95; }
     stepAt -= dt; if (stepAt <= 0) { sfx.step(.45); stepAt = .74; }
-    const before = Math.ceil(left); left -= dt;
+    const before = Math.ceil(left); if (!tale || tale.timed) left -= dt;
     if (Math.ceil(left) !== before && left > 0 && !picks[0]) sfx.tick();
     $('count').textContent = phase !== 'pick' || left <= 0 ? '' : Math.max(1, Math.ceil(left));
     bar(); if (team && phase === 'pick') teamPick(team.span() - left);
@@ -550,7 +554,7 @@ function frame(dt) {
   } else if (phase === 'greet') {
     idle += dt; fencers.forEach(f => animate(f, idle, dt)); if (spark) spark.t += dt;
     while (greeting.length && greeting[0][0] <= idle) greeting.shift()[1]();
-  } else if (phase === 'end' || phase === 'wait' || phase === 'hand') {
+  } else if (phase === 'end' || phase === 'wait' || phase === 'hand' || phase === 'talk') {
     idle += dt; fencers.forEach(f => animate(f, idle, dt));
   } else if (phase === 'reveal') {
     let s = SPEED;
@@ -560,7 +564,7 @@ function frame(dt) {
     while (scene.ev.length && scene.ev[0].t <= scene.t) { const e = scene.ev.shift(); e.fn(); }
     fencers.forEach(f => animate(f, scene.t, dt));
     if (spark) spark.t += dt;
-    if (scene.t >= scene.end) match = scene.r.state, match.winner >= 0 ? finish() : net ? net.ready() : newRound();
+    if (scene.t >= scene.end) match = scene.r.state, tale ? tale.after(scene.r) : match.winner >= 0 ? finish() : net ? net.ready() : newRound();
   }
   if (phase === 'reveal' && scene) { // keep both fencers in frame
     const low = f => Math.max(0, 120 - f.pose.hy) * 1.7; // a fallen fencer takes up more room behind
@@ -580,14 +584,15 @@ function frame(dt) {
 // pointerdown reacts on press, not on release; click stays for keyboard focus + Enter
 for (const type of ['pointerdown', 'click']) $('moves').addEventListener(type, e => { const b = e.target.closest('button'); if (b) choose(b.dataset.m); });
 let skipping = false; // the tap that skips the salute must not also pick a move
-addEventListener('pointerdown', e => { if (turn.on && !e.target.closest('#sound')) return turn.skip(); skipping = (phase === 'greet' || phase === 'hand') && !net && !e.target.closest('#sound'); if (skipping) newRound(); }, true);
+addEventListener('pointerdown', e => { if (turn.on && !e.target.closest('#sound')) return turn.skip(); skipping = (phase === 'greet' || phase === 'hand' || phase === 'talk') && !net && !e.target.closest('#sound,#quit'); if (skipping) tale ? tale.next() : newRound(); }, true);
 addEventListener('keydown', e => {
   skipping = false;
   if (turn.on && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab') { e.preventDefault(); return turn.skip(); }
+  if (phase === 'talk' && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab' && !e.target.closest?.('#sound,#quit')) { e.preventDefault(); return tale.next(); }
   if ((phase === 'greet' || phase === 'hand') && !net && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab') { e.preventDefault(); return newRound(); }
   if (KEYS[e.key] && phase === 'pick') { e.preventDefault(); if (!e.repeat) choose(KEYS[e.key]); }
 });
-$('play').onclick = () => { wake(); turn.play(); };
+$('play').onclick = () => { wake(); coach.novice() ? coach.begin() : turn.play(); };
 $('again').onclick = () => net ? net.again() : team ? startTeam(true) : start(true);
 $('order').onclick = () => turn.order();
 $('next').onclick = () => turn.close(true);

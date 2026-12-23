@@ -40,6 +40,8 @@ try { if (!localStorage.getItem('finte-intro') && !matchMedia('(prefers-reduced-
       <button id="order">New order</button>
       <button id="next">New opponent</button>
       <button id="habits">Show their habits</button>
+      <button id="hall" class="main">Enter the hall</button>
+      <button id="retake">Again</button>
       <button id="leave">Menu</button>
       <p id="reveal"></p>
     </div>
@@ -47,6 +49,7 @@ try { if (!localStorage.getItem('finte-intro') && !matchMedia('(prefers-reduced-
   <section id="poster">
     <p>Pick in secret. Reveal at once. First to five.</p>
     <button id="orders"><i></i>Orders</button>
+    <button id="learn"><i></i>Lessons</button>
     <div id="wordmark" role="img" aria-label="Finte"></div>
     <div id="us"></div><div id="them"></div>
     <div id="kits"><div id="tabs" class="tabs"><button>Classic</button><button>Countries</button></div><div class="grid" role="group" aria-label="Your jacket"></div></div>
@@ -70,6 +73,7 @@ try { if (!localStorage.getItem('finte-intro') && !matchMedia('(prefers-reduced-
       <i></i>
     </div>
   </section>
+  <div id="chapter"></div><div id="bubble" role="status" hidden><span></span></div><p id="goon" aria-hidden="true">Tap to go on</p><button id="quit">Skip</button>
   <button id="sound" aria-pressed="true">Sound on</button>
   <div id="honour" role="dialog" aria-label="Orders" hidden><canvas aria-hidden="true"></canvas><p id="honour-next" role="status"></p><button id="honour-close" class="main">Close</button></div>
 </main>
@@ -85,6 +89,7 @@ try { if (!localStorage.getItem('finte-intro') && !matchMedia('(prefers-reduced-
 <script src="team.js"></script>
 <script src="online.js"></script>
 <script src="orders.js"></script>
+<script src="coach.js"></script>
 <script src="loader.js"></script>
 </body>
 </html>
