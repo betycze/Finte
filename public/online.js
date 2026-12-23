@@ -5,23 +5,27 @@
   let kind = params.has('t') ? 'relay' : 'duel'; // ?d=code is a duel, ?t=code a team relay
   const given = params.get(kind === 'relay' ? 't' : 'd') || '';
   let code = /^[a-z0-9]{8}$/.test(given) ? given : null;
-  let ws = null, key = '', n = 0, due = 0, ended = false, tries = 0, beat = 0, silent = 0, joined = false, retry = 0, typing = 0;
+  let ws = null, key = '', n = 0, due = 0, ended = false, tries = 0, beat = 0, silent = 0, joined = false, retry = 0, typing = 0, opening = 0, proof = 0, asked = 0, rtt = 300, since = 0, mine = null, wantGo = false, back = false, contested = 0; // mine: the move already sent, kept until the server has shown it
 
   const send = m => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
   function connect() {
     if (!code) return;
-    clearTimeout(beat);
+    clearTimeout(beat); clearTimeout(retry); clearTimeout(opening); clearTimeout(proof); proof = 0; since = performance.now();
     if (ws) { ws.onclose = null; ws.close(); }
     const sock = ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/${kind}/${code}?k=${key}&c=${myKit}&n=${encodeURIComponent(myNick)}`);
     silent = 0;
-    const pulse = () => { if (sock !== ws) return; if (++silent > 3) return lost(); try { sock.send('ping'); } catch { } beat = setTimeout(pulse, 5000); };
+    const pulse = () => { if (sock !== ws || sock.readyState !== 1) return; if (++silent > 2) return lost(); ping(); beat = setTimeout(pulse, 2500); };
+    opening = setTimeout(() => { if (sock === ws && sock.readyState === 0) lost(); }, 5000); // a phone that changes networks can hang here for a minute
     sock.onopen = () => { tries = 0; pulse(); };
-    sock.onmessage = e => { silent = 0; if (sock === ws && e.data !== 'pong') on(JSON.parse(e.data)); };
-    sock.onclose = e => { if (sock !== ws || e.code === 4000) return; if (e.code === 4001) stop('This match is open in another tab.'); else if (e.code === 4002) connect(); else lost(); };
+    sock.onmessage = e => { silent = 0; clearTimeout(proof); proof = 0; if (e.data === 'pong' && asked) { rtt = performance.now() - asked; asked = 0; } if (sock === ws && e.data !== 'pong') on(JSON.parse(e.data)); };
+    sock.onclose = e => { if (sock !== ws || e.code === 4000) return; if (e.code === 4001 && (contested++ || performance.now() - since > 6000)) stop('This match is open in another tab.'); else if (e.code === 4001) connect(); /* two of this page's own connections overtook each other */ else if (e.code === 4002) connect(); else lost(); };
   }
+  const ping = () => { asked = performance.now(); try { ws.send('ping'); } catch { } };
+  // A connection can be dead without saying so. When a move goes out or the page wakes up, it has to answer soon.
+  function prove() { if (ws?.readyState !== 1) return; ping(); if (!proof) { const sock = ws; proof = setTimeout(() => { proof = 0; if (sock === ws) lost(); }, Math.max(1500, 4 * rtt)); } }
   function lost() {
     if (ended && phase === 'end') { left(); return; }
-    ws.onclose = null; ws.close(); clearTimeout(beat);
+    ws.onclose = null; ws.close(); clearTimeout(beat); clearTimeout(opening); clearTimeout(proof); proof = 0; clearTimeout(retry); back = true;
     if (phase === 'start') { say2('Connecting…'); if (team) { team.note = 'Connection lost. Trying again…'; draw(); } } else hold('Connection lost. Trying again…');
     retry = setTimeout(connect, Math.min(4000, 400 * 2 ** tries++));
   }
@@ -47,9 +51,9 @@
     note: '', them: '', locked: false, mates: false, hints: [],
     isReady: p => p ? net.locked : team && !team.mine ? net.mates : picks[0] && picks[0] !== 'none',
     left: () => (due - performance.now()) / 1000,
-    pick(m) { if (m === 'none' && team && !team.mine) return; send({ t: 'pick', n, move: m }); },
+    pick(m) { if (m === 'none' && team && !team.mine) return; if (m !== 'none' && (!team || team.mine)) mine = { n, m }; send({ t: 'pick', n, move: m }); prove(); },
     // this screen is done with the exchange; the next one starts when both are
-    ready() { wait(net.note); send({ t: 'ready', n }); },
+    ready() { wait(net.note); send({ t: 'ready', n }); prove(); },
     again() { if (team) { if (latest) return toLobby(); wantsAgain = true; return send({ t: 'again' }); } send({ t: 'again' }); $('again').disabled = true; $('again').textContent = 'Waiting for them'; },
   };
 
@@ -63,7 +67,7 @@
     const [kit, foeKit] = (r.kits || []).map(k => KITS[k] ? k : ''); if (kit !== team.kit || foeKit !== team.foeKit) { Object.assign(team, { kit, foeKit }); if (dressing) showPick(); else setLooks(); }
   }
   const lineup = {
-    place: k => send({ t: 'place', k }), cross: () => send({ t: 'cross' }), go: () => send({ t: 'go', on: !amReady }), third: id => send({ t: 'third', id }),
+    place: k => send({ t: 'place', k }), cross: () => send({ t: 'cross' }), go: () => { wantGo = !amReady; send({ t: 'go', on: wantGo }); prove(); }, third: id => send({ t: 'third', id }),
   };
   function toLobby() {
     const m = latest; latest = null; wantsAgain = false; window.net = null; document.body.classList.remove('online', 'gone', 'cut'); document.documentElement.classList.remove('flip');
@@ -79,6 +83,7 @@
   }
   function showRoom(m) {
     roster(m.r); team.bout = 0; team.swap = 1; team.shown = team.sides[1]; Object.values(team.men).forEach(x => { x.call = null; x.up = 0; x.from = x.was = null; });
+    if (back && wantGo && !m.you) send({ t: 'go', on: true }); else if (!back) wantGo = m.you; back = false; // Ready was lost with the connection
     amReady = m.you; const me = [...m.r.us].find(x => x.you).name;
     team.note = m.people < 2 ? `You are ${me}. Send the link, or start with bots.` : m.ready ? `You are ${me}. ${m.ready} of ${m.people} ready.` : `You are ${me}. Tap a ? to change teams.`;
     const pair = team.sides[0].filter(x => !x.bot && !x.twice), spare = team.sides[0].find(x => x.bot || x.twice), twice = spare?.twice;
@@ -109,14 +114,21 @@
     }
     if (m.t === 'round') {
       n = m.n; match = m.state; net.note = ''; net.locked = net.mates = false; net.hints = m.hints; team.span = () => m.span; due = performance.now() + m.ms;
-      newRound(); if (m.picked) { picks[0] = m.picked; hud(); }
+      newRound(); again(m);
     }
     if (m.t === 'wait') { n = m.n; match = m.state; net.ready(); }
     if (m.t === 'reveal') { ended = m.state.winner >= 0 && team.bout === TEAM_GATES.length - 1; showReveal(m.moves, m.state); }
     if (m.t === 'over') { match = m.state; if (phase !== 'end') { if (phase !== 'wait') wait(''); ended = true; finish(); } }
   }
 
+  // The same exchange once more after a lost connection: the move that was chosen still counts.
+  function again(m) {
+    if (!m.picked && mine?.n === m.n && legal(match, 0).includes(mine.m) && (!team || team.mine)) { m.picked = mine.m; send({ t: 'pick', n, move: mine.m }); }
+    if (m.picked) { picks[0] = m.picked; hud(); }
+  }
+
   function on(m) {
+    if ('kit' in m && turn.on) turn.skip(); // the way into the lobby ends before the friend's jacket is put on
     if ('nick' in m) net.them = m.nick;
     if ('kit' in m) { theirKit = KITS[m.kit] ? m.kit : 'green'; setLooks(); }
     if (m.t === 'full') return stop(kind === 'relay' ? 'All six places are taken.' : 'This duel already has two fencers.');
@@ -128,7 +140,7 @@
     }
     if (m.t === 'round') {
       enter(true); n = m.n; match = m.state; net.note = ''; net.locked = false; due = performance.now() + m.ms;
-      newRound(); if (m.picked) { picks[0] = m.picked; hud(); }
+      newRound(); again(m);
     }
     if (m.t === 'wait') { enter(true); n = m.n; match = m.state; net.ready(); }
     if (m.t === 'locked' && m.n === n) { net.locked = true; hud(); }
@@ -151,7 +163,7 @@
     if (dressing) closeDress();
     if (choosing && phase === 'start') closePick(); // the friend came while a jacket was being picked
     window.net = net; document.body.classList.add('online'); document.body.classList.remove('gone');
-    if (now && poster.on) { poster.on = false; if (phase === 'start') toGuard(); }
+    if (now && poster.on) { poster.on = false; document.body.classList.remove('cut'); if (phase === 'start') toGuard(); }
   }
 
   // ---------- the scoring box on the poster is the lobby ----------
@@ -180,9 +192,9 @@
   // Out of the room for good, without loading the page again, so the way back to the menu can be shown.
   function forget() {
     if (joined || window.net) send({ t: 'leave' });
-    clearTimeout(beat); clearTimeout(retry); clearTimeout(typing);
+    for (const t of [beat, retry, typing, opening, proof]) clearTimeout(t);
     if (ws) { ws.onclose = ws.onmessage = null; ws.close(); }
-    ws = code = latest = window.net = null; key = ''; kind = 'duel'; n = tries = 0; ended = joined = amReady = wantsAgain = false; theirKit = 'green';
+    ws = code = latest = window.net = null; key = ''; kind = 'duel'; n = tries = 0; ended = joined = amReady = wantsAgain = wantGo = back = false; mine = coming = null; proof = 0; theirKit = 'green';
     Object.assign(net, { note: '', them: '', locked: false, mates: false, hints: [], gone: false }); $('again').disabled = false; $('again').textContent = 'Rematch';
     document.body.classList.remove('online', 'gone'); history.replaceState(null, '', location.pathname);
   }
@@ -204,7 +216,12 @@
   $('nick').onkeydown = e => { if (e.key === 'Enter') $('nick').blur(); };
   tellKit = () => send({ t: 'kit', kit: myKit });
 
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && ws && ws.readyState > 1 && !(ended && phase === 'end') && document.body.dataset.lobby !== 'dead') { tries = 0; connect(); } });
+  // Back from another app or on another network: do not wait for the next heartbeat to find out.
+  const wakeUp = () => {
+    if (document.hidden || !ws || ended && phase === 'end' || document.body.dataset.lobby === 'dead') return;
+    if (ws.readyState === 1) prove(); else if (ws.readyState > 1) { tries = 0; back = true; connect(); }
+  };
+  document.addEventListener('visibilitychange', wakeUp); addEventListener('online', wakeUp); addEventListener('pageshow', wakeUp);
 
   if (code) {
     let mine = null; try { mine = sessionStorage.getItem('finte-' + code); } catch { }

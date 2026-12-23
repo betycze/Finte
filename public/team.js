@@ -17,7 +17,8 @@ function newTeam() {
     get mine() { return this.sides[0][this.bout].you; },
     get watching() { return !!net && this.sides[0][this.bout].bot !== false; }, // a bot fences this bout alone
     get up() { return [this.sides[0][this.bout], this.sides[1][this.bout]]; },
-    span: () => team.mine ? RULES.seconds : 2,
+    get quick() { return net ? this.sides.every(s => s[this.bout].bot !== false) : !this.mine; }, // only bots fence: no countdown, and it moves on faster
+    span: () => team.mine ? RULES.seconds : 1.4,
   };
 }
 
@@ -164,7 +165,7 @@ function teamPick(gone) { // during a pick: hints arrive, a teammate decides alo
   let fresh = false;
   team.hints.forEach(h => { if (!h.m.call && gone >= h.at) { h.m.call = h.move; fresh = true; } });
   if (fresh) { sfx.tick(); hud(); }
-  if (!net && !team.mine && gone > 1.8 && !picks[0]) { picks[0] = botMove(team.up[0].foe, match, 0, legal(match, 0)); reveal(); }
+  if (!net && !team.mine && gone > 1.2 && !picks[0]) { picks[0] = botMove(team.up[0].foe, match, 0, legal(match, 0)); reveal(); }
 }
 function teamHud() {
   [0, 1].forEach(p => {

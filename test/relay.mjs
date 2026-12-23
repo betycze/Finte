@@ -56,8 +56,8 @@ const tests = {
     const c = join(id(8)); await c.when(() => c.room); c.send({ t: 'place', k: 2 }); await c.when(() => c.me() === 2); c.send({ t: 'third', id: 0 }); c.send({ t: 'go', on: true });
     const s = await c.until(m => m.t === 'start'); assert.equal(s.r.us.filter(m => m.you).length, 1); c.send({ t: 'ready', n: s.n });
     for (let n = s.n, k = 0; k < 3; k++) {
-      const r = await c.until(m => m.t === 'round' && m.n > n); assert.equal(r.span, 2); n = r.n; c.send({ t: 'pick', n, move: rnd(legal(r.state, 0)) });
-      const v = await c.until(m => m.t === 'reveal' && m.n === n); assert.ok(v.at - r.at > 1900 && v.at - r.at < 3300); assert.ok(!v.moves.includes('none')); c.send({ t: 'ready', n });
+      const r = await c.until(m => m.t === 'round' && m.n > n); assert.equal(r.span, .5); n = r.n; c.send({ t: 'pick', n, move: rnd(legal(r.state, 0)) });
+      const v = await c.until(m => m.t === 'reveal' && m.n === n); assert.ok(v.at - r.at > 400 && v.at - r.at < 1500); assert.ok(!v.moves.includes('none')); c.send({ t: 'ready', n });
     }
     assert.ok(!c.all.some(m => m.t === 'locked' || m.t === 'call')); bye(c);
   },
@@ -101,6 +101,20 @@ const tests = {
     b.send({ t: 'cross' }); await b.when(() => b.r.kits.join() === 'se,jp'); await a.when(() => a.r.kits.join() === 'jp,se'); // alone there, so their own
     a.send({ t: 'go', on: true }); b.send({ t: 'go', on: true }); const s = await b.until(m => m.t === 'start'); assert.deepEqual(s.r.kits, ['se', 'jp']);
     b.send({ t: 'kit', kit: 'us' }); a.ws.close(); await b.when(() => b.r.them.every(m => m.bot)); assert.deepEqual(b.r.kits, ['se', 'jp']); bye(b);
+  },
+  async 'a lost connection does not lose the turn: back in time you still pick, away for good a bot does it'() {
+    const code = id(8), a = join(code); await a.when(() => a.room); const b = join(code); await b.when(() => b.room); b.send({ t: 'cross' }); await b.when(() => b.r?.them.some(m => !m.bot) && b.r.us.filter(m => !m.bot).length === 1);
+    for (const c of [a, b]) { c.send({ t: 'place', k: 0 }); await c.when(() => c.me() === 0); c.send({ t: 'go', on: true }); }
+    const s = await a.until(m => m.t === 'start'); for (const c of [a, b]) c.send({ t: 'ready', n: s.n });
+    const r = await a.until(m => m.t === 'round'), rb = await b.until(m => m.t === 'round'); b.send({ t: 'pick', n: r.n, move: 'parry' }); await sleep(100); a.ws.close(); await sleep(700); assert.ok(!b.all.some(m => m.t === 'reveal'));
+    a.all.length = 0; a.connect(); const again = await a.until(m => m.t === 'round'); assert.equal(again.n, r.n); assert.ok(again.ms < 2600 && again.r.us[0].you); a.send({ t: 'pick', n: r.n, move: 'feint' });
+    const v = await a.until(m => m.t === 'reveal'); assert.deepEqual(v.moves, ['feint', 'parry']); for (const c of [a, b]) c.send({ t: 'ready', n: r.n });
+    const r2 = await b.until(m => m.t === 'round' && m.n > r.n); b.send({ t: 'pick', n: r2.n, move: 'parry' }); await sleep(100); a.ws.close(); const v2 = await b.until(m => m.t === 'reveal' && m.n === r2.n); assert.ok(v2.at - r2.at > 3000); assert.notEqual(v2.moves[1], 'none'); bye(b);
+  },
+  async 'Ready waits a while for a friend who lost the connection'() {
+    const code = id(8), a = join(code); await a.when(() => a.room); const b = join(code); await b.when(() => b.room); a.send({ t: 'go', on: true }); await a.when(() => a.room.ready === 1);
+    b.ws.close(); await a.when(() => a.room.people === 1); await sleep(1000); assert.ok(!a.all.some(m => m.t === 'start')); b.connect(); await a.when(() => a.room.people === 2); b.ws.close();
+    const t = Date.now(); await a.until(m => m.t === 'start', 10000); assert.ok(Date.now() - t > 7000); bye(a);
   },
   async 'a sleeping screen is waited for once'() {
     const code = id(8), a = auto(join(code)); await a.when(() => a.room); const b = join(code); await b.when(() => b.room); a.send({ t: 'go', on: true }); b.send({ t: 'go', on: true });

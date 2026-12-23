@@ -7,7 +7,8 @@ import bots from '../public/bot.js';
 const { RULES, MOVES, TEAM_GATES, newMatch, legal, resolve, cleanNick } = rules, { FOES, botMove, advise } = bots;
 
 const HANDOVER = 16000; // like SETTLE, with the walk and the next salute
-const WATCH = 2;        // seconds for a bout between two bots
+const WATCH = .5;       // seconds before an exchange between two bots, nobody has to think
+const AWAY = 8000;      // a lobby where everyone else is ready waits this long for someone who lost the connection
 const NAMES = ['Ada', 'Max', 'Leo', 'Nia', 'Tom', 'Zoe'];
 const SPARE = ['Eva', 'Kai', 'Rex', 'Ivo', 'Lea', 'Sam']; // for a bot whose name a person has taken
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -103,13 +104,15 @@ export class Relay extends Room {
     return { t: 'round', n: s.n, r: this.roster(i), state: this.view(t), ms, span: s.span, hints, picked: mine ? s.picks[t] : null };
   }
   async round() {
-    const s = this.s; s.span = [0, 1].some(t => this.human(this.fencer(t))) ? RULES.seconds : WATCH;
+    const s = this.s; s.live = [0, 1].map(t => this.human(this.fencer(t)) ? this.hand(this.fencer(t)) : null); // who fences this exchange, null for a bot
+    const alone = s.live.every(i => i === null); s.span = alone ? WATCH : RULES.seconds;
     Object.assign(s, { phase: 'pick', n: s.n + 1, picks: [null, null] }); s.seats.forEach(x => { x.ready = false; });
-    await this.save(this.after('reveal', s.span * 1000 + GRACE));
+    await this.save(this.after('reveal', s.span * 1000 + (alone ? 0 : GRACE)));
     this.tell(i => this.roundFor(i, s.span * 1000));
   }
   // A side is settled once its pick is in. A bot needs no time and takes no calls.
-  settled(t) { return !!this.s.picks[t] || !this.human(this.fencer(t)); }
+  // Someone who lost the connection has until the clock runs out to come back and pick, then a bot does it.
+  settled(t) { const i = this.s.live?.[t] ?? null; return !!this.s.picks[t] || i === null || !this.s.seats[i].key; }
   async check() { if (this.s.phase === 'pick' && this.settled(0) && this.settled(1)) await this.reveal(); }
   async reveal() {
     const s = this.s, picks = [0, 1].map(t => s.picks[t] || (this.human(this.fencer(t)) ? 'none' : botMove(s.seats[this.fencer(t)].style, s.match, t, legal(s.match, t))));
@@ -134,6 +137,7 @@ export class Relay extends Room {
     let m; try { m = JSON.parse(text); } catch { return; }
     if (!m || typeof m !== 'object') return;
     const i = at.seat, t = this.side(i), me = s.seats[i];
+    if (m.t === 'ready') me.late = false; // the screen is awake again, also when its answer comes too late
     if (m.t === 'pick' && s.phase === 'pick' && m.n === s.n && !s.picks[t]) {
       const f = this.hand(this.fencer(t)), can = MOVES.includes(m.move) && legal(s.match, t).includes(m.move);
       if (f !== i) { if (can && this.person(f)) this.send(f, { t: 'call', n: s.n, id: i, move: m.move }); return; } // advice, only for your own fencer, and a bot fences alone
@@ -189,8 +193,11 @@ export class Relay extends Room {
       if (s.phase === 'pick' || s.phase === 'wait') { s.phase = 'idle'; s.picks = [null, null]; }
       return this.save(this.after('cleanup', EMPTY));
     }
-    if (s.phase === 'lobby') return this.lobbyChanged();
-    await this.save(); this.who(); // a bot takes over at once
+    if (s.phase === 'lobby') {
+      if (!s.seats[at.seat].key) return this.lobbyChanged();
+      await this.save(this.after('begin', AWAY)); return this.tell(k => this.lobby(k));
+    }
+    await this.save(); this.who(); // a bot takes over
     if (s.phase === 'wait') await this.proceed(); else await this.check();
   }
 
@@ -200,6 +207,7 @@ export class Relay extends Room {
     if (due.at > Date.now() + 20) return this.ctx.storage.setAlarm(due.at);
     if (due.kind === 'round' && s.phase === 'wait') { for (const i of this.people()) if (!s.seats[i].ready) s.seats[i].late = true; return this.round(); }
     if (due.kind === 'reveal' && s.phase === 'pick') return this.reveal();
+    if (due.kind === 'begin' && s.phase === 'lobby') { s.due = null; return this.lobbyChanged(); }
     if (due.kind === 'cleanup' && !this.people().length) { await this.ctx.storage.deleteAll(); this.s = fresh(); }
   }
 }

@@ -449,7 +449,7 @@ function newRound() {
   picks = [null, net ? null : tale ? tale.move() : botMove(foe, match, 1, legal(match, 1))]; // decided before the player picks
   left = net ? net.left() : team ? team.span() : RULES.seconds;
   if (team) { team.swap = 1; askBench(); }
-  bar(); $('count').textContent = Math.max(1, Math.ceil(left)); // set before they become visible, or the old value flashes
+  bar(); $('clock').style.visibility = team?.quick ? 'hidden' : ''; $('count').textContent = team?.quick ? '' : Math.max(1, Math.ceil(left)); // set before they become visible, or the old value flashes
   setPhase('pick'); say('', ''); hud(); measure();
 }
 
@@ -549,8 +549,8 @@ function frame(dt) {
     beat -= dt; if (t && beat <= 0) { sfx.heart(); beat = t > .8 ? .72 : .95; }
     stepAt -= dt; if (stepAt <= 0) { sfx.step(.45); stepAt = .74; }
     const before = Math.ceil(left); if (!tale || tale.timed) left -= dt;
-    if (Math.ceil(left) !== before && left > 0 && !picks[0]) sfx.tick();
-    $('count').textContent = phase !== 'pick' || left <= 0 ? '' : Math.max(1, Math.ceil(left));
+    if (Math.ceil(left) !== before && left > 0 && !picks[0] && !team?.quick) sfx.tick();
+    $('count').textContent = phase !== 'pick' || left <= 0 || team?.quick ? '' : Math.max(1, Math.ceil(left));
     bar(); if (team && phase === 'pick') teamPick(team.span() - left);
     if (left <= 0 && phase === 'pick') reveal();
   } else if (phase === 'greet') {
@@ -559,7 +559,7 @@ function frame(dt) {
   } else if (phase === 'end' || phase === 'wait' || phase === 'hand' || phase === 'talk') {
     idle += dt; fencers.forEach(f => animate(f, idle, dt));
   } else if (phase === 'reveal') {
-    let s = SPEED;
+    let s = SPEED; if (team?.quick) dt *= 1.5;
     if (freeze > 0) { freeze -= dt; s = 0; }
     if (slowLeft > 0 && s) { slowLeft -= dt; s *= slow; }
     scene.t += dt * s;
@@ -604,7 +604,7 @@ showSound();
 
 // ---------- boot ----------
 let last = 0, manual = false;
-function loop(t) { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (!manual) { frame(dt); if (!honours.covers) draw(); } requestAnimationFrame(loop); }
+function loop(t) { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; requestAnimationFrame(loop); if (!manual) { frame(dt); if (!honours.covers) draw(); } } // the next frame is asked for first, so one bad frame cannot stop the game
 function boot(d) { // a match in progress survives a new version of the page
   if (d?.match && d.phase !== 'start' && d.match.winner < 0 && 'pos' in d.match) { match = d.match; foe = d.foe; newRound(); }
   setLooks(); hud(); measure(); requestAnimationFrame(loop);
