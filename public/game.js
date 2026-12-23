@@ -615,5 +615,5 @@ function boot(d) { // a match in progress survives a new version of the page
   logo.onload = () => { if (phase === 'start') draw(); };
   addEventListener('resize', () => { measure(); honours.resize(); }); new ResizeObserver(measure).observe($('view'));
 }
-window.claude?.hot?.snapshot?.(() => ({ match, foe, phase }));
+window.claude?.hot?.snapshot?.(() => ({ match, foe, phase: tale ? 'start' : phase }));
 addEventListener('DOMContentLoaded', () => window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot()); // after the other scripts
