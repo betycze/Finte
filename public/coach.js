@@ -148,7 +148,7 @@ const coach = (() => {
   function show(n = spans.length) { while (shown < n) spans[shown++].className = 'on'; bubble.classList.toggle('mute', !shown); }
   function hush() { due = null; if (!speech) return; const { src, vol } = speech, t = ac.currentTime; speech = null; vol.gain.setTargetAtTime(0, t, .04); src.stop(t + .3); }
   function sound(dt) { // every frame
-    if (!soundOn || phase === 'reveal') { hush(); show(); }
+    if (!hears.sound || !hears.voice || phase === 'reveal') { hush(); show(); }
     if (due) {
       const n = fileOf(due), b = voice[n]; waited += dt;
       if (b instanceof AudioBuffer && audible()) { const src = ac.createBufferSource(), vol = ac.createGain(); src.buffer = b; src.connect(vol).connect(ac.destination); src.start(); speech = { src, vol, at: ac.currentTime, words: HEARD[n] }; due = null; waited = 0; }

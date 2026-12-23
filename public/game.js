@@ -25,10 +25,12 @@ let match = newMatch(), foe = 0, phase = 'start', left = 0, picks = [null, null]
 $('moves').innerHTML = MOVES.map(m => `<button id="m-${m}" data-m="${m}">${icon(m)}${NAMES[m]}<small></small></button>`).join('');
 
 // ---------- sound (all synthesized) ----------
-let ac, soundOn = true; try { soundOn = localStorage.getItem('finte-sound') !== 'off'; } catch { }
+let ac;
+const hears = { sound: true, music: true, voice: true }; // what the player wants to hear. sound is all of it, the other two are parts of it
+try { for (const k in hears) hears[k] = localStorage.getItem('finte-' + k) !== 'off'; } catch { }
 function wake() { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch { } }
 // Before the first tap the browser keeps sounds back, and they would all come at once with it.
-const audible = () => ac && soundOn && (ac.state === 'running' || navigator.userActivation?.hasBeenActive !== false);
+const audible = () => ac && hears.sound && (ac.state === 'running' || navigator.userActivation?.hasBeenActive !== false);
 function tone(f, dur, vol, type = 'sine', to = f, delay = 0) {
   if (!audible()) return;
   const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
@@ -540,7 +542,7 @@ function greet() {
 }
 
 function frame(dt) {
-  clock += dt; music.update(); turn.tick(dt); honours.tick(dt); tale?.tick(dt); if (team) teamFrame(dt);
+  clock += dt; music.update(); placeMix(); turn.tick(dt); honours.tick(dt); tale?.tick(dt); if (team) teamFrame(dt);
   if (poster.on && phase !== 'start' && (poster.cut += dt / .6) >= 1) { poster.on = false; document.body.classList.remove('cut'); if (choosing) donePick(); }
   if (phase === 'start') team || (choosing ? showKits(dt) : showDuel(dt));
   else if (phase === 'pick') {
@@ -585,21 +587,38 @@ function frame(dt) {
 // ---------- input ----------
 // pointerdown reacts on press, not on release; click stays for keyboard focus + Enter
 for (const type of ['pointerdown', 'click']) $('moves').addEventListener(type, e => { const b = e.target.closest('button'); if (b) choose(b.dataset.m); });
+addEventListener('pointerdown', e => { // a tap beside the sound menu closes it. Only a pick under the clock goes through at once
+  if ($('mix').hidden || e.target.closest('#sound,#mix')) return;
+  openMix(false); if (phase === 'talk' || phase === 'greet' || phase === 'hand') e.stopImmediatePropagation();
+}, true);
 let skipping = false; // the tap that skips the salute must not also pick a move
-addEventListener('pointerdown', e => { if (turn.on && !e.target.closest('#sound')) return turn.skip(); skipping = (phase === 'greet' || phase === 'hand' || phase === 'talk') && !net && !e.target.closest('#sound,#quit'); if (skipping) tale ? tale.next() : newRound(); }, true);
+addEventListener('pointerdown', e => { if (turn.on && !e.target.closest('#sound,#mix')) return turn.skip(); skipping = (phase === 'greet' || phase === 'hand' || phase === 'talk') && !net && !e.target.closest('#sound,#mix,#quit'); if (skipping) tale ? tale.next() : newRound(); }, true);
 addEventListener('keydown', e => {
   skipping = false;
+  if (e.key === 'Escape' && !$('mix').hidden) { e.preventDefault(); openMix(false); return $('sound').focus(); }
   if (turn.on && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab') { e.preventDefault(); return turn.skip(); }
-  if (phase === 'talk' && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab' && !e.target.closest?.('#sound,#quit')) { e.preventDefault(); return tale.next(); }
-  if ((phase === 'greet' || phase === 'hand') && !net && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab') { e.preventDefault(); return newRound(); }
+  if (phase === 'talk' && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab' && !e.target.closest?.('#sound,#mix,#quit')) { e.preventDefault(); return tale.next(); }
+  if ((phase === 'greet' || phase === 'hand') && !net && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab' && !e.target.closest?.('#sound,#mix')) { e.preventDefault(); return newRound(); }
   if (KEYS[e.key] && phase === 'pick') { e.preventDefault(); if (!e.repeat) choose(KEYS[e.key]); }
 });
 $('play').onclick = () => { wake(); coach.novice() ? coach.begin() : turn.play(); };
 $('again').onclick = () => net ? net.again() : team ? startTeam(true) : start(true);
 $('order').onclick = () => turn.order();
 $('next').onclick = () => turn.close(true);
-const showSound = () => { $('sound').textContent = soundOn ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', soundOn); };
-$('sound').onclick = () => { soundOn = !soundOn; wake(); showSound(); try { localStorage.setItem('finte-sound', soundOn ? 'on' : 'off'); } catch { } };
+// The sound menu: everything, or only the music or the voices.
+function showSound() {
+  $('sound').textContent = hears.sound ? 'Sound' : 'Sound off';
+  for (const b of $('mix').children) { const k = b.dataset.of; b.lastChild.textContent = hears[k] ? 'On' : 'Off'; b.setAttribute('aria-pressed', hears[k]); b.disabled = k !== 'sound' && !hears.sound; }
+}
+function openMix(on) { $('mix').hidden = !on; $('sound').setAttribute('aria-expanded', on); placeMix(); }
+function placeMix() { // under the button, or above it when there is no room. The button moves between screens and the menu goes with it
+  const m = $('mix'); if (m.hidden) return;
+  const b = $('sound').getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight; if (!b.width) return openMix(false);
+  m.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w / 2)) + 'px'; m.style.top = (b.bottom + h + 8 > innerHeight ? Math.max(8, b.top - h) : b.bottom) + 'px';
+}
+$('sound').onclick = () => { wake(); openMix($('mix').hidden); };
+$('mix').onclick = e => { const k = e.target.closest('button')?.dataset.of; if (!k) return; hears[k] = !hears[k]; wake(); showSound(); try { localStorage.setItem('finte-' + k, hears[k] ? 'on' : 'off'); } catch { } };
+$('mix').addEventListener('focusout', e => { if (e.relatedTarget && !e.relatedTarget.closest('#sound,#mix')) openMix(false); });
 showSound();
 
 // ---------- boot ----------

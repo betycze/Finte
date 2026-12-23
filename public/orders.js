@@ -231,7 +231,7 @@ const honours = (() => {
   // The voice of the master, recorded: one file for each order and one for each short line, loaded before the match that may earn it.
   const voice = {}; let speech = null;
   function learn(name) { voice[name] ??= fetch(`voice/${name}.mp3`).then(r => r.arrayBuffer()).then(b => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b)).then(b => { voice[name] = b; }).catch(() => { voice[name] = null; }); } // without it there are still the captions
-  function speak(name) { const b = voice[name]; if (!(b instanceof AudioBuffer) || !audible()) return; const src = ac.createBufferSource(), vol = ac.createGain(); src.buffer = b; src.connect(vol).connect(ac.destination); src.start(); speech = { src, vol }; }
+  function speak(name) { const b = voice[name]; if (!(b instanceof AudioBuffer) || !audible() || !hears.voice) return; const src = ac.createBufferSource(), vol = ac.createGain(); src.buffer = b; src.connect(vol).connect(ac.destination); src.start(); speech = { src, vol }; }
   function hush() { if (!speech) return; const { src, vol } = speech, t = ac.currentTime; speech = null; vol.gain.setTargetAtTime(0, t, .04); src.stop(t + .3); }
   function to(what, at = 0) {
     hush();
@@ -287,7 +287,7 @@ const honours = (() => {
     chip,
     get covers() { return show === 'hero' || show === 'rite' && t > T.from + CUT || show === 'stow' && t < STOW || show === 'case' && (calm || t > CUT); }, // nothing of the arena is seen
     tick(dt) {
-      if (!show) return; t += dt; if (!soundOn) hush(); while (cues.length && cues[0][0] <= t) cues.shift()[1]();
+      if (!show) return; t += dt; if (!hears.sound || !hears.voice) hush(); while (cues.length && cues[0][0] <= t) cues.shift()[1]();
       if (show === 'wait' && t >= WAIT) calm ? to('hero', 9) : to('rite', T.from);
       else if (show === 'rite' && t >= light()) to('hero');
       else if (show === 'stow' && t >= STOW && then) { const f = then; then = null; to('shut', CUT); f(); } // the other half of the cut opens on what comes next
