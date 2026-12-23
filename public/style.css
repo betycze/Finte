@@ -31,12 +31,11 @@ header{display:grid;grid-template-columns:1fr minmax(60px,320px) 1fr;gap:16px;al
 .side.bad small{color:var(--lilac);font-weight:700}.flip .side.bad small{color:var(--ink)}
 [data-phase=pick] #count{top:clamp(0px,6vh,52px)}
 
-/* Start screen: a poster. The canvas paints it, #replay marks where the logo goes. Play is the scoring box, 1em tall.
+/* Start screen: a poster. The canvas paints it, #wordmark marks where the logo goes. Play is the scoring box, 1em tall.
    --floor must match posterFloor() in game.js. */
 #poster{position:fixed;inset:0;--floor:74%;--box:.68;font-size:clamp(15px,1vw,22px)}
 #poster>p{position:absolute;margin:0;left:max(16px,2vw,env(safe-area-inset-left));top:max(14px,2.6vh,env(safe-area-inset-top));width:calc((100vw - min(72vw,110vh))/2 - 24px);text-wrap:balance;font-weight:700;color:var(--ink)}
-#replay{position:absolute;left:50%;top:4.5%;translate:-50% 0;width:min(72vw,110vh);aspect-ratio:2329/930;background:none;padding:0;border-radius:4px}
-#replay:focus-visible{outline-color:var(--ink)}
+#wordmark{position:absolute;left:50%;top:4.5%;translate:-50% 0;width:min(72vw,110vh);aspect-ratio:2329/930}
 #box{position:absolute;left:50%;top:calc(var(--floor) + (100% - var(--floor))*var(--box));translate:-50% -50%;font-size:clamp(56px,12vh,150px);height:1em;width:max-content;min-width:min(7.4em,96vw);max-width:96vw;padding:.12em;display:flex;gap:.12em;background:var(--bone);color:var(--ink);border-radius:.2em}
 #box i{flex:none;width:.76em;border-radius:.12em;background:var(--lamp-me) center/cover;box-shadow:inset 0 0 0 2px var(--ink);transition:box-shadow .06s}
 #box i:last-child{background:var(--lamp-foe) center/cover}
@@ -45,10 +44,10 @@ header{display:grid;grid-template-columns:1fr minmax(60px,320px) 1fr;gap:16px;al
 @media(hover:hover){#box .main:hover{background:#d3c7ff}#box button:not(.main):hover{background:#3b3350}}
 #status{display:grid;align-content:center;font-size:max(14px,.2em);line-height:1.3;padding:0 .5em;max-width:min(40vw,22em)}#status small{font:500 .8em/1.3 var(--ui);user-select:all;-webkit-user-select:all;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* which buttons are in the box: start, open = waiting with a link, guest = came by a link, dead = cannot join */
-body:not([data-lobby]) :is(#status,#copy,#fight,#cancel,#ready,#invite,#us,#them,#jacket),body:not([data-lobby=pick]) :is(#go,#kits,#foes),[data-lobby=pick] :is(#status,#copy,#fight,#jacket,#replay,#poster>p),[data-lobby=pick].jacket :is(#foes,#cancel),[data-lobby=team] #jacket,[data-lobby=dead] #jacket,[data-lobby] :is(#play,#friend,#team),[data-lobby]:not([data-lobby=team]) :is(#ready,#invite,#us,#them),[data-lobby=team] :is(#status,#fight,#replay,#poster>p),[data-lobby=team]:not(.room) #copy,.room #invite,[data-lobby=open] #fight,[data-lobby=guest] :is(#copy,#link),[data-lobby=dead] :is(#copy,#fight,#link){display:none!important}
+body:not([data-lobby]) :is(#status,#copy,#fight,#cancel,#ready,#invite,#us,#them,#jacket),body:not([data-lobby=pick]) :is(#go,#kits,#foes),[data-lobby=pick] :is(#status,#copy,#fight,#jacket,#wordmark,#poster>p),[data-lobby=pick].jacket :is(#foes,#cancel),[data-lobby=team] #jacket,[data-lobby=dead] #jacket,[data-lobby] :is(#play,#friend,#team),[data-lobby]:not([data-lobby=team]) :is(#ready,#invite,#us,#them),[data-lobby=team] :is(#status,#fight,#wordmark,#poster>p),[data-lobby=team]:not(.room) #copy,.room #invite,[data-lobby=open] #fight,[data-lobby=guest] :is(#copy,#link),[data-lobby=dead] :is(#copy,#fight,#link){display:none!important}
 [data-lobby=open]:not(.cut) #box i:last-child{background:#cfcbdc;animation:lamp 1.2s infinite}@keyframes lamp{50%{background:#a9a3b8}}
 @media(max-aspect-ratio:1/1){
-  #poster{--floor:66%;--box:.45}#poster>p{width:auto;padding-right:110px}#replay{top:13%;width:min(94vw,72vh)}
+  #poster{--floor:66%;--box:.45}#poster>p{width:auto;padding-right:110px}#wordmark{top:13%;width:min(94vw,72vh)}
   #box{font-size:clamp(76px,11vh,110px);width:min(100vw - 40px,5em);min-width:0;height:1.5em}#buttons{flex:1;flex-direction:column}
   #box button{font-size:max(17px,.24em);flex:1 1 0}#box i{width:.6em}
   body:not([data-lobby]) #box{height:2em}

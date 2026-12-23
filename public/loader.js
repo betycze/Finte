@@ -1,5 +1,5 @@
 // The loading screen feints: the blade is the progress bar, says "Ready." at 99, pulls back, then hits for real.
-// Shown on the first visit only. A tap or any key skips it. The logo on the start screen plays it again.
+// Shown on the first visit only. A tap or any key skips it.
 {
   const root = document.documentElement, box = document.getElementById('loader');
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = t => 1 - (1 - clamp(t)) ** 3;
@@ -88,6 +88,5 @@
     requestAnimationFrame(frame);
   }
   addEventListener('resize', () => { if (root.classList.contains('loading')) play(); });
-  document.getElementById('replay').onclick = () => { try { wake(); } catch { } play(); };
   if (root.classList.contains('loading')) play();
 }

@@ -205,7 +205,7 @@ function measure() {
   W = innerWidth; H = innerHeight;
   canvas.width = W * d; canvas.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
   if (phase === 'start') {
-    poster.floor = floor = posterFloor(); poster.box = $('box').getBoundingClientRect(); poster.logo = $('replay').getBoundingClientRect();
+    poster.floor = floor = posterFloor(); poster.box = $('box').getBoundingClientRect(); poster.logo = $('wordmark').getBoundingClientRect();
     poster.base = base = choosing ? Math.min(W > H ? H * (H < 480 ? .37 : .43) / 380 : H * (H < 620 ? .21 : .25) / 380, W / (W > H ? 1050 : 860), (floor - 12) / 390) : W > H ? Math.min(H * .44 / 380, W / 1000) : Math.min(H * .34 / 380, W / 890);
     if (team) teamPlaces();
     return draw();
