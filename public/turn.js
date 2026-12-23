@@ -60,7 +60,7 @@ const turn = (() => {
   }
 
   // ---------- six fencers on their way to the line-up ----------
-  const RUN = [.3, 1.4], MIX = [1.45, 2.05], SET = .25, RUSH = { ...POSES.guard, lean: 14, bl: -35 }, LEAP = { ...POSES.hop, x: 0, fy: 40, by: 52, bl: 40 }; // seconds after New order: running, changing places, and the salute
+  const RUN = [.3, 1.4], MIX = [1.45, 2.05], SET = .25, RUSH = { ...POSES.guard, lean: 14, bl: -20 }, YIELD = { ...POSES.guard, lean: -4, bl: 14 }, LEAP = { ...POSES.hop, x: 0, fy: 40, by: 52, bl: 40 }; // seconds after New order: running, changing places, and the salute
   // Team relay from the menu, and back. The pair on the poster are two of the six, the others come from outside.
   function gather() {
     const crew = team || newTeam(), green = [KITS[myKit], against(KITS[myKit], KITS.green)], from = new Map(), z = poster.base * .85, far = 340 * z; // so far out that not even a blade shows
@@ -90,20 +90,20 @@ const turn = (() => {
       const s = t ? crew.shown.indexOf(m) : j, P = crew.poster[t][t && mix ? 2 - s : s], F = crew.poster[t][s], ahead = t ? -1 : 1;
       const e = clamp01((now - a.at) / (run[1] - a.at)), k = soft(e);
       const v = mix ? clamp01((now - mix[0]) / (mix[1] - mix[0])) : 1, set = soft(clamp01((now - (t && mix ? mix[1] : run[1])) / SET));
-      const facing = (dx, e) => dx * ahead * dir < -30 ? ahead * (1 - 2 * Math.min(1, e / .12, (1 - e) / .12)) : ahead; // turn round when the way leads back
-      const steps = (pose, w) => { pose = blend(pose, { ...pose, ...RUSH }, w); pose.fy += 34 * w * Math.max(0, Math.sin(clock * 19 + j)); pose.by += 34 * w * Math.max(0, -Math.sin(clock * 19 + j)); return pose; };
+      const steps = (pose, w, dx) => { pose = blend(pose, { ...pose, ...dx * ahead * dir > 0 ? RUSH : YIELD }, w); // nobody turns his back: the way back is a retreat
+         pose.fy += 20 * w * Math.max(0, Math.sin(clock * 15 + j)); pose.by += 20 * w * Math.max(0, -Math.sin(clock * 15 + j)); return pose; };
       const still = soft(clamp01((now - a.at + (a.lead ?? .3)) / .3));
       let pose = blend(blend(a.pose, { ...a.pose, ...POSES.guard }, still), POSES.salute, set);
-      const f = { t, x: a.x + (P.x - a.x) * k, y: ground0 + (P.y - poster.floor) * (a.out ? 1 : k), z: a.z + (P.z - a.z) * k, dim: (a.dim || 0) * (1 - k), face: facing(P.x - a.x, e) };
-      if (e > 0 && e < 1) pose = steps(pose, Math.min(1, 6 * e * (1 - e)));
+      const f = { t, x: a.x + (P.x - a.x) * k, y: ground0 + (P.y - poster.floor) * (a.out ? 1 : k), z: a.z + (P.z - a.z) * k, dim: (a.dim || 0) * (1 - k) };
+      if (e > 0 && e < 1) pose = steps(pose, Math.min(1, 6 * e * (1 - e)), P.x - a.x);
       if (t && mix && v > 0 && v < 1) {
         const at = v => { const q = inOut(v); return { ...f, x: P.x + (F.x - P.x) * q, y: f.y - (s === 2 ? 760 * F.z * q * (1 - q) : 0) }; }, up = Math.min(1, 5 * v * (1 - v));
         if (s === 2) { // over the others
-          pose = blend(pose, { ...pose, ...LEAP }, up); const face = facing(F.x - P.x, v);
-          for (const lag of [.2, .1]) if (v > lag) list.push({ ...at(v - lag), pose, face, ghost: true, top: -1 });
-          return list.push({ ...at(v), pose, face, top: 1 });
+          pose = blend(pose, { ...pose, ...LEAP }, up);
+          for (const lag of [.2, .1]) if (v > lag) list.push({ ...at(v - lag), pose, ghost: true, top: -1 });
+          return list.push({ ...at(v), pose, top: 1 });
         }
-        return list.push({ ...at(v), pose: s ? blend(pose, { ...pose, ...POSES.dip, x: 0 }, up * .6) : steps(pose, up) });
+        return list.push({ ...at(v), pose: s ? blend(pose, { ...pose, ...POSES.dip, x: 0 }, up * .6) : steps(pose, up, F.x - P.x) });
       }
       pose.hy += Math.sin(clock * 2.1 + j * 1.7 + t) * 2.5 * set; list.push({ ...f, pose });
     }));

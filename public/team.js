@@ -90,7 +90,7 @@ function drawSquad(zoom, ground0, bg, flip) {
   const moving = turn.figures(ground0);
   if (moving) return moving.forEach(f => {
     const s = f.z / zoom, h = handOf(f.pose), q = tipOf(f.pose), pale = '#a48df0';
-    ctx.save(); ctx.translate(cam.x + (f.x - W / 2) / zoom, (ground0 - f.y) / zoom); ctx.scale(f.face * s, s);
+    ctx.save(); ctx.translate(cam.x + (f.x - W / 2) / zoom, (ground0 - f.y) / zoom); ctx.scale(f.t ? -s : s, s);
     if (!f.ghost) { ctx.lineCap = 'round'; ctx.lineWidth = 15; ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(...h); ctx.lineTo(...q); ctx.stroke(); }
     drawFencer(ctx, f.pose, f.ghost ? { suit: pale, armF: pale, armB: pale, legs: pale, shin: pale, shoe: pale, light: pale, blade: pale, gap: pale } : { ...dress(turn.crew.looks[f.t], f.t ? -1 : 1, f.dim), gap: INK });
     ctx.restore();
