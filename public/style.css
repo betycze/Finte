@@ -54,6 +54,15 @@ body:not([data-lobby]) :is(#status,#copy,#fight,#cancel,#ready,#invite,#us,#them
   #status{position:absolute;left:-10px;right:-10px;top:calc(100% + .7em);max-width:none;text-align:center;color:var(--bone);font-size:16px}#status small{color:#bdb6cd}
 }
 @media(prefers-reduced-motion:reduce){#box i{animation:none!important}}
+/* orders: the button on the poster, the ceremony after a match and the case */
+#orders{position:absolute;left:max(16px,2vw,env(safe-area-inset-left));bottom:max(12px,2.4vh,env(safe-area-inset-bottom));min-height:48px;padding:0 16px 0 9px;display:flex;align-items:center;gap:9px;font:700 max(15px,1vw)/1.4 var(--ui)}#orders i{width:34px;height:40px;background:center/contain no-repeat}
+@media(hover:hover){#orders:hover{background:#3b3350}}[data-lobby] #orders{display:none}#orders{transition:opacity .25s}.turning #orders{opacity:0}
+@media(max-aspect-ratio:1/1),(max-height:479px),(max-width:1000px){#orders{left:auto;bottom:auto;right:max(16px,2vw,env(safe-area-inset-right));top:calc(max(14px,2.6vh,env(safe-area-inset-top)) + 26px);min-height:44px;padding:0;background:none!important;color:var(--ink);gap:4px}#orders i{width:28px;height:33px}}
+#honour{position:fixed;inset:0;z-index:7;display:grid;justify-items:center;align-content:end;gap:10px;padding:0 16px max(12px,2.4vh,env(safe-area-inset-bottom))}#honour[hidden]{display:none}
+#honour>*{position:relative}#honour canvas{position:absolute}#honour p{margin:0;text-wrap:balance;min-height:1.4em;font-weight:700;color:#a9a3b8;text-align:center}#honour .main{min-width:150px}
+body:not([data-honour=case]) #honour-close{visibility:hidden}[data-honour=hero] footer{position:relative;z-index:8}
+[data-honour]:not([data-honour=hero],[data-honour=shut]) #menu,[data-honour] :is(#log,#habits){visibility:hidden}[data-honour=hero] :is(#habits,#reveal){display:none!important}
+@media(max-height:479px){#honour{grid-auto-flow:column;align-items:center;justify-content:center;gap:20px}}
 /* pick a kit and an opponent */
 [data-lobby=pick] #poster{--floor:68%;--box:.72;--s:clamp(44px,min(4vw,7.2vh),84px)}[data-lobby=pick] #box{font-size:clamp(48px,9.8vh,120px);min-width:0;max-width:30vw}
 #kits,#foes{position:absolute;top:calc(var(--floor) + min(3.2vh,30px));color:var(--soft);font-weight:700}#kits{left:max(16px,3.6vw,env(safe-area-inset-left))}#foes{right:max(16px,3.6vw,env(safe-area-inset-right))}

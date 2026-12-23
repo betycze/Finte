@@ -33,7 +33,7 @@ function joint(a, b, l1, l2, side) {
   return [a[0] + l1 * Math.cos(t), a[1] + l1 * Math.sin(t)];
 }
 
-// col: { suit, armF, armB, legs, shin, shoe, light, blade, gap, pat, flag }, see dress() in kits.js. pin: point (own space) the blade tip is stuck to.
+// col: { suit, armF, armB, legs, shin, shoe, light, blade, gap, pat, flag }, see dress() in kits.js. For the ceremony in orders.js also neck: paints what hangs round it, head: paints one without a mask, edge: an outline round the blade. pin: point (own space) the blade tip is stuck to.
 function drawFencer(c, p, col, pin) {
   shade = col.shade || (x => x);
   const S = shoulderOf(p), H = [p.hx, p.hy], hand = handOf(p), back = [S[0] + p.bx - 8, S[1] + p.bh - 10];
@@ -72,7 +72,9 @@ function drawFencer(c, p, col, pin) {
   c.quadraticCurveTo(-26, 132, 2, 134); c.quadraticCurveTo(32, 128, 33, 92); c.quadraticCurveTo(31, 52, 29, 16);
   c.quadraticCurveTo(24, -12, -6, -34); c.closePath(); edge(); fill(col.suit);
   if (col.pat) { c.save(); c.clip(); col.pat(c, 'body', col); c.restore(); }
-  c.translate(8, 174); c.rotate(p.lean * RAD * .75);
+  if (col.neck) col.neck(c);
+  c.translate(8, 174); c.rotate((p.lean * .75 + (p.look || 0)) * RAD);
+  if (col.head) { col.head(c); c.restore(); } else {
   c.beginPath(); c.ellipse(0, 0, 31, 36, 0, 0, 7); edge(); fill(col.suit);
   c.save(); c.clip();
   c.beginPath(); c.moveTo(4, 40); c.lineTo(-3, -40); c.lineTo(50, -40); c.lineTo(50, 40); c.closePath();
@@ -83,7 +85,7 @@ function drawFencer(c, p, col, pin) {
   c.beginPath(); for (let i = -90; i < 90; i += 9) { c.moveTo(i, -40); c.lineTo(i + 46, 40); c.moveTo(i + 46, -40); c.lineTo(i, 40); }
   c.stroke(); c.restore();
   c.lineWidth = 4; c.beginPath(); c.moveTo(4, 40); c.lineTo(-3, -40); c.stroke();
-  c.restore(); c.restore();
+  c.restore(); c.restore(); }
 
   // blade: straight, or bent when the tip is stuck in a target
   let tip = [hand[0] + BLADE * Math.cos(p.bl * RAD), hand[1] + BLADE * Math.sin(p.bl * RAD)], sag = p.flex || 0;
@@ -92,8 +94,9 @@ function drawFencer(c, p, col, pin) {
     tip = [hand[0] + dx * r, hand[1] + dy * r];
     sag = d < BLADE ? Math.min(70, 2 * Math.sqrt(.375 * d * (BLADE - d))) : 0;
   }
-  c.lineCap = 'round'; c.lineWidth = 5.5; c.strokeStyle = col.blade;
-  c.beginPath(); c.moveTo(...hand); c.quadraticCurveTo((hand[0] + tip[0]) / 2, (hand[1] + tip[1]) / 2 + sag, ...tip); c.stroke();
+  c.beginPath(); c.moveTo(...hand); c.quadraticCurveTo((hand[0] + tip[0]) / 2, (hand[1] + tip[1]) / 2 + sag, ...tip); c.lineCap = 'round';
+  if (col.edge) { c.lineWidth = 15; c.strokeStyle = col.gap; c.stroke(); }
+  c.lineWidth = 5.5; c.strokeStyle = col.blade; c.stroke();
   c.beginPath(); c.arc(...tip, 4.5, 0, 7); fill(col.blade);
 
   // front arm, glove, guard

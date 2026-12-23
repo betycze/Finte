@@ -11,6 +11,7 @@ A 2D fencing duel in the browser. The better reader wins, not the faster hand.
 - `public/pick.js` is the screen where you pick a jacket and one of five named opponents, in its own colours or in a country jacket. The team relay picks its one jacket for all three right in the line-up.
 - `public/turn.js` moves between the start poster, that screen, the line-up of the team relay and the end of a match.
 - `public/music.js` is the menu music, `public/menu.mp3`. The score and the instruments are in `tools/music.cjs`, which writes that file.
+- `public/orders.js` counts wins on the device and gives an order for 10, 25, 50, 100, 250 and 500 of them: the ceremony after the match and the case in the menu.
 - `public/team.js` is the team relay: you and two bots against three bots, score handed on at 5, 10 and 15.
 
 Run it with `npx wrangler dev --port 8799`, then test the server with `node test/online.mjs` and `node test/relay.mjs`. A push to `main` deploys to Cloudflare.

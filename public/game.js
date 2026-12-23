@@ -393,7 +393,7 @@ function draw() {
 }
 
 // ---------- match flow ----------
-const setPhase = p => document.body.dataset.phase = phase = p;
+const setPhase = p => { document.body.dataset.phase = phase = p; if (p !== 'end') honours.clear(); };
 const pop = (el, from, ms) => { if (!calm) el.animate?.([{ transform: `scale(${from})` }, { transform: 'scale(1)' }], { duration: ms, easing: 'cubic-bezier(.2,1.4,.4,1)' }); };
 function say(big, small) {
   if (big) pop($('call').children[0], 1.7, 200);
@@ -435,6 +435,7 @@ function toGuard() {
 }
 
 function newRound() {
+  honours.playing();
   document.documentElement.classList.remove('flip');
   document.querySelectorAll('.lit').forEach(e => e.classList.remove('lit'));
   toGuard(); Object.assign(cam, { tx: ground, tz: 1, want: 1 });
@@ -476,6 +477,7 @@ function finish() {
   Object.assign(cam, { tx: ground, tz: 1, want: 1 });
   say(won ? 'Won' : 'Lost', won ? `You read them ${match.score.join('–')}.` : `They read you ${match.score[1]}–${match.score[0]}.`);
   if (team) { say(won ? 'Won' : 'Lost', `${won ? 'Your' : 'Their'} team won ${Math.max(...match.score)}–${Math.min(...match.score)}.`); waiting(match.winner).forEach(m => { m.up = 3; }); }
+  const first = won ? honours.won() : honours.lost(); if (first) $('call').lastChild.textContent = first; // this win earns an order
   $('reveal').textContent = ''; $('habits').hidden = false; $('habits').style.display = ''; hud(); measure();
   if (net?.gone) { net.gone = false; $('call').lastChild.textContent += ' They left.'; }
 }
@@ -532,7 +534,7 @@ function greet() {
 }
 
 function frame(dt) {
-  clock += dt; music.update(); turn.tick(dt); if (team) teamFrame(dt);
+  clock += dt; music.update(); turn.tick(dt); honours.tick(dt); if (team) teamFrame(dt);
   if (poster.on && phase !== 'start' && (poster.cut += dt / .6) >= 1) { poster.on = false; document.body.classList.remove('cut'); if (choosing) donePick(); }
   if (phase === 'start') team || (choosing ? showKits(dt) : showDuel(dt));
   else if (phase === 'pick') {
@@ -600,13 +602,13 @@ showSound();
 
 // ---------- boot ----------
 let last = 0, manual = false;
-function loop(t) { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (!manual) { frame(dt); draw(); } requestAnimationFrame(loop); }
+function loop(t) { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (!manual) { frame(dt); if (!honours.covers) draw(); } requestAnimationFrame(loop); }
 function boot(d) { // a match in progress survives a new version of the page
   if (d?.match && d.phase !== 'start' && d.match.winner < 0 && 'pos' in d.match) { match = d.match; foe = d.foe; newRound(); }
   setLooks(); hud(); measure(); requestAnimationFrame(loop);
   setTimeout(() => { if (phase === 'start' && !choosing && !turn.on) showPick(); }, 700); // paint the small pictures ahead, or the way to them stutters
   logo.onload = () => { if (phase === 'start') draw(); };
-  addEventListener('resize', measure); new ResizeObserver(measure).observe($('view'));
+  addEventListener('resize', () => { measure(); honours.resize(); }); new ResizeObserver(measure).observe($('view'));
 }
 window.claude?.hot?.snapshot?.(() => ({ match, foe, phase }));
 addEventListener('DOMContentLoaded', () => window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot()); // after the other scripts
