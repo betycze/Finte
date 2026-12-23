@@ -71,7 +71,10 @@ const honours = (() => {
   const worn1 = (n, kit) => c => { const s = stripes(kit); strap(c, [-20, 127], [20, 64], 9, s, 5); strap(c, [25, 122], [20, 64], 9, s, 5); c.save(); c.translate(20, 44); c.scale(.17, -.17); order(c, n, kit, { bare: true }); c.restore(); };
 
   // ---------- the ceremony, a function of time ----------
-  const T = { from: 1.35, kneel: 2.5, right: 3.95, left: 5.15, rise: 5.7, near: 6.6, light: 9.9 }; // seconds: the cut from the arena; the knee goes down; the blade on one shoulder, on the other; up; the close-up; the hall lights up and it waits for you
+  const T = { from: 1.35, kneel: 3.2, right: 5, left: 6.55, rise: 7.7, near: 8.9, light: 13.8 }; // seconds: the cut from the arena; the knee goes down; the blade on one shoulder, on the other; up; the close-up; the hall lights up and it waits for you
+  // What the master says: [from, to, words]. The last line depends on the order and is said while he ties the ribbon.
+  const SAYS = [[3, 4.4, 'Kneel.'], [T.right, 6.2, 'For the hand.'], [T.left, 7.55, 'For the lie.'], [T.rise, T.near - .15, 'Rise.']], LAST = T.near + .5;
+  const PRAISE = ['Ten believed you. It’s a start.', 'Twenty-five. They should know better by now.', 'Fifty. They watch your hand now. Good.', 'A hundred believed you. I almost did.', 'They never saw your face. They never will.', 'Five hundred. I have nothing left to teach you.'], BEAT = [.9, 2.06, .9, .9, .9, .9]; // seconds from the first sentence to the next, as in the recording
   const WAIT = 1.9, STOW = 2.3, CUT = .13; // seconds: the result stays on the screen first; the order goes into the case; half a cut
   const MASTER = { suit: '#2b2733', legs: '#2b2733', shin: BONE, shoe: '#17141d', pat: (c, part) => { if (part === 'body') { c.fillStyle = LILAC; c.fillRect(-3, -60, 5, 220); } } };
   const TALL = { ...POSES.none, hy: 187, ff: 44, bf: -42, bh: -90, bx: -38 };
@@ -101,8 +104,8 @@ const honours = (() => {
   function rays(c, x, y, r) { c.fillStyle = '#a58ef2'; for (let i = 0; i < 24; i++) { c.save(); c.translate(x, y); c.rotate(i * Math.PI / 12 + .06); c.beginPath(); c.moveTo(r, -9); c.lineTo(2600, -2); c.lineTo(2600, 2); c.lineTo(r, 9); c.fill(); c.restore(); } }
 
   function dubbing(c, t) {
-    const k = Math.min(W / 720, H / 768), close = soft(t, 2.9, 3.9) - .48 * soft(t, 5.6, 6.5), z = Math.min(1 + .62 * close, Math.max(1, W / 620 / k)), q = clamp01(close * 1.5);
-    c.save(); c.translate(W / 2, H * (W > H ? .5 : .57)); c.scale(k * z, k * z); c.translate(-mixed(683, 715, q), -mixed(384, 300, q));
+    const k = Math.min(W / 720, H / 768), close = soft(t, 3.7, 4.7) - .4 * soft(t, T.rise, T.near - .1), z = Math.min(1 + .42 * close, Math.max(1, W / 620 / k)), q = clamp01(close * 1.5);
+    c.save(); c.translate(W / 2, H * (W > H ? .5 : .57)); c.scale(k * z, k * z); c.translate(-mixed(683, 715, q), -mixed(384, 351, q));
     heads(c, '#17141e', 352, 0, t);
     c.fillStyle = '#3a3160'; c.beginPath(); c.moveTo(640, -500); c.lineTo(790, -500); c.lineTo(1080, FLOOR); c.lineTo(350, FLOOR); c.fill();
     c.fillStyle = '#08070a'; c.fillRect(-2000, FLOOR, 6000, 2000); c.fillStyle = '#231d38'; c.beginPath(); c.ellipse(715, FLOOR + 12, 370, 34, 0, 0, 7); c.fill();
@@ -110,15 +113,18 @@ const honours = (() => {
     const man = (x, dir, p, look, dim) => { c.save(); c.translate(x, FLOOR); c.scale(dir, -1); drawFencer(c, p, { ...dress(look, dir, dim), gap: INK, edge: true }); c.restore(); };
     const back = soft(t, 1.3, 2.4), step = soft(t, 1.6, 2.5), come = soft(t, 1.7, 3.3), x = mixed(1560, 884, come);
     man(960 + 235 * back, -1, walk(P.rest, 235 * back, Math.sin(Math.PI * back)), looks[1], 1.35); // the loser steps out of the light, facing you
-    const master = () => man(x, -1, walk(pose(t, [[0, P.up], [T.right, P.right, .65], [4.65, P.over, .4], [T.left, P.left, .42], [T.rise + .25, P.up, .55]]), 1560 - x, Math.sin(Math.PI * Math.min(1, come * 1.02)) ** .6 || 0), MASTER);
+    const master = () => man(x, -1, walk(pose(t, [[0, P.up], [T.right, P.right, .65], [5.8, P.over, .4], [T.left, P.left, .42], [T.rise + .25, P.up, .55]]), 1560 - x, Math.sin(Math.PI * Math.min(1, come * 1.02)) ** .6 || 0), MASTER);
     const you = () => man(470 + 90 * step, 1, walk(pose(t, [[0, P.rest], [T.kneel + .75, P.knee, .75], [T.rise + .85, P.bow, .8]]), 90 * step, Math.sin(Math.PI * step)), looks[0]);
     for (const [at, dx] of [[T.right, 0], [T.left, -20]]) { // the blade touches the shoulder
       const u = (t - at) / .5; if (u < 0 || u >= 1) continue; const e = out(u), r = 34 + 34 * e, l = r + 22 * (1 - e) + 3;
       c.globalAlpha = 1 - u; c.strokeStyle = LILAC; c.lineWidth = 5 * (1 - e) + 1; c.lineCap = 'round'; c.beginPath();
       for (let i = 0; i < 9; i++) { const a = -Math.PI * (i + .5) / 9; c.moveTo(576 + dx + r * Math.cos(a), 250 + r * Math.sin(a)); c.lineTo(576 + dx + l * Math.cos(a), 250 + l * Math.sin(a)); } c.stroke(); c.globalAlpha = 1;
     }
-    if (t > 4.62 && t < T.rise + .05) { master(); you(); } else { you(); master(); } // over the mask to the far shoulder
+    if (t > 5.77 && t < T.rise + .05) { master(); you(); } else { you(); master(); } // over the mask to the far shoulder
     c.restore();
+    const now = SAYS.find(([a, b]) => t >= a && t < b); if (!now) return;
+    const line = H * (W > H ? .5 : .57) + (FLOOR - mixed(384, 351, q)) * k * z, f = Math.min(W * .125, H * .115), y = W > H ? (line + 18 * k * z + H) / 2 + f * .3 : line + f * 2; // in the dark under the piste
+    c.globalAlpha = Math.min(soft(t, now[0], now[0] + .15), 1 - soft(t, now[1] - .2, now[1])); print(c, now[2], W / 2, y, f, BONE, 'center', 1); c.globalAlpha = 1;
   }
 
   // Collar to waist, the mask under the arm. The master ties the ribbon from behind.
@@ -152,12 +158,16 @@ const honours = (() => {
     }
     c.restore();
     c.globalAlpha = soft(u, 1.2, 1.55); const [one, two] = n === 5 ? ['Grand Order', 'of Finte'] : ['Order of', 'the ' + NAMED[n]], d = 20 * (1 - c.globalAlpha) * k;
-    if (wide) { const X = x + 410 * k; print(c, one, X, 330 * k + d, 88 * k, INK, 'left', 1); print(c, two, X, 436 * k + d, 116 * k, INK, 'left', 1); print(c, AT[n] + ' wins', X + 4, 492 * k + d, Math.max(14, 30 * k), INK, 'left'); }
+    if (wide) { const X = x + 410 * k; print(c, one, X, 330 * k + d, 88 * k, INK, 'left', 1); print(c, two, X, 436 * k + d, 116 * k, INK, 'left', 1); print(c, AT[n] + ' wins', X + 4, 492 * k + d, Math.max(14, 30 * k), INK, 'left'); c.globalAlpha = 1; praise(c, u, n, X + 4, 580 * k, Math.max(16, 34 * k), W - X - 24, INK, 'left'); }
     c.globalAlpha = 1;
     if (!wide) {
-      c.fillStyle = INK; c.fillRect(0, pane, W, H); c.fillStyle = BONE; c.fillRect(0, pane - 2, W, 4); c.globalAlpha = soft(u, 1.2, 1.55); const f = Math.min(W * .17, H * .09), Y = pane + (H - pane) / 2;
-      print(c, one, W / 2, Y - f * .35 + d, f, BONE, 'center', 1); print(c, two, W / 2, Y + f * .65 + d, f, BONE, 'center', 1); print(c, AT[n] + ' wins', W / 2, Y + f * 1.25 + d, 16, BONE, 'center'); c.globalAlpha = 1;
+      c.fillStyle = INK; c.fillRect(0, pane, W, H); c.fillStyle = BONE; c.fillRect(0, pane - 2, W, 4); c.globalAlpha = soft(u, 1.2, 1.55); const f = Math.min(W * .17, H * .075), Y = pane + (H - pane) * .3, m = Math.min(19, H * .026);
+      print(c, one, W / 2, Y - f * .35 + d, f, BONE, 'center', 1); print(c, two, W / 2, Y + f * .65 + d, f, BONE, 'center', 1); print(c, AT[n] + ' wins', W / 2, Y + f * 1.25 + d, 16, BONE, 'center'); c.globalAlpha = 1; praise(c, u, n, W / 2, Y + f * 1.25 + 16 + m * 1.35, m, W - 40, BONE, 'center');
     }
+  }
+  function praise(c, u, n, x, y, size, room, col, side) { // one sentence a line
+    const all = PRAISE[n].match(/[^.]+\./g).map(p => p.trim()); print(c, '', x, y, size, col, side); size *= Math.min(1, room / Math.max(...all.map(p => c.measureText(p).width)));
+    all.forEach((p, i) => { c.globalAlpha = soft(u, LAST - T.near + i * BEAT[n], LAST - T.near + .2 + i * BEAT[n]); print(c, p, x, y + i * size * 1.35, size, col, side); }); c.globalAlpha = 1;
   }
   function mask(c, k) { // from the front, y down
     c.save(); c.beginPath(); c.ellipse(0, 0, 31, 36, 0, 0, 7); c.lineWidth = 3.2; c.strokeStyle = INK; c.stroke(); c.clip(); c.lineCap = 'butt';
