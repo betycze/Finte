@@ -73,7 +73,7 @@ const honours = (() => {
   // ---------- the ceremony, a function of time ----------
   const T = { from: 1.35, kneel: 3.2, right: 5, left: 6.55, rise: 7.7, near: 8.9 }; // seconds: the cut from the arena; the knee goes down; the blade on one shoulder, on the other; up; the close-up
   // What the master says: [from, to, words, recording]. The last line depends on the order and is said while he ties the ribbon.
-  const SAYS = [[3, 4.4, 'Kneel!', 'kneel'], [T.right, 6.2, 'For the hand.', 'hand'], [T.left, 7.55, 'For the lie.', 'lie'], [T.rise, T.near - .15, 'Rise.', 'rise']], LAST = T.near + .5;
+  const SAYS = [[3, 4.4, 'Kneel!', 'kneel'], [T.right, 6.5, 'For the hand.', 'hand'], [T.left, 7.55, 'For the lie.', 'lie'], [T.rise, T.near - .15, 'Rise.', 'rise']], LAST = T.near + .5;
   const PRAISE = ['Ten believed you. It’s a start.', 'Twenty-five. They should know better by now.', 'Fifty. They watch your hand now. Good.', 'A hundred believed you. I almost did.', 'They never saw your face. They never will.', 'Five hundred. I have nothing left to teach you.'],
     BEAT = [[1.3, 2.82], [0, 2.06], [.18, 1.56, 3.68], [0, 2.55], [2, 4.15], [0, 2.1]], LONG = [3.65, 4.05, 4.6, 3.75, 5.67, 6]; // seconds into the recording: where each sentence begins, and where he is done
   const light = () => LAST + LONG[n] + .5; // the hall lights up and it waits for you
