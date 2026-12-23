@@ -1,9 +1,11 @@
 // The ways between the screens, all of them made by a blade.
 // Play: the blade of the logo runs on and takes the whole word with it, a second one uncovers the names, and the box deals the jackets.
-// Menu, from that screen: the same backwards. Menu, from a match: the two halves of the poster close again, which is the slash after Fight backwards.
+// Team relay: the same blade, but the rest of both teams run in and the box deals the numbers.
+// Menu, from those screens: the same backwards. Menu, from a match: the two halves of the poster close again, which is the slash after Fight backwards.
+// New order: the halves close, all six run to their places, and the opponents change theirs before your eyes.
 const turn = (() => {
   const SWAP = .66, END = 1.4, SHUT = .9, BACK = 1.35, TRACE = '#8f78e2'; // seconds: the word is gone and the other screen takes over; all done; the halves meet. The way back runs BACK times as fast
-  let way = 0, p = 0, last = null, word = null, home = null, tiles = [], shut = null, then = null; // way: 1 to the jackets, -1 back. p: the moment on the way there, also when it runs backwards
+  let way = 0, p = 0, last = null, word = null, home = null, tiles = [], shut = null, then = null, relay = false, march = null, stepIn = 0; // way: 1 to the jackets, -1 back. p: the moment on the way there, also when it runs backwards
   const soft = k => k * k * k * (k * (k * 6 - 15) + 10); // starts and stops gently
   const part = (a, b) => clamp01((p - a) / (b - a)), mixed = (a, b, k) => a + (b - a) * k;
 
@@ -19,40 +21,103 @@ const turn = (() => {
 
   // ---------- Play, and back ----------
   const fade = delay => tiles.push($('buttons').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, delay, fill: 'forwards' })); // before the box changes its buttons
-  function begin(dir) {
-    way = dir; document.body.classList.add('turning'); burst = null; bits = [];
+  function begin(dir, toTeam) {
+    way = dir; relay = toTeam; document.body.classList.add('turning'); burst = null; bits = [];
     if (dir > 0) {
       p = 0; home = place(); word = sprite(home.logo); sfx.clink(); setTimeout(sfx.whoosh, 180);
       fade(480);
       Object.assign(duel, { t: 0, by: 1, hit: true }); fencers.forEach((f, i) => { f.wob = 0; f.q = []; f.tw = null; if (f.shown) f.pose = { ...f.shown }; f.tw = { from: { ...f.pose }, to: { ...POSES.hop, x: -38 }, t0: .1, dur: .5 }; });
-    } else { p = END; last = place(); deal(true); fade(390); sfx.whoosh(); }
+      if (relay) gather();
+    } else { p = END; last = place(); if (relay) { gather(); dealTeam(true); } else deal(true); fade(390); sfx.whoosh(); }
   }
   function swap() {
     tiles.forEach(a => a.cancel()); tiles = [];
     const was = $('box').getBoundingClientRect(), from = place();
-    if (way > 0) { openPick(); last = place(); sfx.whoosh(); deal(); }
-    else { closePick(); home = place(); word = sprite(home.logo); } // the window may have changed since
+    if (way > 0) { if (relay) { join(); openTeam(march.crew); } else openPick(); last = place(); sfx.whoosh(); relay ? dealTeam() : deal(); }
+    else { if (relay) { closeTeam(); if (march.stranger) enterStranger(); } else closePick(); home = place(); word = sprite(home.logo); } // the window may have changed since
     const now = $('box').getBoundingClientRect(), css = getComputedStyle($('box')), size = r => ({ width: r.width + 'px', height: r.height + 'px', minWidth: 0, top: `${parseFloat(css.top) + (r.top + r.height / 2) - (now.top + now.height / 2)}px` });
     tiles.push($('box').animate([size(was), size(now)], { duration: 380, easing: 'cubic-bezier(.45,0,.2,1)' }), $('buttons').animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }], 460));
-    if (way > 0) { poster.floor = from.floor; poster.base = from.base; fencers.forEach(f => { f.tw.dur = .6; }); }
+    if (way > 0) { poster.floor = from.floor; poster.base = from.base; if (!relay) fencers.forEach(f => { f.tw.dur = .6; }); }
   }
   function deal(back) { // from the box to their places, the far ones first
     const b = $('box').getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
-    [$('kits').lastElementChild, $('rivals'), $('lands')].forEach(grid => {
-      const all = [...grid.children], n = all.length; if (grid.hidden) return;
-      all.forEach(el => {
-        const r = el.getBoundingClientRect(), dx = x - r.left - r.width / 2, dy = y - r.top - r.height / 2, s = dx > 0 ? -1 : 1, at = (k, up) => `translate(${dx * k}px,${dy * k - up}px) rotate(${s * 170 * k}deg)`;
-        const order = all.filter(o => Math.abs(o.getBoundingClientRect().left - r.left) > 2 && Math.abs(x - o.getBoundingClientRect().left) > Math.abs(x - r.left)).length / n;
-        const steps = [{ transform: at(1, 0) }, { transform: at(.45, Math.min(70, H * .1)) }, { transform: 'none' }];
-        tiles.push(el.animate(back ? steps.reverse() : steps, back ? { duration: 340, delay: (1 - order) * 130, fill: 'both', easing: 'cubic-bezier(.5,0,.7,.4)' } : { duration: 480, delay: 60 + order * 260, fill: 'backwards', easing: 'cubic-bezier(.25,.6,.3,1)' }));
-      });
-    });
+    [$('kits').lastElementChild, $('rivals'), $('lands')].forEach(grid => { if (!grid.hidden) fly([...grid.children], x, y, back); });
     for (const el of document.querySelectorAll('#kits>.tabs,#foes>.tabs')) tiles.push(el.animate(back ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: back ? 220 : 420, delay: back ? 0 : 200, fill: 'both' }));
   }
-  function done() {
-    const far = way > 0; way = 0; tiles.forEach(a => a.cancel()); tiles = []; word = null; document.body.classList.remove('turning'); measure();
-    if (!far) { $('play').focus({ preventScroll: true }); logoArt.seek(9); sfx.clink(); shake = 4; }
+  function fly(all, x, y, back, late = 260) {
+    const n = all.length;
+    all.forEach(el => {
+      const r = el.getBoundingClientRect(), dx = x - r.left - r.width / 2, dy = y - r.top - r.height / 2, s = dx > 0 ? -1 : 1, at = (k, up) => `translate(${dx * k}px,${dy * k - up}px) rotate(${s * 170 * k}deg)`;
+      const order = all.filter(o => Math.abs(o.getBoundingClientRect().left - r.left) > 2 && Math.abs(x - o.getBoundingClientRect().left) > Math.abs(x - r.left)).length / n;
+      const steps = [{ transform: at(1, 0) }, { transform: at(.45, Math.min(70, H * .1)) }, { transform: 'none' }];
+      tiles.push(el.animate(back ? steps.reverse() : steps, back ? { duration: 340, delay: (1 - order) * 130, fill: 'both', easing: 'cubic-bezier(.5,0,.7,.4)' } : { duration: 480, delay: 60 + order * late, fill: 'backwards', easing: 'cubic-bezier(.25,.6,.3,1)' }));
+    });
   }
+  function done() {
+    const far = way > 0; way = 0; march = null; tiles.forEach(a => a.cancel()); tiles = []; word = null; document.body.classList.remove('turning'); measure();
+    if (!far) { $('play').focus({ preventScroll: true }); logoArt.seek(9); sfx.clink(); shake = 4; }
+    else if (relay) $('ready').focus({ preventScroll: true });
+  }
+
+  // ---------- six fencers on their way to the line-up ----------
+  const RUN = [.3, 1.4], MIX = [1.45, 2.05], SET = .25, RUSH = { ...POSES.guard, lean: 14, bl: -35 }, LEAP = { ...POSES.hop, x: 0, fy: 40, by: 52, bl: 40 }; // seconds after New order: running, changing places, and the salute
+  // Team relay from the menu, and back. The pair on the poster are two of the six, the others come from outside.
+  function gather() {
+    const crew = team || newTeam(), green = [KITS[myKit], against(KITS[myKit], KITS.green)], from = new Map(), z = poster.base * .85;
+    if (!team) { // where will they stand? The page knows once it has the line-up
+      team = crew; document.body.dataset.lobby = 'team'; document.body.classList.add('team'); lineUp(); teamPlaces();
+      team = null; delete document.body.dataset.lobby; document.body.classList.remove('team');
+    }
+    const before = against(KITS[myKit], foeKit(false)), stranger = before.name !== green[1].name || before.look !== green[1].look; // an opponent in other colours leaves, he is not in their team
+    crew.sides.forEach((side, t) => side.forEach((m, j) => {
+      const s = t ? crew.shown.indexOf(m) : j, back = t ? s : 2 - s; // how far behind the first one
+      if (back || t && stranger) from.set(m, { x: t ? W + 90 + back * 150 * z : -90 - back * 150 * z, z, out: true, pose: POSES.guard, at: .3 });
+      else if (way < 0) from.set(m, { x: W / 2 + worldX(t, 0) * poster.base, z: poster.base, pose: POSES.guard, at: SWAP, pair: true });
+      else m.first = true;
+    }));
+    march = { crew, from, looks: green, run: [SWAP, 1.15], stranger };
+    if (stranger && way > 0) fencers[1].tw = { from: { ...fencers[1].pose }, to: { ...POSES.guard, x: -away() }, t0: .05, dur: .55, walk: 26 };
+  }
+  const away = () => W / 2 / poster.base + 160;
+  function join() { march.crew.sides.forEach((side, t) => side.forEach(m => { if (!m.first) return; delete m.first; const q = { ...fencers[t].shown || fencers[t].pose }; march.from.set(m, { x: W / 2 + worldX(t, q.x) * poster.base, z: poster.base, pose: { ...q, x: 0 }, at: SWAP, lead: 0, pair: true }); })); }
+  function enterStranger() { const f = fencers[1]; f.pose = { ...POSES.guard, x: -away() }; f.tw = { from: { ...f.pose }, to: POSES.guard, t0: 0, dur: .45, walk: 26 }; }
+  // Everybody on their way at this moment, in screen pixels. Runs backwards as well.
+  function figures(ground0) {
+    if (!march) return null;
+    const { crew, from, run, mix } = march, now = march.t ?? p, dir = way < 0 ? -1 : 1, list = [];
+    crew.sides.forEach((side, t) => side.forEach((m, j) => {
+      const a = from.get(m); if (!a || a.pair && !team) return; // the pair is on the poster by itself until the logo is gone
+      const s = t ? crew.shown.indexOf(m) : j, P = crew.poster[t][t && mix ? 2 - s : s], F = crew.poster[t][s], ahead = t ? -1 : 1;
+      const e = clamp01((now - a.at) / (run[1] - a.at)), k = soft(e);
+      const v = mix ? clamp01((now - mix[0]) / (mix[1] - mix[0])) : 1, set = soft(clamp01((now - (t && mix ? mix[1] : run[1])) / SET));
+      const facing = (dx, e) => dx * ahead * dir < -30 ? ahead * (1 - 2 * Math.min(1, e / .12, (1 - e) / .12)) : ahead; // turn round when the way leads back
+      const steps = (pose, w) => { pose = blend(pose, { ...pose, ...RUSH }, w); pose.fy += 34 * w * Math.max(0, Math.sin(clock * 19 + j)); pose.by += 34 * w * Math.max(0, -Math.sin(clock * 19 + j)); return pose; };
+      const still = soft(clamp01((now - a.at + (a.lead ?? .3)) / .3));
+      let pose = blend(blend(a.pose, { ...a.pose, ...POSES.guard }, still), POSES.salute, set);
+      const f = { t, x: a.x + (P.x - a.x) * k, y: ground0 + (P.y - poster.floor) * (a.out ? 1 : k), z: a.z + (P.z - a.z) * k, dim: (a.dim || 0) * (1 - k), face: facing(P.x - a.x, e) };
+      if (e > 0 && e < 1) pose = steps(pose, Math.min(1, 6 * e * (1 - e)));
+      if (t && mix && v > 0 && v < 1) {
+        const at = v => { const q = inOut(v); return { ...f, x: P.x + (F.x - P.x) * q, y: f.y - (s === 2 ? 760 * F.z * q * (1 - q) : 0) }; }, up = Math.min(1, 5 * v * (1 - v));
+        if (s === 2) { // over the others
+          pose = blend(pose, { ...pose, ...LEAP }, up); const face = facing(F.x - P.x, v);
+          for (const lag of [.2, .1]) if (v > lag) list.push({ ...at(v - lag), pose, face, ghost: true, top: -1 });
+          return list.push({ ...at(v), pose, face, top: 1 });
+        }
+        return list.push({ ...at(v), pose: s ? blend(pose, { ...pose, ...POSES.dip, x: 0 }, up * .6) : steps(pose, up) });
+      }
+      pose.hy += Math.sin(clock * 2.1 + j * 1.7 + t) * 2.5 * set; list.push({ ...f, pose });
+    }));
+    return list.sort((a, b) => (a.top || 0) - (b.top || 0));
+  }
+  function dealTeam(back) {
+    const b = $('box').getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, all = id => [...document.querySelectorAll(`#${id} b`)], mix = march?.mix;
+    fly(all('us'), x, y, back, 120); fly(all('them'), x, y, back, 120);
+    for (const id of ['us', 'them']) for (const el of document.querySelectorAll(`#${id} span`)) tiles.push(el.animate(back ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: back ? 0 : mix && id === 'them' ? (mix[1] - SHUT) * 1000 : 420, fill: 'both' }));
+    if (!mix) return;
+    const [one, , three] = all('them'), d = three.getBoundingClientRect().left - one.getBoundingClientRect().left; // the question marks go with their fencers
+    [[one, d, 0], [three, -d, -Math.min(46, H * .07)]].forEach(([el, dx, up]) => tiles.push(el.animate([{ transform: `translate(${dx}px,0)` }, { transform: `translate(${dx / 2}px,${up}px) rotate(${up ? 20 : -8}deg)` }, { transform: 'none' }], { duration: (mix[1] - mix[0]) * 1000, delay: (mix[0] - SHUT) * 1000, easing: 'ease-in-out' })));
+  }
+  function settle() { march = null; tiles.forEach(a => a.cancel()); tiles = []; measure(); $('ready').focus({ preventScroll: true }); }
 
   // ---------- Menu after a match ----------
   function close(pick, after) { // pick: straight to the next opponent. after: what to do when the poster is shut
@@ -70,21 +135,41 @@ const turn = (() => {
   }
   function land() { // the halves meet
     poster.cut = 0; poster.mix = undefined; document.body.classList.remove('turning', 'cut'); document.body.classList.add('lamps'); Object.assign(shut, { landed: true, t: SHUT }); shake = 4; sfx.clash(); measure();
-    if (choosing) deal(); else $('play').focus({ preventScroll: true });
+    if (choosing) deal(); else if (march) dealTeam(); else $('play').focus({ preventScroll: true });
     then?.();
   }
 
   return {
-    get on() { return !!way || !!shut && !shut.landed; },
+    get on() { return !!way || !!shut && !shut.landed || !!march; },
+    get crew() { return march; }, // more than the pair on the poster
+    figures,
     get closing() { return !!shut && !shut.landed; },
     play() { if (calm) return openPick(); if (!this.on) begin(1); },
-    back() { if (calm) return closePick(); if (!this.on) begin(-1); },
+    team() { if (calm) return openTeam(); if (!this.on) begin(1, true); },
+    back() { if (calm) return choosing ? closePick() : closeTeam(); if (!this.on) begin(-1, !choosing); },
+    order() {
+      if (this.on) return;
+      const from = new Map(); standing().forEach((side, t) => side.forEach(({ at, pose }, k) => {
+        const up = k === team.bout, out = !up && (at.x < 0 || at.x > W); // no bench on a phone, they come from outside
+        from.set(team.sides[t][k], { x: at.x - (up ? cam.x * base : 0) + (out ? t ? 130 : -130 : 0), out, z: at.z, dim: at.dim, pose, at: RUN[0] });
+      }));
+      freshOrder(); team.shown.sort((a, b) => from.get(b).x - from.get(a).x); // so they run in without crossing and then change places
+      document.body.dataset.lobby = 'team'; lineUp();
+      if (!calm) march = { crew: team, from, looks, run: RUN, mix: MIX, t: 0 };
+      close();
+    },
     close(pick, after) { if (!this.on) close(pick, after); },
     skip() { // a tap or a key on the way: be there at once
       if (way) { if ((way > 0) === (p < SWAP)) swap(); done(); }
       else if (shut && !shut.landed) land();
+      if (march) settle();
     },
     tick(dt) {
+      if (march && !calm) {
+        fencers[1].trail = [];
+        const u = march.t ?? p, [a, b] = march.run; stepIn -= dt; if (u > a && u < b && stepIn <= 0) { sfx.step(.6); stepIn = .13; }
+        if (march.mix) { march.t += dt; if (u < MIX[0] && march.t >= MIX[0]) sfx.whoosh(); if (march.t >= MIX[1] + SET) settle(); }
+      }
       if (shut) {
         shut.t += dt;
         if (!shut.landed) {

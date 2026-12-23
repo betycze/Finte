@@ -22,9 +22,17 @@ function newTeam() {
 }
 
 // ---------- the line-up on the poster ----------
-function openTeam() {
-  team = newTeam(); document.body.dataset.lobby = 'team'; document.body.classList.add('team'); setLooks(); burst = null; bits = [];
+function openTeam(crew = newTeam()) {
+  team = crew; document.body.dataset.lobby = 'team'; document.body.classList.add('team'); setLooks(); burst = null; bits = [];
   lineUp(); measure();
+}
+function closeTeam() { // back to the logo
+  team = null; delete document.body.dataset.lobby; document.body.classList.remove('team');
+  duel.t = 0; duel.by = 1; duel.hit = true; fencers.forEach(f => { f.q = []; f.tw = null; f.pose = { ...POSES.guard }; }); setLooks(); measure();
+}
+function freshOrder() { // the same people, but the opponents line up anew
+  team.sides.flat().forEach(m => { m.call = m.from = m.was = null; m.up = 0; });
+  shuffle(team.sides[1]); team.bout = 0; team.swap = 1; team.hints = [];
 }
 function lineUp() {
   const name = m => m.name + (team.online && m.bot ? ' <small>bot</small>' : ''), other = team.online ? 'button' : 'div';
@@ -65,12 +73,13 @@ function placeOf(m, t) {
   const j = waiting(t).indexOf(m), to = j < 0 ? ringPlace(t) : benchPlace(t, j), k = progress();
   return k < 1 && m.from ? blend(m.from, to, k) : to;
 }
-// Everyone starts walking from where they are now.
-function moveOut(change) {
-  const now = team.sides.map((side, t) => side.map(m => {
+const standing = () => team.sides.map((side, t) => side.map(m => {
     const k = side.indexOf(m) === team.bout, f = fencers[t], p = placeOf(m, t);
     return { at: k ? { ...p, x: W / 2 + worldX(t, f.pose.x) * base } : p, pose: k ? { ...f.pose, x: 0 } : { ...m.pose || REST[0] } };
-  }));
+}));
+// Everyone starts walking from where they are now.
+function moveOut(change) {
+  const now = standing();
   team.sides.forEach((side, t) => side.forEach((m, k) => { m.from = now[t][k].at; m.pose = m.was = now[t][k].pose; m.call = null; }));
   change(); team.swap = 0;
   [0, 1].forEach(t => { fencers[t].pose = { ...team.up[t].pose, x: 0 }; fencers[t].shown = null; });
@@ -78,6 +87,14 @@ function moveOut(change) {
 
 // Everyone who is not fencing, or all six on the poster. Runs inside the arena's transform.
 function drawSquad(zoom, ground0, bg, flip) {
+  const moving = turn.figures(ground0);
+  if (moving) return moving.forEach(f => {
+    const s = f.z / zoom, h = handOf(f.pose), q = tipOf(f.pose), pale = '#a48df0';
+    ctx.save(); ctx.translate(cam.x + (f.x - W / 2) / zoom, (ground0 - f.y) / zoom); ctx.scale(f.face * s, s);
+    if (!f.ghost) { ctx.lineCap = 'round'; ctx.lineWidth = 15; ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(...h); ctx.lineTo(...q); ctx.stroke(); }
+    drawFencer(ctx, f.pose, f.ghost ? { suit: pale, armF: pale, armB: pale, legs: pale, shin: pale, shoe: pale, light: pale, blade: pale, gap: pale } : { ...dress(turn.crew.looks[f.t], f.t ? -1 : 1, f.dim), gap: INK });
+    ctx.restore();
+  });
   const start = phase === 'start', k = progress();
   team.sides.forEach((side, t) => {
     const list = start ? side : waiting(t);
@@ -169,6 +186,5 @@ function teamWhy(r) { // the same as why(), for a bout somebody else fences
   return 'No touch.';
 }
 
-$('team').onclick = () => { wake(); openTeam(); };
+$('team').onclick = () => { wake(); turn.team(); };
 $('ready').onclick = () => team.online ? team.online.go() : startTeam(false);
-if (location.hash === '#team') { history.replaceState(null, '', location.pathname); openTeam(); }

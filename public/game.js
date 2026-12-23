@@ -279,12 +279,12 @@ function drawPoster() {
     if (cut) { ctx.beginPath(); ctx.moveTo(0, L); ctx.lineTo(W, R); ctx.lineTo(W, top ? 0 : H); ctx.lineTo(0, top ? 0 : H); ctx.clip(); }
     ctx.fillStyle = '#b9a5ff'; ctx.fillRect(0, 0, W, H); drawFan();
     if (choosing) turn.drawNames(drawPickPoster);
-    else if (team) drawTeamPoster();
+    else if (team) turn.drawNames(drawTeamPoster);
     else if (turn.word) turn.drawWord();
     else if (!calm && !logoArt.still) logoArt.draw(ctx, r, dpr, turn.closing ? 0 : clamp01(cut / .16)); // back to the plain logo before the halves part
     else if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, r.x, r.y, r.width, r.height);
-    ctx.fillStyle = '#121016'; ctx.fillRect(0, y, W, H); if (choosing ? turn.strip : !team) { ctx.globalAlpha = turn.strip || 1; drawStrip(); ctx.globalAlpha = 1; } ctx.fillStyle = '#f4f3f8'; ctx.fillRect(0, y - 4 * poster.base, W, 4 * poster.base);
-    if (team && W < H) ctx.fillRect(0, team.poster[1][0].y - 2, W, 3); // their line
+    ctx.fillStyle = '#121016'; ctx.fillRect(0, y, W, H); if (choosing || team ? turn.strip : true) { ctx.globalAlpha = turn.strip || 1; drawStrip(); ctx.globalAlpha = 1; } ctx.fillStyle = '#f4f3f8'; ctx.fillRect(0, y - 4 * poster.base, W, 4 * poster.base);
+    if (team && W < H && !turn.closing) ctx.fillRect(0, team.poster[1][0].y - 2, W, 3); // their line
     ctx.restore();
   }
   team || choosing || drawCords(shift); $('box').style.transform = cut ? `translateY(${shift}px)` : '';
@@ -327,7 +327,7 @@ function draw() {
   ctx.fillStyle = bone; ctx.fillRect(-4, -26, 8, 22);
   if (poster.on) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawPoster(); ctx.restore(); }
 
-  if (team) drawSquad(zoom, ground0, bg, flip);
+  if (team || turn.crew) drawSquad(zoom, ground0, bg, flip);
   const cols = looks.map((k, i) => (flip ? inkPrint : dress)(k, i ? -1 : 1)); // at the moment of a hit the colours go, the pattern stays
   const lead = scene && scene.r.points[1] ? [0, 1] : [1, 0];
   for (const i of team && phase === 'start' ? [] : lead) {
@@ -587,7 +587,7 @@ addEventListener('keydown', e => {
 });
 $('play').onclick = () => { wake(); turn.play(); };
 $('again').onclick = () => net ? net.again() : team ? startTeam(true) : start(true);
-$('order').onclick = () => { location.hash = 'team'; location.reload(); };
+$('order').onclick = () => turn.order();
 $('next').onclick = () => turn.close(true);
 $('habits').onclick = () => {
   const h = FOES[foe], line = (t, k) => `${t} they usually ${h[k][0]}. Punish it twice and they switch to ${h[k][1]}.`;

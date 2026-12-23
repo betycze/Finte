@@ -15,10 +15,13 @@ let myNick = cleanNick(recall('finte-nick', v => v, '')); // only friends you pl
 let looks = [KITS.red, KITS.green], pickFrom, tab = 0, foeTab = 0, tellKit = () => { };
 
 // Who wears what right now. Scores, lamps and marks take their colours from here too.
+function foeKit(inTeam = !!team) {
+  const solo = !inTeam && !pickFrom && document.body.dataset.lobby !== 'open' && document.body.dataset.lobby !== 'guest' && !net;
+  return !solo ? KITS[inTeam ? 'green' : theirKit] : phase === 'start' && !choosing && !picked ? KITS.green : rivalKit ? KITS[rivalKit] : phase === 'start' && rival === '?' ? MYSTERY : KITS[FENCERS[phase === 'start' ? rival : foe].kit];
+}
 function setLooks() {
-  const me = KITS[myKit], solo = !team && !pickFrom && document.body.dataset.lobby !== 'open' && document.body.dataset.lobby !== 'guest' && !net;
-  const them = !solo ? KITS[team ? 'green' : theirKit] : phase === 'start' && !choosing && !picked ? KITS.green : rivalKit ? KITS[rivalKit] : phase === 'start' && rival === '?' ? MYSTERY : KITS[FENCERS[phase === 'start' ? rival : foe].kit];
-  looks = [me, against(me, them)];
+  const me = KITS[myKit];
+  looks = [me, against(me, foeKit())];
   const css = document.documentElement.style;
   ['me', 'foe'].forEach((n, i) => { css.setProperty('--' + n, looks[i].main); css.setProperty('--on-' + n, textOn(looks[i].main)); css.setProperty('--lamp-' + n, swatch(looks[i], 60, 64)); css.setProperty('--flag-' + n, looks[i].flag ? swatch(looks[i], 42, 30) : 'none'); $('score' + i).classList.toggle('flag', !!looks[i].flag); });
 }

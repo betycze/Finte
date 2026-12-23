@@ -173,7 +173,7 @@
     send({ t: 'leave' }); bye = true; ws = null; window.net = null; team = null; delete document.body.dataset.lobby; document.body.classList.remove('team', 'room', 'online', 'gone');
     turn.close(false, () => { location.href = location.pathname; });
   };
-  $('cancel').onclick = () => !choosing ? home() : pickFrom ? closePick() : turn.back();
+  $('cancel').onclick = () => choosing && pickFrom ? closePick() : choosing || team && !ws && !joined ? turn.back() : home();
   $('third').onclick = e => { const b = e.target.closest('button'); if (b) { wake(); sfx.pick(); lineup.third(b.dataset.id === '' ? null : +b.dataset.id); } };
   let typing = 0; const tellNick = () => { clearTimeout(typing); if (joined && phase === 'start') send({ t: 'nick', nick: myNick }); };
   $('nick').value = myNick;
