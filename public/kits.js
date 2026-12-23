@@ -41,7 +41,7 @@ const PATTERNS = {
   piping: (c, part) => part === 'limb' ? box(c, INK, 38, -40, 13, 80) : box(c, INK, -3, -60, 7, 220),
 };
 const onBody = f => (c, part, k) => { if (part === 'body') f(c, k); };
-// main: the colour of the score, the lamp and the marks. more: other colours to change into when two kits look alike.
+// main: the colour of the score, the lamp and the marks. more: other colours for them when two kits share one.
 const kit = (name, suit, o) => ({ name, suit, main: suit, legs: suit, shoe: BONE, more: [BONE], ...o });
 const KITS = {
   red: kit('Red', '#f23d27'),
@@ -68,19 +68,52 @@ const KITS = {
   jp: kit('Japan', BONE, { flag: 'jp', main: '#c8102e', shoe: '#c8102e', more: ['#c8102e', '#8a80a6'], pat: (c, part) => part === 'limb' ? box(c, '#c8102e', 40, -40, 12, 80) : disc(c, '#c8102e', 2, 66, 25) }),
 };
 const MYSTERY = kit('?', '#4a4458', { main: '#a9a3b8', shoe: '#6d6485', light: '#8a80a6' }); // an opponent not yet known
+
+// The other versions of each kit, for a match where the first one looks too much like yours. The cut and the flag stay, the colours trade places.
+// swap: which colour turns into which, in the kit and in its pattern. The rest is set by hand.
+const DARK = '#4a4459';
+const version = (k, swap, o, n) => {
+  const turn = typeof swap === 'function' ? swap : x => swap[x] || x, v = { ...k, from: k, turn, look: n + 1 };
+  for (const f of ['suit', 'arms', 'front', 'legs', 'shin', 'shoe']) if (k[f]) v[f] = turn(k[f]);
+  v.main = v.suit === DARK ? k.suit === BONE ? '#8a80a6' : k.suit : v.suit; // the score and the lamp must shine
+  v.pat = k.pat && ((c, part, q) => { const was = shade; shade = x => was(turn(x, part)); k.pat(c, part, q); shade = was; });
+  return Object.assign(v, o);
+};
+for (const [id, list] of Object.entries({
+  red: [[{ '#f23d27': BONE }, { arms: '#f23d27', shin: '#f23d27', shoe: '#f23d27' }], [{ '#f23d27': DARK }, { arms: '#f23d27', shin: '#f23d27' }]],
+  green: [[{ '#4fe0a0': BONE, [INK]: '#22b877' }, { legs: '#22b877', shoe: INK }], [{ '#4fe0a0': DARK, [INK]: '#4fe0a0' }, { legs: DARK, shoe: '#4fe0a0' }]],
+  yellow: [[{ '#ffc933': BONE }, { shoe: '#ffc933' }], [{ '#ffc933': DARK, [INK]: '#ffc933' }]],
+  blue: [[{ '#2d74ff': BONE, [BONE]: '#2d74ff' }], [{ '#2d74ff': DARK, [BONE]: '#2d74ff' }, { shoe: BONE }]],
+  pink: [[{ '#ff74b8': BONE, [INK]: '#ff4fa5' }, { shoe: '#ff4fa5' }], [{ '#ff74b8': DARK, [BONE]: '#ff74b8' }, { shoe: BONE }]],
+  white: [[{ [BONE]: '#7d5cf0', [INK]: BONE }, { shoe: BONE }], [{ [BONE]: DARK, [INK]: BONE }, { shoe: BONE }]],
+  cz: [[{ '#e0232e': BONE, [BONE]: '#e0232e' }, { arms: BONE }], [{ '#e0232e': '#2459bd', '#1f4fa3': '#e0232e' }, { arms: '#2459bd' }]],
+  sk: [[{ '#1f55b0': BONE, [BONE]: '#1f55b0' }, { legs: BONE }]],
+  pl: [[{ '#e0243f': BONE, [BONE]: '#e0243f' }, { arms: BONE, shin: '#e0243f' }]],
+  hu: [[{ '#d8323f': BONE, [BONE]: '#d8323f' }, { legs: BONE }], [{ '#d8323f': '#2f9a55', '#3f8657': '#d8323f' }, { legs: '#2f9a55' }]],
+  de: [[{ '#3f394c': BONE, '#ffcb1f': '#3f394c' }, { main: BONE }], [{ '#3f394c': '#ffcb1f', '#ffcb1f': '#3f394c' }, { main: '#ffcb1f', shin: '#3f394c' }]],
+  ua: [[{ '#ffd91f': '#1f63c4', '#1f63c4': '#ffd91f' }, { arms: '#1f63c4', shin: '#ffd91f' }], [{ '#ffd91f': '#1f63c4', '#1f63c4': BONE }, { legs: BONE, shin: '#ffd91f', main: BONE }]],
+  fr: [[{ '#2447b2': BONE, [BONE]: '#2447b2' }, { legs: BONE, shin: '#2447b2' }], [{ '#2447b2': '#ec2f3c', '#ec2f3c': '#2447b2' }, { legs: '#ec2f3c' }]],
+  it: [[{}, { suit: BONE, arms: BONE, front: BONE, shin: '#0f9a50', main: BONE }], [{}, { suit: '#2f74e0', arms: '#2f74e0', front: '#2f74e0', legs: '#2f74e0', shin: BONE, main: '#2f74e0' }]],
+  se: [[{ '#1467ae': '#ffd01f', '#ffd01f': '#1467ae' }]],
+  us: [[(x, part) => x === '#2b3f7f' ? BONE : x === BONE && part ? part === 'limb' ? '#c8233a' : '#2b3f7f' : x, { arms: BONE, shin: BONE, shoe: '#2b3f7f' }], [{ '#2b3f7f': '#c8233a', '#c8233a': '#2b3f7f' }]],
+  br: [[{ '#12a04a': '#ffdc1f', '#ffdc1f': '#12a04a' }, { arms: '#ffdc1f', shin: BONE }], [{ '#12a04a': '#2748b8', '#22388f': '#12a04a' }, { arms: '#2748b8' }]],
+  jp: [[{ [BONE]: '#c8102e', '#c8102e': BONE }]],
+})) KITS[id].versions = [KITS[id], ...list.map(([swap, o], n) => version(KITS[id], swap, o, n))];
 const COLOURS = Object.keys(KITS).filter(k => !KITS[k].flag), COUNTRIES = Object.keys(KITS).filter(k => KITS[k].flag);
 
 // ---------- two kits in one match must never be mistaken for each other ----------
 const apart = (a, b) => { const v = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)); return Math.hypot(v[0] * .55, v[1] * .77, v[2] * .33) * 1.7; };
 const partsOf = k => [k.suit, k.front || k.arms || k.suit, k.legs];
-const fromAfar = k => k.thigh && k.pat ? Array(3).fill(mixHex(k.suit, BONE, .5)) : partsOf(k); // diamonds cover the whole kit, half of it is white
-const unlike = (a, b) => partsOf(a).reduce((n, p, i) => n + apart(p, fromAfar(b)[i]), 0) / 3;
-// The kit b as seen by a: unchanged when it differs enough, else all in one of its other colours. The mask keeps its flag.
+const fromAfar = k => k.thigh ? Array(3).fill(mixHex(k.suit, k.turn ? k.turn(BONE) : BONE, .5)) // diamonds cover the whole kit, half of it is the other colour
+  : k.flag === 'it' ? [BONE, k.front, k.legs] : partsOf(k); // the stripes cover the body
+const unlike = (a, b) => { const p = fromAfar(a), q = fromAfar(b); return p.reduce((n, x, i) => n + apart(x, q[i]), 0) / 3; };
+// The kit b as seen by a: its first version when that differs enough, else the version that differs most. The mark takes another colour of the kit when it is too close to a's.
 function against(a, b) {
-  const rank = col => partsOf(a).reduce((n, p) => n + apart(p, col), 0) / 3 + apart(a.main, col);
-  const best = [b.main, ...b.more].sort((x, y) => rank(y) - rank(x))[0];
-  if (unlike(a, b) < 110) return { ...b, suit: best, main: best, arms: best, front: null, legs: best, shin: b.main === best ? b.more[0] : b.main, shoe: BONE, pat: null };
-  return apart(a.main, b.main) < 75 ? { ...b, main: [...b.more].sort((x, y) => apart(a.main, y) - apart(a.main, x))[0] } : b;
+  const seen = (b.versions || [b]).map(k => {
+    const main = apart(a.main, k.main) >= 75 ? k.main : [k.suit, k.arms || k.suit, ...k.more].filter(x => x !== DARK && x !== '#3f394c').sort((x, y) => apart(a.main, y) - apart(a.main, x))[0];
+    return { k: main === k.main ? k : { ...k, main }, far: Math.min(unlike(a, k) / 110, apart(a.main, main) / 75) };
+  });
+  return (seen[0].far >= 1 ? seen[0] : seen.reduce((x, y) => y.far > x.far ? y : x)).k;
 }
 const textOn = col => apart(col, INK) > 150 ? INK : BONE;
 
@@ -95,7 +128,7 @@ const VIOLET = '#6a4fd0';
 function inkPrint(k, face) {
   const rgb = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)), pale = x => { const [r, g, b] = rgb(x); return r * .3 + g * .59 + b * .11 > 160; }, hue = x => { const v = rgb(x); return v.indexOf(Math.max(...v)); };
   const lead = [k.main, k.arms, k.shin, ...k.more].find(x => x && !pale(x)) || INK; // the colour that turns to ink
-  const t = x => x === INK ? (k.flag || k.suit === BONE ? INK : LILAC) : x === BONE ? BONE : !k.flag && x === k.suit ? INK : pale(x) ? BONE : k.flag && hue(x) !== hue(lead) ? VIOLET : INK;
+  const t = k.suit === DARK ? x => x === DARK || x === INK ? INK : BONE : x => x === INK ? (k.flag || k.suit === BONE ? INK : LILAC) : x === BONE ? BONE : !k.flag && x === k.suit ? INK : pale(x) ? BONE : k.flag && hue(x) !== hue(lead) ? VIOLET : INK;
   return { ...dress(k, face), light: BONE, suit: t(k.suit), armB: t(k.arms || k.suit), armF: t(k.front || k.arms || k.suit), legs: t(k.legs), shin: t(k.shin || k.suit), shoe: t(k.shoe), shade: t };
 }
 
@@ -105,9 +138,10 @@ function picture(id, w, h, paint) {
   if (!pictures[id]) { const el = document.createElement('canvas'), c = el.getContext('2d'); el.width = w * 2; el.height = h * 2; c.scale(2, 2); shade = x => x; paint(c); pictures[id] = `url(${el.toDataURL()})`; }
   return pictures[id];
 }
-const swatch = (k, w, h) => picture([k.name, k.suit, w, h], w, h, c => {
+const swatch = (k, w, h) => picture([k.name, k.look, w, h], w, h, c => {
   c.translate(w / 2, h / 2);
-  if (k.flag && k.pat) return FLAGS[k.flag](c, w, h);
+  if (k.flag) return FLAGS[k.flag](c, w, h);
+  if (k.turn) { shade = k.turn; k = k.from; }
   box(c, k.suit, -w, -h, w * 2, h * 2); if (!k.pat) return;
   if (k.pat === PATTERNS.bands) for (let i = -3; i < 3; i++) box(c, INK, i * w / 5 + w / 20, -h, w / 11, h * 2);
   else if (k.pat === PATTERNS.sash) { c.rotate(.7); box(c, BONE, -w * .13, -h * 2, w * .26, h * 4); }
