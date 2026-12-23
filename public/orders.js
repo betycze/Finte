@@ -71,10 +71,12 @@ const honours = (() => {
   const worn1 = (n, kit) => c => { const s = stripes(kit); strap(c, [-20, 127], [20, 64], 9, s, 5); strap(c, [25, 122], [20, 64], 9, s, 5); c.save(); c.translate(20, 44); c.scale(.17, -.17); order(c, n, kit, { bare: true }); c.restore(); };
 
   // ---------- the ceremony, a function of time ----------
-  const T = { from: 1.35, kneel: 3.2, right: 5, left: 6.55, rise: 7.7, near: 8.9, light: 13.8 }; // seconds: the cut from the arena; the knee goes down; the blade on one shoulder, on the other; up; the close-up; the hall lights up and it waits for you
-  // What the master says: [from, to, words]. The last line depends on the order and is said while he ties the ribbon.
-  const SAYS = [[3, 4.4, 'Kneel.'], [T.right, 6.2, 'For the hand.'], [T.left, 7.55, 'For the lie.'], [T.rise, T.near - .15, 'Rise.']], LAST = T.near + .5;
-  const PRAISE = ['Ten believed you. It’s a start.', 'Twenty-five. They should know better by now.', 'Fifty. They watch your hand now. Good.', 'A hundred believed you. I almost did.', 'They never saw your face. They never will.', 'Five hundred. I have nothing left to teach you.'], BEAT = [.9, 2.06, .9, .9, .9, .9]; // seconds from the first sentence to the next, as in the recording
+  const T = { from: 1.35, kneel: 3.2, right: 5, left: 6.55, rise: 7.7, near: 8.9 }; // seconds: the cut from the arena; the knee goes down; the blade on one shoulder, on the other; up; the close-up
+  // What the master says: [from, to, words, recording]. The last line depends on the order and is said while he ties the ribbon.
+  const SAYS = [[3, 4.4, 'Kneel!', 'kneel'], [T.right, 6.2, 'For the hand.', 'hand'], [T.left, 7.55, 'For the lie.', 'lie'], [T.rise, T.near - .15, 'Rise.', 'rise']], LAST = T.near + .5;
+  const PRAISE = ['Ten believed you. It’s a start.', 'Twenty-five. They should know better by now.', 'Fifty. They watch your hand now. Good.', 'A hundred believed you. I almost did.', 'They never saw your face. They never will.', 'Five hundred. I have nothing left to teach you.'],
+    BEAT = [[1.3, 2.82], [0, 2.06], [.18, 1.56, 3.68], [0, 2.55], [2, 4.15], [0, 2.1]], LONG = [3.65, 4.05, 4.6, 3.75, 5.67, 6]; // seconds into the recording: where each sentence begins, and where he is done
+  const light = () => LAST + LONG[n] + .5; // the hall lights up and it waits for you
   const WAIT = 1.9, STOW = 2.3, CUT = .13; // seconds: the result stays on the screen first; the order goes into the case; half a cut
   const MASTER = { suit: '#2b2733', legs: '#2b2733', shin: BONE, shoe: '#17141d', pat: (c, part) => { if (part === 'body') { c.fillStyle = LILAC; c.fillRect(-3, -60, 5, 220); } } };
   const TALL = { ...POSES.none, hy: 187, ff: 44, bf: -42, bh: -90, bx: -38 };
@@ -167,7 +169,7 @@ const honours = (() => {
   }
   function praise(c, u, n, x, y, size, room, col, side) { // one sentence a line
     const all = PRAISE[n].match(/[^.]+\./g).map(p => p.trim()); print(c, '', x, y, size, col, side); size *= Math.min(1, room / Math.max(...all.map(p => c.measureText(p).width)));
-    all.forEach((p, i) => { c.globalAlpha = soft(u, LAST - T.near + i * BEAT[n], LAST - T.near + .2 + i * BEAT[n]); print(c, p, x, y + i * size * 1.35, size, col, side); }); c.globalAlpha = 1;
+    all.forEach((p, i) => { c.globalAlpha = soft(u, LAST - T.near + BEAT[n][i], LAST - T.near + .2 + BEAT[n][i]); print(c, p, x, y + i * size * 1.35, size, col, side); }); c.globalAlpha = 1;
   }
   function mask(c, k) { // from the front, y down
     c.save(); c.beginPath(); c.ellipse(0, 0, 31, 36, 0, 0, 7); c.lineWidth = 3.2; c.strokeStyle = INK; c.stroke(); c.clip(); c.lineCap = 'butt';
@@ -225,9 +227,15 @@ const honours = (() => {
   let show = null, t = 0, n = -1, then = null, cues = [], open = false; // show: 'wait' for the result to sink in, then 'rite', 'hero', 'stow', or 'case' from the menu, 'shut' on its way back
   const steel = v => { [1155, 2310, 3470, 5120].forEach((f, i) => tone(f, 1.6 - i * .25, [.03, .06, .036, .018][i] * v, 'sine', f * .997)); };
   const RITE = [[T.from, () => sfx.whoosh()], ...[0, 1, 2, 3, 4].map(i => [T.from + .55 + i * .3, () => sfx.step(1.2)]), [T.kneel + .72, () => sfx.stomp()], [T.right - .3, () => noise(.3, .08, 900, 2800)], [T.right, () => steel(1)], [T.left - .3, () => noise(.3, .08, 900, 2800)], [T.left, () => steel(1.15)],
-    [T.near - CUT, () => sfx.whoosh()], [T.near + 1.2, () => { [587, 740, 880, 1175].forEach((f, i) => tone(f, 1.8, .05, 'triangle', f, i * .09)); }], [T.light - CUT, () => sfx.whoosh()]];
+    [T.near - CUT, () => sfx.whoosh()], [T.near + 1.2, () => { [587, 740, 880, 1175].forEach((f, i) => tone(f, 1.8, .05, 'triangle', f, i * .09)); }], [LAST, () => speak(AT[n])], ...SAYS.map(([at, , , name]) => [at, () => speak(name)])].sort((a, b) => a[0] - b[0]);
+  // The voice of the master, recorded: one file for each order and one for each short line, loaded before the match that may earn it.
+  const voice = {}; let speech = null;
+  function learn(name) { voice[name] ??= fetch(`voice/${name}.mp3`).then(r => r.arrayBuffer()).then(b => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b)).then(b => { voice[name] = b; }).catch(() => { voice[name] = null; }); } // without it there are still the captions
+  function speak(name) { const b = voice[name]; if (!(b instanceof AudioBuffer) || !audible()) return; const src = ac.createBufferSource(), vol = ac.createGain(); src.buffer = b; src.connect(vol).connect(ac.destination); src.start(); speech = { src, vol }; }
+  function hush() { if (!speech) return; const { src, vol } = speech, t = ac.currentTime; speech = null; vol.gain.setTargetAtTime(0, t, .04); src.stop(t + .3); }
   function to(what, at = 0) {
-    show = what; t = at; box.hidden = !what || what === 'wait'; cues = what === 'rite' ? [...RITE] : what === 'stow' ? [[CUT, () => sfx.whoosh()], [1.05, () => { sfx.fall(); steel(.3); }], [STOW - CUT, () => { $('honour-next').textContent = ''; }]] : [];
+    hush();
+    show = what; t = at; box.hidden = !what || what === 'wait'; cues = what === 'rite' ? [...RITE, [light() - CUT, () => sfx.whoosh()]] : what === 'stow' ? [[CUT, () => sfx.whoosh()], [1.05, () => { sfx.fall(); steel(.3); }], [STOW - CUT, () => { $('honour-next').textContent = ''; }]] : [];
     if (what) document.body.dataset.honour = what; else delete document.body.dataset.honour;
     $('honour-next').textContent = what === 'case' || what === 'stow' ? toGo() : ''; if (what === 'hero' && !at) { sfx.crowd(true); cheer = 1.6; } if (what) paint();
   }
@@ -235,7 +243,7 @@ const honours = (() => {
     if (!show || show === 'wait') return;
     const w = Math.round(W * dpr), h = Math.round(H * dpr); if (screen.width !== w || screen.height !== h) { screen.width = w; screen.height = h; }
     const c = ctx2; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, W, H);
-    if (show === 'rite') { if (t >= T.near) closeUp(c, t, n); else if (t >= T.from + CUT) { c.fillStyle = INK; c.fillRect(0, 0, W, H); dubbing(c, t); } cut(c, t - T.from - CUT, INK); cut(c, t - T.near, LILAC); cut(c, t - T.light, INK); }
+    if (show === 'rite') { if (t >= T.near) closeUp(c, t, n); else if (t >= T.from + CUT) { c.fillStyle = INK; c.fillRect(0, 0, W, H); dubbing(c, t); } cut(c, t - T.from - CUT, INK); cut(c, t - T.near, LILAC); cut(c, t - light(), INK); }
     if (show === 'hero') { hero(c, t, n); cut(c, t, INK); }
     if (show === 'stow') { if (t < CUT) hero(c, 9, n); else if (t < STOW) theCase(c, t - CUT, n); cut(c, t - CUT, LILAC); cut(c, t - STOW, LILAC); }
     if (show === 'case') { if (t >= CUT || calm) theCase(c, 9, -1); cut(c, t - CUT, INK); }
@@ -270,7 +278,7 @@ const honours = (() => {
 
   return {
     // A match counts once, and only if some of it was played on this page: a reload after the end must not count it again.
-    playing() { open = true; },
+    playing() { open = true; const w = wins() + 1; if (AT.includes(w)) [w, ...SAYS.map(l => l[3])].forEach(learn); },
     won() { // returns what to say when this win earned an order
       if (!open) return ''; open = false; const w = wins() + 1; keep('finte-wins', w); chip(); n = AT.indexOf(w); if (n < 0 || wins() !== w) return ''; to('wait'); return `Your ${w}th win.`;
     },
@@ -279,9 +287,9 @@ const honours = (() => {
     chip,
     get covers() { return show === 'hero' || show === 'rite' && t > T.from + CUT || show === 'stow' && t < STOW || show === 'case' && (calm || t > CUT); }, // nothing of the arena is seen
     tick(dt) {
-      if (!show) return; t += dt; while (cues.length && cues[0][0] <= t) cues.shift()[1]();
+      if (!show) return; t += dt; if (!soundOn) hush(); while (cues.length && cues[0][0] <= t) cues.shift()[1]();
       if (show === 'wait' && t >= WAIT) calm ? to('hero', 9) : to('rite', T.from);
-      else if (show === 'rite' && t >= T.light) to('hero');
+      else if (show === 'rite' && t >= light()) to('hero');
       else if (show === 'stow' && t >= STOW && then) { const f = then; then = null; to('shut', CUT); f(); } // the other half of the cut opens on what comes next
       else if (show === 'stow' && t >= STOW + CUT || show === 'shut' && t >= CUT * 2) to(null);
       paint();
