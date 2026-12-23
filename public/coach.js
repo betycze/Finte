@@ -110,7 +110,7 @@ const coach = (() => {
     { say: 'You read me. Not bad.', mood: 'proud' },
     { say: 'Now go up there and make them believe.', mood: 'sly', end: true },
   ];
-  const READ = ['One. Again.', 'Two. Once more.'], LOST = 'Mine. Look at the marked rounds: what do I do right after you hit me?', BLIND = 'Mine. You never saw my answer. Hit me once, then watch what I do next.';
+  const READ = ['One. Again.', 'Two. Once more.'], WRONG = ['Three seconds. A coat rack would have moved.', 'It twitched. That was a feint, so lunge.', 'It didn’t twitch. I meant that lunge, so parry.'], LOST = 'Mine. Look at the marked rounds: what do I do right after you hit me?', BLIND = 'Mine. You never saw my answer. Hit me once, then watch what I do next.';
 
   let at = 0, now = STORY[0], mood = 'calm', since = 0, wiped = 9, wipeCol = LILAC, face = { ...PLAIN }, aside = null, before = null, right = 0, them = null, tell = [], first = false, pane = { top: 0, bottom: 0 }, named = '';
   const bubble = $('bubble'), closeUp = () => !!now.near && phase !== 'reveal';
@@ -120,7 +120,17 @@ const coach = (() => {
     document.documentElement.classList.remove('flip'); document.querySelectorAll('.lit').forEach(e => e.classList.remove('lit'));
     toGuard(); Object.assign(cam, { tx: ground, tz: 1, want: 1 }); scene = null; spark = null; burst = null; freeze = 0; slow = 1; slowLeft = 0; picks = [null, null]; say('', '');
   }
-  function speak(words) { bubble.firstElementChild.textContent = words || ''; bubble.hidden = !words; placed = ''; bubble.style.width = ''; }
+  // His voice, recorded: a file for each line, named after its first four words. Without the file there is still the bubble.
+  const lines = () => [...STORY.flatMap(b => [b.say, b.miss]), ...READ, ...WRONG, LOST, BLIND].filter(Boolean), fileOf = words => words.toLowerCase().replace(/[^a-z ]/g, '').split(' ').slice(0, 4).join('-');
+  const voice = {}; let speech = null, due = null; // due: the line on the screen that has not sounded yet
+  function learn(words) { const n = fileOf(words); voice[n] ??= fetch(`voice/baldo/${n}.mp3`).then(r => r.arrayBuffer()).then(b => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b)).then(b => { voice[n] = b; }).catch(() => { voice[n] = null; }); }
+  function hush() { due = null; if (!speech) return; const { src, vol } = speech, t = ac.currentTime; speech = null; vol.gain.setTargetAtTime(0, t, .04); src.stop(t + .3); }
+  function sound(dt) { // every frame, so a line that is still loading comes a moment later, but not after a second and a half
+    if (!soundOn || phase === 'reveal') hush(); if (!due) return;
+    const b = voice[fileOf(due.words)]; if (!(b instanceof AudioBuffer) || !audible()) { if ((due.waited += dt) > 1.5) due = null; return; }
+    const src = ac.createBufferSource(), vol = ac.createGain(); src.buffer = b; src.connect(vol).connect(ac.destination); src.start(); speech = { src, vol }; due = null;
+  }
+  function speak(words) { hush(); bubble.firstElementChild.textContent = words || ''; bubble.hidden = !words; placed = ''; bubble.style.width = ''; if (words) { due = { words, waited: 0 }; sound(0); } }
   function enter(i, words) {
     const was = closeUp() && now.near, wasMasked = now.masked; at = i; now = STORY[i]; mood = now.mood || 'calm'; since = 0; aside = null;
     if (now.lesson) { named = now.lesson; const n = STORY.slice(0, i + 1).filter(b => b.lesson).length; $('chapter').innerHTML = `<small>Lesson ${n}</small>${named}`; match = newMatch([0, 0], 99); right = 0; }
@@ -147,7 +157,7 @@ const coach = (() => {
     if (now.reads) {
       const lied = r.moves[1] === 'feint'; match = newMatch([0, 0], 99); if (good) right++;
       if (right >= now.reads) return enter(at + 1);
-      return talkFirst(good ? READ[right - 1] : r.moves[0] === 'none' ? 'Three seconds. A coat rack would have moved.' : lied ? 'It twitched. That was a feint, so lunge.' : 'It didn’t twitch. I meant that lunge, so parry.', good ? 'proud' : 'cross');
+      return talkFirst(good ? READ[right - 1] : WRONG[r.moves[0] === 'none' ? 0 : lied ? 1 : 2], good ? 'proud' : 'cross');
     }
     if (now.bout) {
       if (match.winner === 0) return enter(at + 1);
@@ -173,7 +183,7 @@ const coach = (() => {
   // Two quick twitches, and once more in case you blinked. The eyebrows move every time, so only the moustache tells.
   const START = [.45, .7, 1.45, 1.7], jump = t => START.reduce((m, s) => Math.max(m, t > s && t < s + .2 ? Math.sin((t - s) / .2 * Math.PI) : 0), 0);
   function tick(dt) {
-    since += dt; wiped += dt; const lying = now.twitch && !aside || now.reads && phase === 'pick' && them === 'feint', want = { ...PLAIN, ...FACES[mood] }, k = 1 - Math.exp(-dt * 12);
+    since += dt; wiped += dt; sound(dt); const lying = now.twitch && !aside || now.reads && phase === 'pick' && them === 'feint', want = { ...PLAIN, ...FACES[mood] }, k = 1 - Math.exp(-dt * 12);
     for (const n in PLAIN) face[n] += (want[n] - face[n]) * k;
     const t = now.reads ? since : since % 2.4, brow = now.near === 'face' && phase === 'pick' ? Math.max(0, Math.sin((t - .5) * 2.6)) * 12 : 0;
     seen = { ...face, shut: want.shut, smile: want.smile, mouth: want.mouth, br: face.br - brow, tip: face.tip + (lying ? calm ? -46 : -50 * jump(t) : 0) };
@@ -217,7 +227,7 @@ const coach = (() => {
   let met = false;
   const novice = () => !met && !recall('finte-tale', v => v, '') && !recall('finte-foe', v => v, '') && !recall('finte-wins', v => v, '');
   function begin() {
-    if (turn.on || net || team) return; wake(); first = novice(); met = true; keep('finte-tale', '1'); tell = []; right = 0; foe = 0; tale = self; wiped = 9; now = STORY[0];
+    if (turn.on || net || team) return; wake(); lines().forEach(learn); first = novice(); met = true; keep('finte-tale', '1'); tell = []; right = 0; foe = 0; tale = self; wiped = 9; now = STORY[0];
     if (poster.on) { sfx.whoosh(); sfx.clash(); if (calm) poster.on = false; else document.body.classList.add('cut'); fencers.forEach(f => { if (f.shown) f.pose = f.shown; f.wob = 0; }); bits = []; }
     match = newMatch([0, 0], 99); $('chapter').textContent = ''; document.body.classList.add('tale'); enter(0); setLooks();
   }
@@ -225,6 +235,7 @@ const coach = (() => {
   const self = { after, move, tick, paint, cellar, next, begin, stop,
     get timed() { return !!now.timed; }, get covers() { return closeUp(); }, get kit() { return now.masked ? MASKED : BARE; }, get bout() { return !!now.bout; },
     may: m => !now.want || now.want.includes(m), fit(v) { pane = { top: v.top, bottom: Math.round(v.bottom + (H < 480 ? 0 : 4)) }; placed = bubble.style.width = ''; } };
+  if (novice()) learn(STORY[0].say); // he speaks right after the first Play
   const leave = pick => { stop(); turn.close(pick); };
   $('learn').onclick = begin; $('learn').firstElementChild.style.backgroundImage = icon();
   $('quit').onclick = () => { if (!turn.on && !poster.on) leave(first); };
