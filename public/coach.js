@@ -140,6 +140,8 @@ const coach = (() => {
     'out-there-nobody-shows': [.00, .23, .94, 1.52, 1.90, 1.99, 2.83, 3.01, 3.42, 3.60, 3.71], 'first-to-three-when': [.01, .45, .58, 1.59, 1.78, 1.95, 2.21, 2.62, 3.01, 3.51, 3.86, 3.98, 4.49, 5.22, 5.67],
     'mine-look-at-the': [.01, .96, 1.30, 1.42, 1.47, 1.93, 3.02, 3.23, 3.42, 3.52, 3.83, 4.30, 4.62, 4.81, 5.04], 'mine-you-never-saw': [.02, 1.01, 1.35, 1.56, 1.92, 2.17, 3.01, 3.38, 3.48, 4.30, 4.54, 4.92, 5.11, 5.22, 5.44],
     'you-read-me-not': [.01, .38, .80, 1.50, 1.75], 'now-go-up-there': [.02, .35, .80, .98, 1.33, 1.70, 2.25, 2.46],
+    'a-touch-is-one': [.01, .10, .74, .90, 1.24, 2.09, 2.21, 2.33, 2.83, 3.11, 3.98, 4.13, 4.61, 4.72, 5.60, 6.19, 6.39], 'now-push-me-back': [.01, .30, .52, .67, 1.42, 2.18, 2.32, 2.49, 2.83, 3.08],
+    'now-im-the-one': [.01, .42, .73, .81, 1.07, 1.19, 1.27, 2.22, 2.91, 3.10, 3.39, 3.56],
   };
   const voice = {}, spans = bubble.firstElementChild.children; let speech = null, due = null, shown = 0; // due: the line that has not sounded yet. shown: how many of its words are in the bubble
   function learn(words) { const n = fileOf(words); voice[n] ??= fetch(`voice/baldo/${n}.mp3`).then(r => r.arrayBuffer()).then(b => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b)).then(b => { voice[n] = b; }).catch(() => { voice[n] = null; }); }
