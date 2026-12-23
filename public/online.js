@@ -5,11 +5,11 @@
   let kind = params.has('t') ? 'relay' : 'duel'; // ?d=code is a duel, ?t=code a team relay
   const given = params.get(kind === 'relay' ? 't' : 'd') || '';
   let code = /^[a-z0-9]{8}$/.test(given) ? given : null;
-  let ws = null, key = '', n = 0, due = 0, ended = false, tries = 0, beat = 0, silent = 0, joined = false, bye = false;
+  let ws = null, key = '', n = 0, due = 0, ended = false, tries = 0, beat = 0, silent = 0, joined = false, retry = 0, typing = 0;
 
   const send = m => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
   function connect() {
-    if (bye) return;
+    if (!code) return;
     clearTimeout(beat);
     if (ws) { ws.onclose = null; ws.close(); }
     const sock = ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/${kind}/${code}?k=${key}&c=${myKit}&n=${encodeURIComponent(myNick)}`);
@@ -23,7 +23,7 @@
     if (ended && phase === 'end') { left(); return; }
     ws.onclose = null; ws.close(); clearTimeout(beat);
     if (phase === 'start') { say2('Connecting…'); if (team) { team.note = 'Connection lost. Trying again…'; draw(); } } else hold('Connection lost. Trying again…');
-    setTimeout(connect, Math.min(4000, 400 * 2 ** tries++));
+    retry = setTimeout(connect, Math.min(4000, 400 * 2 ** tries++));
   }
   // Nothing more will come: say why and offer the way back.
   function stop(why) {
@@ -139,6 +139,7 @@
 
   // Into the arena. now = without the salute, after a reload.
   function enter(now) {
+    if (turn.on) turn.skip();
     if (dressing) closeDress();
     if (choosing && phase === 'start') closePick(); // the friend came while a jacket was being picked
     window.net = net; document.body.classList.add('online'); document.body.classList.remove('gone');
@@ -155,7 +156,7 @@
   }
   $('friend').onclick = () => {
     wake(); code = rand(8); history.replaceState(null, '', '?d=' + code);
-    lobby('open'); say2('Waiting for your friend'); sit();
+    turn.fold(() => { lobby('open'); say2('Waiting for your friend'); }); sit();
   };
   $('invite').onclick = () => { wake(); kind = 'relay'; code = rand(8); history.replaceState(null, '', '?t=' + code); team.note = 'Connecting…'; draw(); sit(); };
   $('copy').onclick = async () => {
@@ -168,16 +169,27 @@
   $('fight').onclick = () => { wake(); lobby('open'); say2('Connecting…'); sit(); };
   const touch = matchMedia('(pointer: coarse)').matches, label = touch && navigator.share ? 'Send link' : 'Copy link';
   $('copy').textContent = label;
-  const home = () => { if (joined || window.net) send({ t: 'leave' }); location.href = location.pathname; };
-  $('leave').onclick = () => { // after a match the poster shuts first; coming from a friend's link, the page then starts afresh
+  // Out of the room for good, without loading the page again, so the way back to the menu can be shown.
+  function forget() {
+    if (joined || window.net) send({ t: 'leave' });
+    clearTimeout(beat); clearTimeout(retry); clearTimeout(typing);
+    if (ws) { ws.onclose = ws.onmessage = null; ws.close(); }
+    ws = code = latest = window.net = null; key = ''; kind = 'duel'; n = tries = 0; ended = joined = amReady = wantsAgain = false; theirKit = 'green';
+    Object.assign(net, { note: '', them: '', locked: false, mates: false, hints: [], gone: false }); $('again').disabled = false; $('again').textContent = 'Rematch';
+    document.body.classList.remove('online', 'gone'); history.replaceState(null, '', location.pathname);
+  }
+  $('leave').onclick = () => {
     if (turn.on) return;
-    if (!team && !joined && !window.net) return turn.close();
-    send({ t: 'leave' }); bye = true; ws = null; window.net = null; team = null; delete document.body.dataset.lobby; document.body.classList.remove('team', 'room', 'online', 'gone');
-    turn.close(false, () => { location.href = location.pathname; });
+    forget(); team = null; delete document.body.dataset.lobby; document.body.classList.remove('team', 'room', 'pair');
+    turn.close();
   };
-  $('cancel').onclick = () => choosing && pickFrom ? closePick() : choosing || team && !ws && !joined ? turn.back() : home();
+  $('cancel').onclick = () => {
+    if (choosing && pickFrom) return closePick();
+    if (turn.on) return;
+    forget(); if (choosing || team) turn.back(); else turn.fold(() => { delete document.body.dataset.lobby; $('play').focus({ preventScroll: true }); });
+  };
   $('third').onclick = e => { const b = e.target.closest('button'); if (b) { wake(); sfx.pick(); lineup.third(b.dataset.id === '' ? null : +b.dataset.id); } };
-  let typing = 0; const tellNick = () => { clearTimeout(typing); if (joined && phase === 'start') send({ t: 'nick', nick: myNick }); };
+  const tellNick = () => { clearTimeout(typing); if (joined && phase === 'start') send({ t: 'nick', nick: myNick }); };
   $('nick').value = myNick;
   $('nick').oninput = () => { myNick = cleanNick($('nick').value); keep('finte-nick', myNick); clearTimeout(typing); typing = setTimeout(tellNick, 300); };
   $('nick').onchange = () => { $('nick').value = myNick; tellNick(); };

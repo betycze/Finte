@@ -4,8 +4,8 @@
 // Menu, from those screens: the same backwards. Menu, from a match: the two halves of the poster close again, which is the slash after Fight backwards.
 // New order: the halves close, all six run to their places, and the opponents change theirs before your eyes.
 const turn = (() => {
-  const SWAP = .66, END = 1.4, SHUT = .9, BACK = 1.35, TRACE = '#8f78e2'; // seconds: the word is gone and the other screen takes over; all done; the halves meet. The way back runs BACK times as fast
-  let way = 0, p = 0, last = null, word = null, home = null, tiles = [], shut = null, then = null, relay = false, march = null, stepIn = 0; // way: 1 to the jackets, -1 back. p: the moment on the way there, also when it runs backwards
+  const SWAP = .66, END = 1.4, SHUT = .9, BACK = 1.35, FOLD = .42, TRACE = '#8f78e2'; // seconds: the word is gone and the other screen takes over; all done; the halves meet. The way back runs BACK times as fast
+  let way = 0, p = 0, last = null, word = null, home = null, tiles = [], shut = null, relay = false, march = null, stepIn = 0, folding = null, guest = null; // way: 1 to the jackets, -1 back. p: the moment on the way there, also when it runs backwards
   const soft = k => k * k * k * (k * (k * 6 - 15) + 10); // starts and stops gently
   const part = (a, b) => clamp01((p - a) / (b - a)), mixed = (a, b, k) => a + (b - a) * k;
 
@@ -34,7 +34,7 @@ const turn = (() => {
     tiles.forEach(a => a.cancel()); tiles = [];
     const was = $('box').getBoundingClientRect(), from = place();
     if (way > 0) { if (relay) { join(); openTeam(march.crew); } else openPick(); last = place(); sfx.whoosh(); relay ? dealTeam() : deal(); }
-    else { if (relay) { closeTeam(); if (march.stranger) enterStranger(); } else closePick(); home = place(); word = sprite(home.logo); } // the window may have changed since
+    else { if (relay) { closeTeam(); march.stranger.forEach((s, i) => { if (s) enterStranger(i); }); } else closePick(); home = place(); word = sprite(home.logo); } // the window may have changed since
     const now = $('box').getBoundingClientRect(), css = getComputedStyle($('box')), size = r => ({ width: r.width + 'px', height: r.height + 'px', minWidth: 0, top: `${parseFloat(css.top) + (r.top + r.height / 2) - (now.top + now.height / 2)}px` });
     tiles.push($('box').animate([size(was), size(now)], { duration: 380, easing: 'cubic-bezier(.45,0,.2,1)' }), $('buttons').animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }], 460));
     if (way > 0) { poster.floor = from.floor; poster.base = from.base; if (!relay) fencers.forEach(f => { f.tw.dur = .6; }); }
@@ -63,24 +63,25 @@ const turn = (() => {
   const RUN = [.3, 1.4], MIX = [1.45, 2.05], SET = .25, RUSH = { ...POSES.guard, lean: 14, bl: -20 }, YIELD = { ...POSES.guard, lean: -4, bl: 14 }, LEAP = { ...POSES.hop, x: 0, fy: 40, by: 52, bl: 40 }; // seconds after New order: running, changing places, and the salute
   // Team relay from the menu, and back. The pair on the poster are two of the six, the others come from outside.
   function gather() {
-    const crew = team || newTeam(), green = [KITS[myKit], against(KITS[myKit], KITS.green)], from = new Map(), z = poster.base * .85, far = 340 * z; // so far out that not even a blade shows
+    const crew = team || newTeam(), colours = team ? looks : [KITS[myKit], against(KITS[myKit], KITS.green)], from = new Map(), z = poster.base * .85, far = 340 * z; // so far out that not even a blade shows
     if (!team) { // where will they stand? The page knows once it has the line-up
       team = crew; document.body.dataset.lobby = 'team'; document.body.classList.add('team'); lineUp(); teamPlaces();
       team = null; delete document.body.dataset.lobby; document.body.classList.remove('team');
     }
-    const before = against(KITS[myKit], foeKit(false)), stranger = before.name !== green[1].name || before.look !== green[1].look; // an opponent in other colours leaves, he is not in their team
+    const stranger = [KITS[myKit], against(KITS[myKit], foeKit(false))].map((k, i) => unlikeKit(k, colours[i])); // whoever wears other colours on the poster is not in this team
     crew.sides.forEach((side, t) => side.forEach((m, j) => {
       const s = t ? crew.shown.indexOf(m) : j, back = t ? s : 2 - s; // how far behind the first one
-      if (back || t && stranger) from.set(m, { x: t ? W + far + back * 150 * z : -far - back * 150 * z, z, out: true, pose: POSES.guard, at: .3 });
+      if (back || stranger[t]) from.set(m, { x: t ? W + far + back * 150 * z : -far - back * 150 * z, z, out: true, pose: POSES.guard, at: .3 });
       else if (way < 0) from.set(m, { x: W / 2 + worldX(t, 0) * poster.base, z: poster.base, pose: POSES.guard, at: SWAP, pair: true });
       else m.first = true;
     }));
-    march = { crew, from, looks: green, run: [SWAP, 1.15], stranger };
-    if (stranger && way > 0) fencers[1].tw = { from: { ...fencers[1].pose }, to: { ...POSES.guard, x: -away() }, t0: .05, dur: .55, walk: 26 };
+    march = { crew, from, looks: colours, run: [SWAP, 1.15], stranger };
+    if (stranger[1] && way > 0) sendAway();
   }
-  const away = () => W / 2 / poster.base + 160;
+  const away = () => W / 2 / poster.base + 160, unlikeKit = (a, b) => a.name !== b.name || a.look !== b.look;
+  const sendAway = () => { fencers[1].tw = { from: { ...fencers[1].pose }, to: { ...POSES.guard, x: -away() }, t0: .05, dur: .55, walk: 26 }; };
   function join() { march.crew.sides.forEach((side, t) => side.forEach(m => { if (!m.first) return; delete m.first; const q = { ...fencers[t].shown || fencers[t].pose }; march.from.set(m, { x: W / 2 + worldX(t, q.x) * poster.base, z: poster.base, pose: { ...q, x: 0 }, at: SWAP, lead: 0, pair: true }); })); }
-  function enterStranger() { const f = fencers[1]; f.pose = { ...POSES.guard, x: -away() }; f.tw = { from: { ...f.pose }, to: POSES.guard, t0: 0, dur: .45, walk: 26 }; }
+  function enterStranger(i) { const f = fencers[i]; f.pose = { ...POSES.guard, x: -away() }; f.tw = { from: { ...f.pose }, to: POSES.guard, t0: 0, dur: .45, walk: 26 }; }
   // Everybody on their way at this moment, in screen pixels. Runs backwards as well.
   function figures(ground0) {
     if (!march) return null;
@@ -119,34 +120,52 @@ const turn = (() => {
   }
   function settle() { march = null; tiles.forEach(a => a.cancel()); tiles = []; measure(); $('ready').focus({ preventScroll: true }); }
 
+  // ---------- the lobby of a duel, and back ----------
+  // The poster stays, only the box changes its size and buttons. If that brings another opponent, the first one leaves before he comes.
+  function fold(change) {
+    const was = $('box').getBoundingClientRect(), old = looks[1]; change(); setLooks(); measure();
+    if (calm) return;
+    const now = $('box').getBoundingClientRect(), top = parseFloat(getComputedStyle($('box')).top), size = r => ({ width: r.width + 'px', height: r.height + 'px', minWidth: 0, top: top + r.top + r.height / 2 - now.top - now.height / 2 + 'px' });
+    $('box').animate([size(was), size(now)], { duration: FOLD * 1000, easing: 'cubic-bezier(.45,0,.2,1)' });
+    for (const id of ['buttons', 'status', 'self']) $(id).animate([{ opacity: 0 }, { opacity: 0, offset: .4 }, { opacity: 1 }], FOLD * 1000 + 80);
+    folding = { t: 0, next: null }; sfx.whoosh(); logoArt.play();
+    if (unlikeKit(old, looks[1])) { const next = looks; looks = [looks[0], old]; swapFoe(next); }
+  }
+  function swapFoe(next) {
+    folding = { t: 0, next }; Object.assign(duel, { t: 0, by: 1, hit: true });
+    fencers.forEach(f => { f.q = []; if (f.shown) f.pose = { ...f.shown }; f.tw = { from: { ...f.pose }, to: POSES.guard, t0: 0, dur: .4 }; }); sendAway();
+  }
+  function comeIn() { looks = folding.next; folding.next = null; enterStranger(1); Object.assign(duel, { t: 0, by: 1, hit: true }); }
+  function folded() { if (folding.next) comeIn(); folding = null; measure(); sfx.clink(); }
+
   // ---------- Menu after a match ----------
-  function close(pick, after) { // pick: straight to the next opponent. after: what to do when the poster is shut
-    then = after;
+  function close(pick) { // pick: straight to the next opponent
     const arena = { floor, base }, d = ground;
     document.documentElement.classList.remove('flip'); document.querySelectorAll('.lit').forEach(e => e.classList.remove('lit'));
     fencers[0].pose.x += d; fencers[1].pose.x -= d; ground = 0; Object.assign(cam, { tx: 0, tz: 1, want: 1 });
     scene = null; spark = null; burst = null; bits = []; freeze = 0; slowLeft = 0; say('', '');
     poster.on = true; poster.cut = 0; setPhase('start'); $('box').style.transform = '';
-    if (pick) openPick(); else { setLooks(); measure(); }
+    const old = looks[1]; if (pick) openPick(); else { setLooks(); if (!march && !calm && unlikeKit(old, looks[1])) { guest = looks; looks = [looks[0], old]; } measure(); } // a friend stays until the poster is shut, then he makes room
     Object.assign(duel, { t: 0, by: 1, rest: 0, hit: true });
     fencers.forEach(f => { f.pin = false; f.wob = 0; f.trail = []; f.q = []; f.tw = calm ? null : { from: { ...f.pose }, to: POSES.guard, t0: 0, dur: SHUT, walk: 16 }; if (calm) f.pose = { ...POSES.guard }; });
-    if (calm) { cam.x = 0; measure(); return then?.(); }
+    if (calm) { cam.x = 0; measure(); return; }
     shut = { t: 0, ...arena }; floor = arena.floor; base = arena.base; poster.cut = 1; poster.mix = 1; document.body.classList.add('cut', 'turning'); logoArt.seek(1); sfx.whoosh();
   }
   function land() { // the halves meet
     poster.cut = 0; poster.mix = undefined; document.body.classList.remove('turning', 'cut'); document.body.classList.add('lamps'); Object.assign(shut, { landed: true, t: SHUT }); shake = 4; sfx.clash(); measure();
     if (choosing) deal(); else if (march) dealTeam(); else $('play').focus({ preventScroll: true });
-    then?.();
+    if (guest) { swapFoe(guest); guest = null; }
   }
 
   return {
-    get on() { return !!way || !!shut && !shut.landed || !!march; },
+    get on() { return !!way || !!folding || !!shut && !shut.landed || !!march; },
     get crew() { return march; }, // more than the pair on the poster
     figures,
     get closing() { return !!shut && !shut.landed; },
     play() { if (calm) return openPick(); if (!this.on) begin(1); },
     team() { if (calm) return openTeam(); if (!this.on) begin(1, true); },
     back() { if (calm) return choosing ? closePick() : closeTeam(); if (!this.on) begin(-1, !choosing); },
+    fold(change) { if (!this.on) fold(change); },
     order() {
       if (this.on) return;
       const from = new Map(); standing().forEach((side, t) => side.forEach(({ at, pose }, k) => {
@@ -158,10 +177,11 @@ const turn = (() => {
       if (!calm) march = { crew: team, from, looks, run: RUN, mix: MIX, t: 0 };
       close();
     },
-    close(pick, after) { if (!this.on) close(pick, after); },
+    close(pick) { if (!this.on) close(pick); },
     skip() { // a tap or a key on the way: be there at once
       if (way) { if ((way > 0) === (p < SWAP)) swap(); done(); }
       else if (shut && !shut.landed) land();
+      if (folding) { if (folding.next) { comeIn(); fencers[1].tw = null; fencers[1].pose = { ...POSES.guard }; } folded(); }
       if (march) settle();
     },
     tick(dt) {
@@ -179,7 +199,12 @@ const turn = (() => {
         } else if (shut.t > SHUT + .2) { shut = null; document.body.classList.remove('lamps'); } // the lamps stay lit for a moment
         return;
       }
+      if (folding) {
+        fencers[1].trail = []; folding.t += dt; poster.box = $('box').getBoundingClientRect(); // the cords hold on to it
+        if (folding.next && folding.t >= .6) comeIn(); else if (!folding.next && folding.t >= FOLD) folded();
+      }
       if (!way) return;
+      if (relay) fencers.forEach(f => { f.trail = []; });
       const was = p; p += dt * (way > 0 ? 1 : -BACK);
       if ((was < SWAP) !== (p < SWAP)) swap();
       if (p >= SWAP) { const k = soft(part(SWAP, SWAP + .45)); poster.floor = mixed(home?.floor ?? last.floor, last.floor, k); poster.base = mixed(home?.base ?? last.base, last.base, k); }
