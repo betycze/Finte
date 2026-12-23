@@ -4,10 +4,10 @@ import rules from '../public/rules.js';
 const { legal, resolve } = rules, BASE = process.env.BASE || 'http://localhost:8799';
 const id = n => Array.from({ length: n }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.random() * 31 | 0]).join('');
 const sleep = ms => new Promise(r => setTimeout(r, ms)), rnd = a => a[Math.random() * a.length | 0];
-function join(code, key = id(24), nick = '') {
+function join(code, key = id(24), nick = '', kit = '') {
   const c = { key, all: [], room: null, last: null };
   c.connect = () => {
-    const ws = c.ws = new WebSocket(`${BASE.replace('http', 'ws')}/api/relay/${code}?k=${key}&n=${encodeURIComponent(nick)}`, { headers: { origin: BASE } });
+    const ws = c.ws = new WebSocket(`${BASE.replace('http', 'ws')}/api/relay/${code}?k=${key}&c=${kit}&n=${encodeURIComponent(nick)}`, { headers: { origin: BASE } });
     ws.onmessage = e => { const m = JSON.parse(e.data); m.at = Date.now(); c.all.push(m); if (m.t === 'room') c.room = m; if (m.r) c.r = m.r; if (m.state) c.last = m; c.on?.(m); };
     ws.onclose = e => { c.closed = e.code; if (e.code === 4002) c.connect(); };
   };
@@ -93,6 +93,14 @@ const tests = {
     await a.when(() => a.r.us.filter(m => !m.bot).length === 2); c.send({ t: 'leave' }); await a.when(() => a.r.us.filter(m => !m.bot).length === 1);
     const n = a.last.n; await a.until(m => m.t === 'reveal' && m.n > n + 1, 12000); // it goes on
     b.ws.close(); await a.when(() => a.r.them.every(m => m.bot)); b.connect(); await a.when(() => a.r.them.some(m => !m.bot)); bye(a, b);
+  },
+  async 'a team wears one jacket, the first one in brings it, anyone in it changes it, the others see it'() {
+    const code = id(8), a = join(code, id(24), '', 'cz'); await a.when(() => a.room); assert.deepEqual(a.r.kits, ['cz', '']);
+    const b = join(code, id(24), '', 'se'); await b.when(() => b.room); assert.deepEqual(b.r.kits, ['cz', '']);
+    b.send({ t: 'kit', kit: 'jp' }); await a.when(() => a.r.kits[0] === 'jp'); for (const kit of ['<b>', '', 7, null]) b.send({ t: 'kit', kit });
+    b.send({ t: 'cross' }); await b.when(() => b.r.kits.join() === 'se,jp'); await a.when(() => a.r.kits.join() === 'jp,se'); // alone there, so their own
+    a.send({ t: 'go', on: true }); b.send({ t: 'go', on: true }); const s = await b.until(m => m.t === 'start'); assert.deepEqual(s.r.kits, ['se', 'jp']);
+    b.send({ t: 'kit', kit: 'us' }); a.ws.close(); await b.when(() => b.r.them.every(m => m.bot)); assert.deepEqual(b.r.kits, ['se', 'jp']); bye(b);
   },
   async 'a sleeping screen is waited for once'() {
     const code = id(8), a = auto(join(code)); await a.when(() => a.room); const b = join(code); await b.when(() => b.room); a.send({ t: 'go', on: true }); b.send({ t: 'go', on: true });

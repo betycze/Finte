@@ -28,7 +28,7 @@
   // Nothing more will come: say why and offer the way back.
   function stop(why) {
     ended = true;
-    if (phase === 'start') { team = null; document.body.classList.remove('team', 'room'); say2(why); lobby('dead'); } else { setPhase('end'); say('', why); left(); hud(); measure(); }
+    if (phase === 'start') { if (dressing) closeDress(); team = null; document.body.classList.remove('team', 'room'); say2(why); lobby('dead'); } else { setPhase('end'); say('', why); left(); hud(); measure(); }
   }
   const left = () => document.body.classList.add('gone'); // no rematch any more
   // Stand on guard and wait.
@@ -59,6 +59,7 @@
     if (!team?.men) { team = newTeam(); team.men = {}; }
     const man = m => Object.assign(team.men[m.id] ??= { id: m.id, up: 0, call: null, from: null, pose: null, foe: 0 }, { name: m.you ? 'You' : m.name, bot: m.bot, you: m.you, twice: m.twice });
     team.sides = [r.us.map(man), r.them.map(man)]; team.online = lineup;
+    const [kit, foeKit] = (r.kits || []).map(k => KITS[k] ? k : ''); if (kit !== team.kit || foeKit !== team.foeKit) { Object.assign(team, { kit, foeKit }); if (dressing) showPick(); else setLooks(); }
   }
   const lineup = {
     place: k => send({ t: 'place', k }), cross: () => send({ t: 'cross' }), go: () => send({ t: 'go', on: !amReady }), third: id => send({ t: 'third', id }),
@@ -138,6 +139,7 @@
 
   // Into the arena. now = without the salute, after a reload.
   function enter(now) {
+    if (dressing) closeDress();
     if (choosing && phase === 'start') closePick(); // the friend came while a jacket was being picked
     window.net = net; document.body.classList.add('online'); document.body.classList.remove('gone');
     if (now && poster.on) { poster.on = false; if (phase === 'start') toGuard(); }
@@ -180,7 +182,7 @@
   $('nick').oninput = () => { myNick = cleanNick($('nick').value); keep('finte-nick', myNick); clearTimeout(typing); typing = setTimeout(tellNick, 300); };
   $('nick').onchange = () => { $('nick').value = myNick; tellNick(); };
   $('nick').onkeydown = e => { if (e.key === 'Enter') $('nick').blur(); };
-  tellKit = () => { if (kind === 'duel') send({ t: 'kit', kit: myKit }); };
+  tellKit = () => send({ t: 'kit', kit: myKit });
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden && ws && ws.readyState > 1 && !(ended && phase === 'end') && document.body.dataset.lobby !== 'dead') { tries = 0; connect(); } });
 

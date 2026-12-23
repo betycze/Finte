@@ -1,6 +1,6 @@
 // Online duels. Each duel is one Durable Object that owns the clock, the rules and both secret picks.
 // A pick never leaves this file before both are in or the time is up.
-import { Room, swap, EMPTY, GRACE, SETTLE } from './room.js';
+import { Room, swap, kitName, EMPTY, GRACE, SETTLE } from './room.js';
 import rules from '../public/rules.js';
 const { RULES, MOVES, newMatch, legal, resolve, cleanNick } = rules;
 
@@ -28,8 +28,6 @@ function viewFor(seat, s) {
     log: s.log.map(e => ({ moves: swap(e.moves), points: swap(e.points), pushed: e.pushed < 0 ? -1 : 1 - e.pushed })),
   };
 }
-
-const kitName = k => /^[a-z]{2,8}$/.test(k || '') ? k : ''; // only a name, the browsers know what it looks like
 
 export class Duel extends Room {
   // Messages that start or restore a picture also say who the opponent is and what they wear.

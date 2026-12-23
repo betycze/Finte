@@ -57,8 +57,8 @@ function teamPlaces() {
 function drawTeamPoster() { // instead of the logo
   const wide = W > H, s = wide ? Math.min(H * .15, W * .085) : Math.min(W * .13, H * .075), y = wide ? H * .1 : Math.max(66, H * .095);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#121016';
-  ctx.font = `400 ${s}px "Ehmcke Federfraktur"`; ctx.fillText('Set your order', W / 2, y);
-  ctx.font = `700 ${Math.max(14, s * .24)}px Archivo, sans-serif`; ctx.fillText(team.note || (wide ? 'Take a place. They won’t see it until the salute.' : 'Take a place. They won’t see it.'), W / 2, y + s * .8);
+  ctx.font = `400 ${s}px "Ehmcke Federfraktur"`; ctx.fillText(dressing ? 'Dress your team' : 'Set your order', W / 2, y);
+  ctx.font = `700 ${Math.max(14, s * .24)}px Archivo, sans-serif`; ctx.fillText(dressing ? (team.online ? 'One jacket for all. Anyone can change it.' : 'All three wear the same.') : team.note || (wide ? 'Take a place. They won’t see it until the salute.' : 'Take a place. They won’t see it.'), W / 2, y + s * .8);
 }
 
 // ---------- places in the arena ----------

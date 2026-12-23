@@ -44,7 +44,7 @@ header{display:grid;grid-template-columns:1fr minmax(60px,320px) 1fr;gap:16px;al
 @media(hover:hover){#box .main:hover{background:#d3c7ff}#box button:not(.main):hover{background:#3b3350}}
 #status{display:grid;align-content:center;font-size:max(14px,.2em);line-height:1.3;padding:0 .5em;max-width:min(40vw,22em)}#status small{font:500 .8em/1.3 var(--ui);user-select:all;-webkit-user-select:all;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* which buttons are in the box: start, open = waiting with a link, guest = came by a link, dead = cannot join */
-body:not([data-lobby]) :is(#status,#copy,#fight,#cancel,#ready,#invite,#us,#them,#jacket),body:not([data-lobby=pick]) :is(#go,#kits,#foes),[data-lobby=pick] :is(#status,#copy,#fight,#jacket,#wordmark,#poster>p),[data-lobby=pick].jacket :is(#foes,#cancel),[data-lobby=team] #jacket,[data-lobby=dead] #jacket,[data-lobby] :is(#play,#friend,#team),[data-lobby]:not([data-lobby=team]) :is(#ready,#invite,#us,#them),[data-lobby=team] :is(#status,#fight,#wordmark,#poster>p),[data-lobby=team]:not(.room) #copy,.room #invite,[data-lobby=open] #fight,[data-lobby=guest] :is(#copy,#link),[data-lobby=dead] :is(#copy,#fight,#link){display:none!important}
+body:not([data-lobby]) :is(#status,#copy,#fight,#cancel,#ready,#invite,#us,#them,#jacket),body:not([data-lobby=pick],.dressing) :is(#go,#kits),body:not([data-lobby=pick]) #foes,.dressing :is(#ready,#invite,#copy,#cancel,#self,#third),[data-lobby=pick] :is(#status,#copy,#fight,#jacket,#wordmark,#poster>p),[data-lobby=pick].jacket :is(#foes,#cancel),[data-lobby=dead] #jacket,[data-lobby] :is(#play,#friend,#team),[data-lobby]:not([data-lobby=team]) :is(#ready,#invite,#us,#them),[data-lobby=team] :is(#status,#fight,#wordmark,#poster>p),[data-lobby=team]:not(.room) #copy,.room #invite,[data-lobby=open] #fight,[data-lobby=guest] :is(#copy,#link),[data-lobby=dead] :is(#copy,#fight,#link){display:none!important}
 [data-lobby=open]:not(.cut) #box i:last-child{background:#cfcbdc;animation:lamp 1.2s infinite}@keyframes lamp{50%{background:#a9a3b8}}
 @media(max-aspect-ratio:1/1){
   #poster{--floor:66%;--box:.45}#poster>p{width:auto;padding-right:110px}#wordmark{top:13%;width:min(94vw,72vh)}
@@ -64,14 +64,17 @@ body:not([data-lobby]) :is(#status,#copy,#fight,#cancel,#ready,#invite,#us,#them
 #rivals button{display:block;background:none;height:auto;color:var(--bone);font:700 max(11px,calc(var(--s)*.2))/1.3 var(--ui);outline:none}#rivals b{display:grid;place-items:center;height:calc(var(--s)*1.14);margin-bottom:.45em;border-radius:calc(var(--s)*.13);background:var(--key) center/cover;font:400 calc(var(--s)*.9)/1 var(--display);color:var(--soft);outline-offset:3px}
 #rivals .on{color:var(--lilac);outline:none}#rivals .on b{outline:4px solid var(--lilac)}#rivals button:focus-visible:not(.on) b{outline:3px solid var(--bone)}
 [data-phase=start][data-lobby=pick] #sound{right:50%;translate:50% 0}
-#self{position:absolute;left:max(16px,2vw,env(safe-area-inset-left));bottom:max(12px,2.4vh,env(safe-area-inset-bottom));display:flex;gap:8px}body:not([data-lobby=open],[data-lobby=guest],.room[data-lobby=team]) #self{display:none}
+#self{position:absolute;left:max(16px,2vw,env(safe-area-inset-left));bottom:max(12px,2.4vh,env(safe-area-inset-bottom));display:flex;gap:8px}body:not([data-lobby=open],[data-lobby=guest],[data-lobby=team]) #self,body:not(.room)[data-lobby=team] #nick{display:none}
 #nick{width:8.6em;min-width:0;height:44px;padding:0 12px;border:0;border-radius:var(--r,10px);background:var(--bone);color:var(--ink);font:700 16px var(--ui);user-select:text;-webkit-user-select:text}#nick::placeholder{color:#6d6485;opacity:1}#nick:focus-visible{outline:4px solid var(--ink);outline-offset:-1px}
-#jacket{min-height:44px;padding:0 14px 0 8px;display:flex;align-items:center;gap:10px;background:var(--key);color:var(--bone);font:700 15px var(--ui)}#jacket i{width:28px;height:28px;border-radius:5px;background:var(--lamp-me) center/cover}
+#jacket{min-height:44px;padding:0 14px 0 8px;display:flex;align-items:center;gap:10px;background:var(--lilac);color:var(--ink);font:700 15px var(--ui);white-space:nowrap}#jacket i{width:28px;height:28px;border-radius:5px;background:var(--lamp-me) center/cover;box-shadow:0 0 0 2px var(--ink)}
+@media(min-height:850px) and (min-aspect-ratio:1/1){#nick,#jacket{height:5.4vh;font-size:1.75vh}#jacket i{width:3.6vh;height:3.6vh}}
+/* the team changes in the line-up: the jackets lie where the numbers were */
+.dressing :is(#us,#them){visibility:hidden}.dressing :is(#kits,#buttons){animation:in .25s}.dressing #poster{--s:clamp(34px,min(4vw,8vh),84px)}.dressing #kits{top:calc(var(--floor) + min(2vh,16px))}.turning #self{opacity:0}#self{transition:opacity .25s}
 @media(max-height:479px) and (min-aspect-ratio:1/1){[data-lobby=pick] #poster{--floor:56%;--box:.8;--s:min(5vw,40px);font-size:13px}#kits,#foes{top:calc(var(--floor) + 6px)}.grid{margin-top:6px}#rivals{column-gap:calc(var(--s)*.28)}[data-lobby=pick] #box i{display:none}[data-lobby=pick] #box button{padding:0 .8em;font-size:14px}}
 @media(max-aspect-ratio:1/1){[data-lobby=pick] #poster{--floor:45%;--box:.86;--s:min((100vw - 36px)/6.9,7.4vh)}[data-lobby=pick] #box{font-size:clamp(56px,9vh,84px);height:1em;width:min(100vw - 36px,6em);max-width:none}[data-lobby=pick] #buttons{flex-direction:row}
   #kits,#foes{left:0;right:0;width:max-content;margin:auto;top:calc(var(--floor) + 1.4vh)}#foes{top:calc(var(--floor) + 5.4vh + 12px + var(--s)*1.9)}#kits .tabs,#foes>.tabs{margin-left:0}
   [data-phase=start][data-lobby=pick] #sound{right:16px;translate:none}}
-@media(max-aspect-ratio:1/1),(max-height:479px){#self{bottom:auto;top:max(12px,env(safe-area-inset-top))}:is([data-lobby=open],[data-lobby=guest]) #poster>p{display:none}}
+@media(max-aspect-ratio:1/1),(max-height:479px){#jacket{background:var(--ink);color:var(--bone)}#jacket i{box-shadow:none}#self{bottom:auto;top:max(12px,env(safe-area-inset-top))}:is([data-lobby=open],[data-lobby=guest]) #poster>p{display:none}}
 .foe>span,.side{white-space:nowrap}
 /* after Play the box lights up and drops away with the lower half of the poster */
 /* team relay */
@@ -87,12 +90,14 @@ body:not([data-lobby]) :is(#status,#copy,#fight,#cancel,#ready,#invite,#us,#them
   :is(#us,#them){width:auto;left:12px;right:12px}#them{top:calc(37% + 6px);color:var(--ink)}#them>*{color:var(--ink);gap:3px}#us{top:calc(var(--floor) + 8px)}[data-lobby=team] #poster{--box:.665}[data-lobby=team] #box{font-size:clamp(60px,9vh,90px);width:min(100vw - 40px,5em);height:1.8em}
 }
 @media(max-aspect-ratio:1/1){ /* phone: the choice sits between the line-up and the box, which gets lower for it */
-  #nick{width:7em}.room #self{top:max(8px,env(safe-area-inset-top))}.room #nick{height:36px}
+  #nick{width:7em}[data-lobby=team] #self{top:max(8px,env(safe-area-inset-top))}.room #nick{height:36px}[data-lobby=team] #jacket{height:36px;min-height:0;padding-block:0}[data-lobby=team] #jacket i{width:24px;height:24px}
+  .dressing #poster{--box:.84!important;--s:min((100vw - 36px)/6.9,6.6vh)}.dressing #box{height:64px!important}.dressing #kits{top:calc(var(--floor) + 1.4vh)}
   .pair[data-lobby=team] #third{top:calc(var(--floor) + 62px + min(4.5vh - 17px,24px));grid-template-columns:repeat(4,auto);align-items:center}#third span{grid-column:auto;color:var(--soft);margin-right:4px}#third button{background:var(--key)}#third .on{background:var(--lilac)}
   .pair[data-lobby=team]:not(.cut) #box{height:64px;bottom:max(10px,4vh - 14px,env(safe-area-inset-bottom));top:auto;translate:-50% 0}.pair[data-lobby=team] #buttons{flex-direction:row}.pair[data-lobby=team]:not(.cut) #box i{display:none}.pair[data-lobby=team] #box button{min-width:0;padding:0 .4em;font-size:15px}
 }
-@media(max-width:379px){#jacket{font-size:0;gap:0;padding:0 8px}.pair[data-lobby=team] #third span{display:none}}
-@media(max-height:479px) and (min-aspect-ratio:1/1){[data-lobby=team] #box{max-width:33vw}[data-lobby=team]:not(.cut) #box i{display:none}[data-lobby=team] #box button{min-width:0;padding:0 .5em;font-size:min(14px,1.95vw)}}
+@media(max-width:379px){body:not([data-lobby=team]:not(.room)) #jacket{font-size:0;gap:0;padding:0 8px}.pair[data-lobby=team] #third span{display:none}}
+@media(max-height:479px) and (min-aspect-ratio:1/1){[data-lobby=team] #box{max-width:33vw}[data-lobby=team]:not(.cut) #box i{display:none}[data-lobby=team] #box button{min-width:0;padding:0 .5em;font-size:min(14px,1.95vw)}
+  .room #jacket{font-size:0;gap:0;padding:0 8px}.room #nick{width:6.6em}.dressing #poster{--s:min(4.4vw,8.8vh)}.dressing #kits{top:calc(var(--floor) + 5px);font-size:12px}.dressing .grid{margin-top:5px;gap:4px}}
 #race{display:none}.team #race{display:grid;gap:4px;position:relative;padding-bottom:22px}
 #race>i{height:9px;border-radius:3px;background:var(--me);transition:width .3s}#bar1{background:var(--foe)!important}
 #us small,#them small{font-size:.85em;font-weight:400;opacity:.75}#ready.on{background:var(--key);color:var(--lilac)}.room #copy{background:var(--key);color:var(--bone)}.online #order{display:none!important}@media(hover:hover){#them button:hover b{background:#4a4458}.room #box :is(#copy,#ready.on):hover{background:#3b3350}}

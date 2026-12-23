@@ -5,6 +5,7 @@ export const GRACE = 800;            // extra time on the server, so a pick made
 export const SETTLE = 8000;          // longest wait for all screens to finish showing an exchange
 export const EMPTY = 15 * 60 * 1000; // an empty room is deleted after this
 export const swap = a => [a[1], a[0]];
+export const kitName = k => /^[a-z]{2,8}$/.test(k || '') ? k : ''; // only a name, the browsers know what it looks like
 
 export class Room extends DurableObject {
   constructor(ctx, env) {

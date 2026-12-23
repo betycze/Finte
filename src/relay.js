@@ -1,7 +1,7 @@
 // Online team relay, three against three. Six seats, and a bot fences for every seat without a person in it,
 // so nobody waits for a full team or for a lost connection.
 // Secrets kept here: the other team's order until the start, and every pick and call until the reveal.
-import { Room, swap, EMPTY, GRACE, SETTLE } from './room.js';
+import { Room, swap, kitName, EMPTY, GRACE, SETTLE } from './room.js';
 import rules from '../public/rules.js';
 import bots from '../public/bot.js';
 const { RULES, MOVES, TEAM_GATES, newMatch, legal, resolve, cleanNick } = rules, { FOES, botMove, advise } = bots;
@@ -36,11 +36,14 @@ export class Relay extends Room {
   human(i) { return this.person(this.hand(i)); }
   pair(t) { return this.s.order[t].filter(i => this.person(i)).length === 2; } // two friends decide who takes the third bout
   name(i) { const s = this.s.seats[i], low = x => x?.toLowerCase(); return this.person(i) && s.nick || (this.s.seats.some((x, k) => k !== i && this.person(k) && low(x.nick) === low(s.name)) ? SPARE[i] : s.name); }
+  // A team wears one jacket and anyone in it can change it. A team without people has none.
+  kit(t) { return this.s.phase !== 'lobby' || this.people().some(i => this.side(i) === t) ? this.s.kits?.[t] || '' : ''; }
+  dress(t, kit) { (this.s.kits ??= ['', ''])[t] = kitName(kit); }
   tell(make) { for (const i of this.people()) { const m = make(i, this.side(i)); if (m) this.send(i, m); } }
   // Everyone sees their own team first, on the left.
   roster(i) {
     const s = this.s, t = this.side(i), man = id => { const h = this.hand(id); return { id, name: this.name(h), bot: !this.person(h), you: h === i, twice: h !== id }; };
-    return { us: s.order[t].map(man), them: (s.phase === 'lobby' ? [...s.order[1 - t]].sort() : s.order[1 - t]).map(man), bout: s.bout };
+    return { us: s.order[t].map(man), them: (s.phase === 'lobby' ? [...s.order[1 - t]].sort() : s.order[1 - t]).map(man), bout: s.bout, kits: [this.kit(t), this.kit(1 - t)] };
   }
   view(t, match = this.s.match) {
     const s = { ...match, log: match.log.slice(-8) };
@@ -59,6 +62,7 @@ export class Relay extends Room {
     if (i < 0) { server.accept(); server.send('{"t":"full"}'); server.close(4000, 'full'); return new Response(null, { status: 101, webSocket: client }); }
     for (const w of this.sockets(i)) { w.serializeAttachment({ seat: i, old: true }); try { w.close(4001, 'replaced'); } catch { } }
     this.sit(i, key, cleanNick(query.get('n')));
+    if (!this.kit(this.side(i))) this.dress(this.side(i), query.get('c')); // the first one in brings the jacket
     this.ctx.acceptWebSocket(server, ['s' + i]); server.serializeAttachment({ seat: i });
     await this.joined(i);
     return new Response(null, { status: 101, webSocket: client });
@@ -86,7 +90,7 @@ export class Relay extends Room {
 
   // ---------- the match ----------
   async begin() {
-    const s = this.s; s.seats.forEach((x, i) => { if (this.hand(i) === i) x.by = null; });
+    const s = this.s; s.kits = [this.kit(0), this.kit(1)]; s.seats.forEach((x, i) => { if (this.hand(i) === i) x.by = null; });
     Object.assign(s, { phase: 'wait', bout: 0, match: newMatch([0, 0], TEAM_GATES[0]), picks: [null, null] });
     s.seats.forEach(x => { x.ready = x.late = false; });
     await this.save(this.after('round', SETTLE)); // the salute
@@ -151,6 +155,8 @@ export class Relay extends Room {
       await this.save(); this.tell(k => this.lobby(k));
     } else if (s.phase === 'lobby' && m.t === 'nick') {
       me.nick = cleanNick(m.nick); await this.save(); this.tell(k => this.lobby(k));
+    } else if (s.phase === 'lobby' && m.t === 'kit' && kitName(m.kit)) {
+      this.dress(t, m.kit); await this.save(); this.tell(k => this.lobby(k));
     } else if (s.phase === 'lobby' && m.t === 'cross') {
       const to = this.free(1 - t); if (to === undefined) return;
       const { key, nick } = me; s.seats.forEach(x => { x.by = null; }); this.sit(i, null); this.sit(to, key, nick); await this.save(this.people().length ? null : this.after('cleanup', EMPTY));
