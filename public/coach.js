@@ -122,15 +122,42 @@ const coach = (() => {
   }
   // His voice, recorded: a file for each line, named after its first four words. Without the file there is still the bubble.
   const lines = () => [...STORY.flatMap(b => [b.say, b.miss]), ...READ, ...WRONG, LOST, BLIND].filter(Boolean), fileOf = words => words.toLowerCase().replace(/[^a-z ]/g, '').split(' ').slice(0, 4).join('-');
-  const voice = {}; let speech = null, due = null; // due: the line on the screen that has not sounded yet
+  // When each word starts in the recording, in seconds, so it can turn up in the bubble as he says it. 'I lunge, you parry' starts with a laugh and 'And this time' with a sigh.
+  const HEARD = {
+    'youre-late-good-let': [.01, .23, 1.21, 2.02, 2.25, 2.38, 2.79, 2.90], 'heres-the-whole-game': [.17, .55, .69, 1.06, 2.04, 2.14, 2.56, 2.95, 3.07, 4.17, 4.71, 4.81, 5.14, 5.54],
+    'i-lunge-you-parry': [1.42, 1.69, 2.40, 2.69, 3.72, 3.98, 4.14, 4.60, 4.92], 'now-i-wait-with': [.02, .37, .61, .97, 1.21, 1.26, 2.27, 2.68, 3.23],
+    'and-this-time-i': [1.02, 1.24, 1.52, 1.85, 2.02, 2.82, 3.31, 3.71, 4.17], 'parry-stops-a-lunge': [.01, 1.36, 1.90, 2.06, 2.97, 3.11, 3.58, 4.08, 4.14, 4.87, 5.03, 5.61, 6.04, 6.11, 7.07, 7.28, 7.60, 7.68],
+    'i-lunge-again-this': [.01, .16, .68, 1.54, 1.85, 2.36, 2.88], 'i-missed-so-i': [.01, .14, .93, 1.10, 1.17, 1.55, 1.95, 2.64, 2.81, 3.21, 3.33, 4.12, 4.46],
+    'not-bad-here-i': [.01, .37, 1.53, 1.72, 1.85, 2.09, 2.90, 3.33], 'ha-that-was-a': [.02, .83, 1.08, 1.25, 1.32, 2.23, 2.46, 2.75, 3.01, 3.58, 3.86, 4.02, 4.43, 4.58],
+    'nowhere-left-to-run': [.01, .57, .81, .93, 1.84, 2.13, 2.19, 2.65, 3.05, 3.17, 4.04, 4.23, 4.35], 'no-i-lunge-and': [.01, 1.03, 1.22, 2.10, 2.28, 2.40, 2.79, 2.92, 2.98, 4.16, 4.36, 4.89, 4.97],
+    'look-at-me-not': [.01, .39, .51, 1.02, 1.42, 1.62, 1.68, 2.73, 2.87, 3.62, 4.16, 4.32, 4.46], 'it-twitches-thats-a': [.01, .24, 1.25, 1.45, 1.51, 2.12, 2.33, 3.38, 3.61, 4.26, 4.50, 4.89, 5.23, 5.43, 6.46, 6.81],
+    'one-again': [.02, 1.07], 'two-once-more': [.01, 1.04, 1.48],
+    'it-twitched-that-was': [.01, .27, 1.34, 1.52, 1.66, 1.72, 2.37, 2.61], 'it-didnt-twitch-i': [.01, .18, .48, 1.58, 1.68, 1.93, 2.07, 2.94, 3.39],
+    'three-seconds-a-coat': [.01, .30, 1.45, 1.50, 1.91, 2.25, 2.40, 2.55], 'so-you-can-read': [.01, .27, .46, .69, 1.06, 1.12, 2.33, 2.58, 2.77],
+    'out-there-nobody-shows': [.00, .23, .94, 1.52, 1.90, 1.99, 2.83, 3.01, 3.42, 3.60, 3.71], 'first-to-three-when': [.01, .45, .58, 1.59, 1.78, 1.95, 2.21, 2.62, 3.01, 3.51, 3.86, 3.98, 4.49, 5.22, 5.67],
+    'mine-look-at-the': [.01, .96, 1.30, 1.42, 1.47, 1.93, 3.02, 3.23, 3.42, 3.52, 3.83, 4.30, 4.62, 4.81, 5.04], 'mine-you-never-saw': [.02, 1.01, 1.35, 1.56, 1.92, 2.17, 3.01, 3.38, 3.48, 4.30, 4.54, 4.92, 5.11, 5.22, 5.44],
+    'you-read-me-not': [.01, .38, .80, 1.50, 1.75], 'now-go-up-there': [.02, .35, .80, .98, 1.33, 1.70, 2.25, 2.46],
+  };
+  const voice = {}, spans = bubble.firstElementChild.children; let speech = null, due = null, shown = 0; // due: the line that has not sounded yet. shown: how many of its words are in the bubble
   function learn(words) { const n = fileOf(words); voice[n] ??= fetch(`voice/baldo/${n}.mp3`).then(r => r.arrayBuffer()).then(b => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b)).then(b => { voice[n] = b; }).catch(() => { voice[n] = null; }); }
+  function show(n = spans.length) { while (shown < n) spans[shown++].className = 'on'; bubble.classList.toggle('mute', !shown); }
   function hush() { due = null; if (!speech) return; const { src, vol } = speech, t = ac.currentTime; speech = null; vol.gain.setTargetAtTime(0, t, .04); src.stop(t + .3); }
-  function sound(dt) { // every frame, so a line that is still loading comes a moment later, but not after a second and a half
-    if (!soundOn || phase === 'reveal') hush(); if (!due) return;
-    const b = voice[fileOf(due.words)]; if (!(b instanceof AudioBuffer) || !audible()) { if ((due.waited += dt) > 1.5) due = null; return; }
-    const src = ac.createBufferSource(), vol = ac.createGain(); src.buffer = b; src.connect(vol).connect(ac.destination); src.start(); speech = { src, vol }; due = null;
+  function sound(dt) { // every frame
+    if (!soundOn || phase === 'reveal') { hush(); show(); }
+    if (due) {
+      const n = fileOf(due), b = voice[n]; waited += dt;
+      if (b instanceof AudioBuffer && audible()) { const src = ac.createBufferSource(), vol = ac.createGain(); src.buffer = b; src.connect(vol).connect(ac.destination); src.start(); speech = { src, vol, at: ac.currentTime, words: HEARD[n] }; due = null; waited = 0; }
+      else if (!b || !audible() || waited > 1.2) { due = null; show(); } // no voice, so all of it at once. One that is still loading gets a moment
+    } else if (speech && shown < spans.length) {
+      const t = ac.currentTime - speech.at; waited += dt; if (!speech.words || !t && waited > 1) return show(); // the sound is stuck
+      show(speech.words.filter(w => w < t - (ac.outputLatency || 0) + .03).length);
+    }
   }
-  function speak(words) { hush(); bubble.firstElementChild.textContent = words || ''; bubble.hidden = !words; placed = ''; bubble.style.width = ''; if (words) { due = { words, waited: 0 }; sound(0); } }
+  let waited = 0;
+  function speak(words) {
+    hush(); shown = waited = 0; bubble.firstElementChild.innerHTML = (words || '').split(' ').map(w => `<i>${w}</i>`).join(' '); bubble.hidden = !words; placed = ''; bubble.style.width = '';
+    if (words) { due = words; show(0); sound(0); }
+  }
   function enter(i, words) {
     const was = closeUp() && now.near, wasMasked = now.masked; at = i; now = STORY[i]; mood = now.mood || 'calm'; since = 0; aside = null;
     if (now.lesson) { named = now.lesson; const n = STORY.slice(0, i + 1).filter(b => b.lesson).length; $('chapter').innerHTML = `<small>Lesson ${n}</small>${named}`; match = newMatch([0, 0], 99); right = 0; }
@@ -149,7 +176,8 @@ const coach = (() => {
   }
   function talkFirst(words, m) { mood = m; since = 0; aside = words; open(words, now.near); } // a remark before the same thing is played again
   function next() { // a tap
-    if (since < .35) return; sfx.pick();
+    if (since < .35) return; if (shown < spans.length && !bubble.hidden) return show(); // the first tap is for those who read faster than he talks
+    sfx.pick();
     if (aside) { aside = null; if (match.winner >= 0) match = newMatch([0, 0], now.bout); mood = now.mood || 'calm'; since = 0; open(now.say && now.miss, now.near); } else enter(at + 1);
   }
   function after(r) { // an exchange is over
