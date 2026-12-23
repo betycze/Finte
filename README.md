@@ -9,6 +9,7 @@ A 2D fencing duel in the browser. The better reader wins, not the faster hand.
 - `public/online.js` is the browser side of an online duel: the invite link, sending the pick, reconnecting.
 - `public/kits.js` holds the jackets: six colours, twelve countries, up to three versions of each, and the rule that picks the opponent's version when two look alike.
 - `public/pick.js` is the screen where you pick a jacket and one of five named opponents, in its own colours or in a country jacket. The team relay picks its one jacket for all three right in the line-up.
+- `public/habits.js` shows after a match what your moves gave away and what theirs did. It calls something a habit only from four same moves and 75 %, so chance does not look like one. Not in the team relay or the lessons.
 - `public/turn.js` moves between the start poster, that screen, the line-up of the team relay and the end of a match.
 - `public/music.js` is the menu music, `public/menu.mp3`. The score and the instruments are in `tools/music.cjs`, which writes that file.
 - `public/orders.js` counts wins on the device and gives an order for 10, 25, 50, 100, 250 and 500 of them: the ceremony after the match and the case in the menu. The master's voice is in `public/voice/`, one recording for each order and each short line; when a recording changes, so do the times at the top of `orders.js`.

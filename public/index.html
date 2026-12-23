@@ -33,17 +33,16 @@ try { if (!localStorage.getItem('finte-intro') && !matchMedia('(prefers-reduced-
   </section>
 
   <footer>
+    <div id="habits"></div>
     <div id="log" aria-label="Last exchanges"></div>
     <div id="moves"></div>
     <div id="menu">
       <button id="again" class="main">Rematch</button>
       <button id="order">New order</button>
       <button id="next">New opponent</button>
-      <button id="habits">Show their habits</button>
       <button id="hall" class="main">Enter the hall</button>
       <button id="retake">Again</button>
       <button id="leave">Menu</button>
-      <p id="reveal"></p>
     </div>
   </footer>
   <section id="poster">
@@ -85,6 +84,7 @@ try { if (!localStorage.getItem('finte-intro') && !matchMedia('(prefers-reduced-
 <script src="music.js"></script>
 <script src="turn.js"></script>
 <script src="game.js"></script>
+<script src="habits.js"></script>
 <script src="pick.js"></script>
 <script src="team.js"></script>
 <script src="online.js"></script>

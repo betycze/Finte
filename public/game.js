@@ -201,6 +201,7 @@ let W = 0, H = 0, dpr = 1, floor = 0, base = 1;
 const logo = new Image(), poster = { cut: 0, on: true, floor: 0, base: 1, logo: null, box: null, cords: null };
 const posterFloor = () => H * (choosing ? W < H ? .45 : H < 480 ? .56 : .68 : W > H ? .74 : .66);
 logo.src = 'finte-ink.svg';
+const habitsShown = () => $('habits').querySelector('section')?.getBoundingClientRect();
 function measure() {
   const d = dpr = Math.min(2, devicePixelRatio || 1);
   W = innerWidth; H = innerHeight;
@@ -213,8 +214,9 @@ function measure() {
   }
   const v = $('view').getBoundingClientRect();
   floor = v.bottom - Math.min(46, v.height * .1);
-  const air = H < 480 ? 6 : W > 600 ? (team && phase !== 'end' || tale ? 130 : 70) : team && H < 640 ? 64 : 150; // room for the call above the masks
+  const air = H < 480 ? 6 : W > 600 ? (team && phase !== 'end' || tale ? 130 : 70) : team && H < 640 ? 64 : habitsShown() ? 78 : 150; // room for the call above the masks
   base = Math.min(W / 800, (floor - v.top - air) / 440, 1.25);
+  const panel = W >= H && habitsShown(); if (panel) base = Math.min(base, (W - 2 * panel.right - 16) / 750); // both fencers between the habit panels
   tale?.fit(v);
   draw();
 }
@@ -397,7 +399,7 @@ function draw() {
 }
 
 // ---------- match flow ----------
-const setPhase = p => { document.body.dataset.phase = phase = p; if (p !== 'end') honours.clear(); };
+const setPhase = p => { document.body.dataset.phase = phase = p; if (p !== 'end') { honours.clear(); clearHabits(); } };
 const pop = (el, from, ms) => { if (!calm) el.animate?.([{ transform: `scale(${from})` }, { transform: 'scale(1)' }], { duration: ms, easing: 'cubic-bezier(.2,1.4,.4,1)' }); };
 function say(big, small) {
   if (big) pop($('call').children[0], 1.7, 200);
@@ -482,7 +484,7 @@ function finish() {
   say(won ? 'Won' : 'Lost', won ? `You read them ${match.score.join('–')}.` : `They read you ${match.score[1]}–${match.score[0]}.`);
   if (team) { say(won ? 'Won' : 'Lost', `${won ? 'Your' : 'Their'} team won ${Math.max(...match.score)}–${Math.min(...match.score)}.`); waiting(match.winner).forEach(m => { m.up = 3; }); }
   const first = won ? honours.won() : honours.lost(); if (first) $('call').lastChild.textContent = first; // this win earns an order
-  $('reveal').textContent = ''; $('habits').hidden = false; $('habits').style.display = ''; hud(); measure();
+  showHabits(); hud(); measure();
   if (net?.gone) { net.gone = false; $('call').lastChild.textContent += ' They left.'; }
 }
 
@@ -596,11 +598,6 @@ $('play').onclick = () => { wake(); coach.novice() ? coach.begin() : turn.play()
 $('again').onclick = () => net ? net.again() : team ? startTeam(true) : start(true);
 $('order').onclick = () => turn.order();
 $('next').onclick = () => turn.close(true);
-$('habits').onclick = () => {
-  const h = FOES[foe], line = (t, k) => `${t} they usually ${h[k][0]}. Punish it twice and they switch to ${h[k][1]}.`;
-  $('reveal').textContent = [line('After you hit them,', 'hit'), line('After they hit you,', 'scored'), line('After no touch,', 'quiet'), 'If you retreat twice in a row, expect a feint.'].join('\n');
-  $('habits').style.display = 'none'; measure();
-};
 const showSound = () => { $('sound').textContent = soundOn ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', soundOn); };
 $('sound').onclick = () => { soundOn = !soundOn; wake(); showSound(); try { localStorage.setItem('finte-sound', soundOn ? 'on' : 'off'); } catch { } };
 showSound();
