@@ -126,7 +126,7 @@ const honours = (() => {
     c.restore();
     const now = SAYS.find(([a, b]) => t >= a && t < b); if (!now) return;
     const line = H * (W > H ? .5 : .57) + (FLOOR - mixed(384, 351, q)) * k * z, f = Math.min(W * .125, H * .115), y = W > H ? (line + 18 * k * z + H) / 2 + f * .3 : line + f * 2; // in the dark under the piste
-    c.globalAlpha = Math.min(soft(t, now[0], now[0] + .15), 1 - soft(t, now[1] - .2, now[1])); print(c, now[2], W / 2, y, f, BONE, 'center', 1); c.globalAlpha = 1;
+    c.globalAlpha = Math.min(soft(t, now[0] - .02, now[0] + .05), 1 - soft(t, now[1] - .2, now[1])); print(c, now[2], W / 2, y, f, BONE, 'center', 1); c.globalAlpha = 1;
   }
 
   // Collar to waist, the mask under the arm. The master ties the ribbon from behind.
@@ -169,7 +169,7 @@ const honours = (() => {
   }
   function praise(c, u, n, x, y, size, room, col, side) { // one sentence a line
     const all = PRAISE[n].match(/[^.!]+[.!]/g).map(p => p.trim()); print(c, '', x, y, size, col, side); size *= Math.min(1, room / Math.max(...all.map(p => c.measureText(p).width)));
-    all.forEach((p, i) => { c.globalAlpha = soft(u, LAST - T.near + BEAT[n][i], LAST - T.near + .2 + BEAT[n][i]); print(c, p, x, y + i * size * 1.35, size, col, side); }); c.globalAlpha = 1;
+    all.forEach((p, i) => { c.globalAlpha = soft(u, LAST - T.near + BEAT[n][i] - .02, LAST - T.near + .05 + BEAT[n][i]); print(c, p, x, y + i * size * 1.35, size, col, side); }); c.globalAlpha = 1;
   }
   function mask(c, k) { // from the front, y down
     c.save(); c.beginPath(); c.ellipse(0, 0, 31, 36, 0, 0, 7); c.lineWidth = 3.2; c.strokeStyle = INK; c.stroke(); c.clip(); c.lineCap = 'butt';
