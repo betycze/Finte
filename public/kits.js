@@ -73,7 +73,8 @@ const COLOURS = Object.keys(KITS).filter(k => !KITS[k].flag), COUNTRIES = Object
 // ---------- two kits in one match must never be mistaken for each other ----------
 const apart = (a, b) => { const v = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)); return Math.hypot(v[0] * .55, v[1] * .77, v[2] * .33) * 1.7; };
 const partsOf = k => [k.suit, k.front || k.arms || k.suit, k.legs];
-const unlike = (a, b) => partsOf(a).reduce((n, p, i) => n + apart(p, partsOf(b)[i]), 0) / 3;
+const fromAfar = k => k.thigh && k.pat ? Array(3).fill(mixHex(k.suit, BONE, .5)) : partsOf(k); // diamonds cover the whole kit, half of it is white
+const unlike = (a, b) => partsOf(a).reduce((n, p, i) => n + apart(p, fromAfar(b)[i]), 0) / 3;
 // The kit b as seen by a: unchanged when it differs enough, else all in one of its other colours. The mask keeps its flag.
 function against(a, b) {
   const rank = col => partsOf(a).reduce((n, p) => n + apart(p, col), 0) / 3 + apart(a.main, col);

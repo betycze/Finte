@@ -10,20 +10,21 @@ const FENCERS = [
 const recall = (k, ok, or) => { try { const v = localStorage.getItem(k); return ok(v) ? v : or; } catch { return or; } }, keep = (k, v) => { try { localStorage.setItem(k, v); } catch { } };
 let myKit = recall('finte-kit', v => KITS[v] && v, 'red'), rival = recall('finte-foe', v => v === '?' || FENCERS[v], '0'), theirKit = 'green';
 let rivalKit = recall('finte-foe-kit', v => KITS[v]?.flag && v, ''); // a country for the bot, or '' for its own colours
+let picked = !!recall('finte-foe', v => v, '') || !!rivalKit; // until you have chosen an opponent, the poster shows the green one
 let myNick = cleanNick(recall('finte-nick', v => v, '')); // only friends you play online see it
 let looks = [KITS.red, KITS.green], pickFrom, tab = 0, foeTab = 0, tellKit = () => { };
 
 // Who wears what right now. Scores, lamps and marks take their colours from here too.
 function setLooks() {
   const me = KITS[myKit], solo = !team && !pickFrom && document.body.dataset.lobby !== 'open' && document.body.dataset.lobby !== 'guest' && !net;
-  const them = !solo ? KITS[team ? 'green' : theirKit] : phase === 'start' && !choosing ? KITS.green : rivalKit ? KITS[rivalKit] : phase === 'start' && rival === '?' ? MYSTERY : KITS[FENCERS[phase === 'start' ? rival : foe].kit];
+  const them = !solo ? KITS[team ? 'green' : theirKit] : phase === 'start' && !choosing && !picked ? KITS.green : rivalKit ? KITS[rivalKit] : phase === 'start' && rival === '?' ? MYSTERY : KITS[FENCERS[phase === 'start' ? rival : foe].kit];
   looks = [me, against(me, them)];
   const css = document.documentElement.style;
   ['me', 'foe'].forEach((n, i) => { css.setProperty('--' + n, looks[i].main); css.setProperty('--on-' + n, textOn(looks[i].main)); css.setProperty('--lamp-' + n, swatch(looks[i], 60, 64)); });
 }
 
 function openPick() {
-  const from = document.body.dataset.lobby; pickFrom = from; choosing = true; tab = KITS[myKit].flag ? 1 : 0; foeTab = rivalKit ? 1 : 0;
+  const from = document.body.dataset.lobby; pickFrom = from; choosing = picked = true; tab = KITS[myKit].flag ? 1 : 0; foeTab = rivalKit ? 1 : 0;
   document.body.dataset.lobby = 'pick'; document.body.classList.toggle('jacket', !!from); $('go').textContent = from ? 'Done' : 'Fight'; $('cancel').textContent = 'Menu';
   fencers.forEach(f => { f.q = []; f.tw = { from: { ...f.shown || f.pose }, to: POSES.guard, t0: 0, dur: .3 }; }); duel.t = 0; duel.rest = 1; burst = null; bits = [];
   showPick(); measure(); $('go').focus({ preventScroll: true });
@@ -63,8 +64,6 @@ $('lands').onclick = e => { const k = e.target.dataset.k; if (k) dressRival(k); 
 $('own').onclick = () => { dressRival(''); $('foetabs').lastElementChild.focus({ preventScroll: true }); };
 $('go').onclick = () => { wake(); if (pickFrom) return closePick(); start(false); };
 $('jacket').onclick = () => { wake(); openPick(); };
-
-if (location.hash === '#pick') { history.replaceState(null, '', location.pathname); openPick(); }
 
 function showKits(dt) { duel.t += dt; fencers.forEach(f => animate(f, duel.t, dt)); }
 function drawPickPoster() { // instead of the logo: a bill for the fight

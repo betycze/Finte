@@ -255,13 +255,17 @@ function drawStrip() {
 // Body cords, from the back of each jacket to the scoring box. After Play they drop with the box.
 function drawCords(shift) {
   const { floor: y, base: z, box } = poster, wide = W > H;
-  if (!poster.cut) poster.cords = fencers.map((f, i) => { const p = f.shown || f.pose; return [W / 2 + worldX(i, p.x + p.hx - 26) * z, y - (p.hy + 26) * z]; });
+  if (!poster.cut || !poster.cords) poster.cords = fencers.map((f, i) => { const p = f.shown || f.pose; return [W / 2 + worldX(i, p.x + p.hx - 26) * z, y - (p.hy + 26) * z]; });
   ctx.save(); ctx.translate(0, shift); ctx.lineCap = 'round';
   poster.cords.forEach(([hx, hy], i) => {
     const s = i ? 1 : -1, sway = calm ? 0 : Math.sin(clock * 2.1 + i * 2) * 14 * z, out = s * (wide ? 215 : 90) * z + sway, gx = hx + s * (wide ? 120 : 45) * z, gy = y + H * .02;
     const ex = wide ? (i ? box.right - 6 : box.left + 6) : W / 2 + s * box.width * .36, ey = wide ? box.top + box.height / 2 : box.top + 6;
-    const c = new Path2D(); c.moveTo(hx, hy); c.bezierCurveTo(hx + out, hy + 20 * z, gx + s * 60 * z + sway, y - 70 * z, gx, gy);
-    c.bezierCurveTo(gx - s * 40 * z, y + (ey - y) * .6, ex + (wide ? s * 150 * z : 0), ey - (wide ? 0 : 40 * z), ex, ey);
+    let q = [[hx + out, hy + 20 * z], [gx + s * 60 * z + sway, y - 70 * z], [gx, gy], [gx - s * 40 * z, y + (ey - y) * .6], [ex + (wide ? s * 150 * z : 0), ey - (wide ? 0 : 40 * z)], [ex, ey]];
+    if (turn.loose) { // pulled out of the box: the end whips up and runs back to the jacket
+      const u = turn.loose, k = 1 - (1 - clamp01(u * 2.4)) ** 3, l = z * (1 - clamp01((u - .45) / .55));
+      q = [[150, -40], [210, 150], [290, 30], [330, -30], [370, -10], [372, 26]].map(([a, b], j) => [q[j][0] + (hx + s * a * l - q[j][0]) * k, q[j][1] + (hy + b * l - q[j][1]) * k]);
+    }
+    const c = new Path2D(); c.moveTo(hx, hy); c.bezierCurveTo(...q[0], ...q[1], ...q[2]); c.bezierCurveTo(...q[3], ...q[4], ...q[5]);
     ctx.strokeStyle = '#121016'; ctx.lineWidth = 12 * z; ctx.stroke(c); ctx.strokeStyle = '#f4f3f8'; ctx.lineWidth = 5 * z; ctx.stroke(c);
   });
   ctx.restore();
@@ -274,16 +278,17 @@ function drawPoster() {
     ctx.save(); ctx.translate(0, top ? -shift : shift);
     if (cut) { ctx.beginPath(); ctx.moveTo(0, L); ctx.lineTo(W, R); ctx.lineTo(W, top ? 0 : H); ctx.lineTo(0, top ? 0 : H); ctx.clip(); }
     ctx.fillStyle = '#b9a5ff'; ctx.fillRect(0, 0, W, H); drawFan();
-    if (choosing) drawPickPoster();
+    if (choosing) turn.drawNames(drawPickPoster);
     else if (team) drawTeamPoster();
-    else if (!calm && !logoArt.still) logoArt.draw(ctx, r, dpr, clamp01(cut / .16)); // back to the plain logo before the halves part
+    else if (turn.word) turn.drawWord();
+    else if (!calm && !logoArt.still) logoArt.draw(ctx, r, dpr, turn.closing ? 0 : clamp01(cut / .16)); // back to the plain logo before the halves part
     else if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, r.x, r.y, r.width, r.height);
     ctx.fillStyle = '#121016'; ctx.fillRect(0, y, W, H); team || choosing || drawStrip(); ctx.fillStyle = '#f4f3f8'; ctx.fillRect(0, y - 4 * poster.base, W, 4 * poster.base);
     if (team && W < H) ctx.fillRect(0, team.poster[1][0].y - 2, W, 3); // their line
     ctx.restore();
   }
   team || choosing || drawCords(shift); $('box').style.transform = cut ? `translateY(${shift}px)` : '';
-  if (cut > 0 && open < .5) { // the blade passes: a thin wedge from left to right
+  if (cut > 0 && open < .5 && !turn.closing) { // the blade passes: a thin wedge from left to right
     const a = clamp01(cut / .16), t = H * .012 * (1 - open * 2), x = W * a; ctx.fillStyle = '#f4f3f8';
     ctx.beginPath(); ctx.moveTo(0, L); ctx.lineTo(x, L + (R - L) * a - t); ctx.lineTo(x + t * 5, L + (R - L) * a); ctx.lineTo(x, L + (R - L) * a + t); ctx.fill();
   }
@@ -295,7 +300,7 @@ function draw() {
   const bg = flip ? '#b9a5ff' : '#121016', ink = '#121016', bone = '#f4f3f8';
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
   // while the poster opens, the fencers glide from their place on it to their place in the arena
-  const mix = poster.on ? inOut(poster.cut) : 1, zoom = poster.base + (base - poster.base) * mix, ground0 = poster.floor + (floor - poster.floor) * mix;
+  const mix = poster.on ? poster.mix ?? inOut(poster.cut) : 1, zoom = poster.base + (base - poster.base) * mix, ground0 = poster.floor + (floor - poster.floor) * mix;
   const z = zoom * cam.z, sh = calm ? 0 : shake;
   ctx.save();
   ctx.translate(W / 2 + Math.sin(clock * 91) * sh, ground0 + Math.cos(clock * 77) * sh * .6);
@@ -527,7 +532,7 @@ function greet() {
 }
 
 function frame(dt) {
-  clock += dt; music.update(); if (team) teamFrame(dt);
+  clock += dt; music.update(); turn.tick(dt); if (team) teamFrame(dt);
   if (poster.on && phase !== 'start' && (poster.cut += dt / .6) >= 1) { poster.on = false; document.body.classList.remove('cut'); if (choosing) donePick(); }
   if (phase === 'start') team || (choosing ? showKits(dt) : showDuel(dt));
   else if (phase === 'pick') {
@@ -573,16 +578,17 @@ function frame(dt) {
 // pointerdown reacts on press, not on release; click stays for keyboard focus + Enter
 for (const type of ['pointerdown', 'click']) $('moves').addEventListener(type, e => { const b = e.target.closest('button'); if (b) choose(b.dataset.m); });
 let skipping = false; // the tap that skips the salute must not also pick a move
-addEventListener('pointerdown', e => { skipping = (phase === 'greet' || phase === 'hand') && !net && !e.target.closest('#sound'); if (skipping) newRound(); }, true);
+addEventListener('pointerdown', e => { if (turn.on && !e.target.closest('#sound')) return turn.skip(); skipping = (phase === 'greet' || phase === 'hand') && !net && !e.target.closest('#sound'); if (skipping) newRound(); }, true);
 addEventListener('keydown', e => {
   skipping = false;
+  if (turn.on && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab') { e.preventDefault(); return turn.skip(); }
   if ((phase === 'greet' || phase === 'hand') && !net && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab') { e.preventDefault(); return newRound(); }
   if (KEYS[e.key] && phase === 'pick') { e.preventDefault(); if (!e.repeat) choose(KEYS[e.key]); }
 });
-$('play').onclick = () => openPick();
+$('play').onclick = () => { wake(); turn.play(); };
 $('again').onclick = () => net ? net.again() : team ? startTeam(true) : start(true);
 $('order').onclick = () => { location.hash = 'team'; location.reload(); };
-$('next').onclick = () => { location.hash = 'pick'; location.reload(); };
+$('next').onclick = () => turn.close(true);
 $('habits').onclick = () => {
   const h = FOES[foe], line = (t, k) => `${t} they usually ${h[k][0]}. Punish it twice and they switch to ${h[k][1]}.`;
   $('reveal').textContent = [line('After you hit them,', 'hit'), line('After they hit you,', 'scored'), line('After no touch,', 'quiet'), 'If you retreat twice in a row, expect a feint.'].join('\n');

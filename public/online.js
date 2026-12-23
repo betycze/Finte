@@ -5,10 +5,11 @@
   let kind = params.has('t') ? 'relay' : 'duel'; // ?d=code is a duel, ?t=code a team relay
   const given = params.get(kind === 'relay' ? 't' : 'd') || '';
   let code = /^[a-z0-9]{8}$/.test(given) ? given : null;
-  let ws = null, key = '', n = 0, due = 0, ended = false, tries = 0, beat = 0, silent = 0, joined = false;
+  let ws = null, key = '', n = 0, due = 0, ended = false, tries = 0, beat = 0, silent = 0, joined = false, bye = false;
 
   const send = m => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
   function connect() {
+    if (bye) return;
     clearTimeout(beat);
     if (ws) { ws.onclose = null; ws.close(); }
     const sock = ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/${kind}/${code}?k=${key}&c=${myKit}&n=${encodeURIComponent(myNick)}`);
@@ -166,7 +167,13 @@
   const touch = matchMedia('(pointer: coarse)').matches, label = touch && navigator.share ? 'Send link' : 'Copy link';
   $('copy').textContent = label;
   const home = () => { if (joined || window.net) send({ t: 'leave' }); location.href = location.pathname; };
-  $('leave').onclick = home; $('cancel').onclick = () => choosing ? closePick() : home();
+  $('leave').onclick = () => { // after a match the poster shuts first; coming from a friend's link, the page then starts afresh
+    if (turn.on) return;
+    if (!team && !joined && !window.net) return turn.close();
+    send({ t: 'leave' }); bye = true; ws = null; window.net = null; team = null; delete document.body.dataset.lobby; document.body.classList.remove('team', 'room', 'online', 'gone');
+    turn.close(false, () => { location.href = location.pathname; });
+  };
+  $('cancel').onclick = () => !choosing ? home() : pickFrom ? closePick() : turn.back();
   $('third').onclick = e => { const b = e.target.closest('button'); if (b) { wake(); sfx.pick(); lineup.third(b.dataset.id === '' ? null : +b.dataset.id); } };
   let typing = 0; const tellNick = () => { clearTimeout(typing); if (joined && phase === 'start') send({ t: 'nick', nick: myNick }); };
   $('nick').value = myNick;
