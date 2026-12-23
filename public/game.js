@@ -323,10 +323,7 @@ function draw() {
   if (poster.on) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawPoster(); ctx.restore(); }
 
   if (team) drawSquad(zoom, ground0, bg, flip);
-  const cols = [
-    { suit: ink, armF: ink, armB: ink, legs: ink, shin: ink, shoe: bone, light: bone },
-    { suit: ink, armF: ink, armB: ink, legs: bone, shin: ink, shoe: ink, light: bone, pat: lilacBands },
-  ].map((c, i) => flip ? c : dress(looks[i], i ? -1 : 1)); // at the moment of a hit only two shapes are left
+  const cols = looks.map((k, i) => (flip ? inkPrint : dress)(k, i ? -1 : 1)); // at the moment of a hit the colours go, the pattern stays
   const lead = scene && scene.r.points[1] ? [0, 1] : [1, 0];
   for (const i of team && phase === 'start' ? [] : lead) {
     const f = fencers[i], p = { ...f.pose }, off = team && ringOffset(i, zoom, ground0);
@@ -372,7 +369,7 @@ function draw() {
       for (let j = 0; j < 16; j++) { const q = j * .3927 + .2, r = j % 2 ? R * .34 : R * (j % 4 ? .72 : 1); ctx.lineTo(burst.x + Math.cos(q) * r, burst.y + Math.sin(q) * r); }
       ctx.fill();
     };
-    if (poster.on) star(R * 1.45, ink);
+    if (poster.on || flip) star(R * (flip ? 1.28 : 1.45), ink); // or it is lost on a white jacket
     star(R, bone);
   }
   if (spark && spark.t < .16) {
