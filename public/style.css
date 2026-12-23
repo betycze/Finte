@@ -106,7 +106,7 @@ body:not([data-lobby]) :is(#status,#copy,#fight,#cancel,#ready,#invite,#us,#them
 @media(max-width:600px) and (max-height:640px){.team:is([data-phase=hand],[data-phase=end]) #sound{display:none}.team #count{font-size:52px;top:0!important}.team:not([data-phase=end]) #call{top:0!important}.team:not([data-phase=end]) #call strong{font-size:52px}}
 @media(max-height:479px){.team:not([data-phase=pick]) #race{display:none}.team:not([data-phase=end]) #call{top:-52px!important}.team #count{top:-4px!important}#moves button[data-calls]:not([data-calls=""])::after{top:-13px;right:-4px;height:20px;line-height:20px}}
 body.cut #poster{display:block;pointer-events:none}body.cut #poster>:not(#box){visibility:hidden}
-body.turning #poster{pointer-events:none}.turning #buttons{flex-shrink:1;overflow:hidden}.turning #poster>p{opacity:0;transition:opacity .15s}
+body.turning #poster{pointer-events:none}.turning #buttons{flex-shrink:1;overflow:hidden}.turning #poster>p{opacity:0;transition:opacity .3s}
 body:is(.cut,.lamps) #box i{box-shadow:0 0 0 .13em var(--me)}body:is(.cut,.lamps) #box i:last-child{box-shadow:0 0 0 .13em var(--foe)}
 [data-phase=greet] :is(header,#moves,#sound){animation:in .3s .3s backwards}@keyframes in{from{opacity:0}}
 #loader{display:none;position:fixed;inset:0;z-index:9;background:var(--lbg);cursor:pointer;--lbg:var(--lilac);--lfg:var(--ink);--lt:var(--ink)}

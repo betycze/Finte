@@ -283,7 +283,7 @@ function drawPoster() {
     else if (turn.word) turn.drawWord();
     else if (!calm && !logoArt.still) logoArt.draw(ctx, r, dpr, turn.closing ? 0 : clamp01(cut / .16)); // back to the plain logo before the halves part
     else if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, r.x, r.y, r.width, r.height);
-    ctx.fillStyle = '#121016'; ctx.fillRect(0, y, W, H); team || choosing || drawStrip(); ctx.fillStyle = '#f4f3f8'; ctx.fillRect(0, y - 4 * poster.base, W, 4 * poster.base);
+    ctx.fillStyle = '#121016'; ctx.fillRect(0, y, W, H); if (choosing ? turn.strip : !team) { ctx.globalAlpha = turn.strip || 1; drawStrip(); ctx.globalAlpha = 1; } ctx.fillStyle = '#f4f3f8'; ctx.fillRect(0, y - 4 * poster.base, W, 4 * poster.base);
     if (team && W < H) ctx.fillRect(0, team.poster[1][0].y - 2, W, 3); // their line
     ctx.restore();
   }
@@ -604,6 +604,7 @@ function loop(t) { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; i
 function boot(d) { // a match in progress survives a new version of the page
   if (d?.match && d.phase !== 'start' && d.match.winner < 0 && 'pos' in d.match) { match = d.match; foe = d.foe; newRound(); }
   setLooks(); hud(); measure(); requestAnimationFrame(loop);
+  setTimeout(() => { if (phase === 'start' && !choosing && !turn.on) showPick(); }, 700); // paint the small pictures ahead, or the way to them stutters
   logo.onload = () => { if (phase === 'start') draw(); };
   addEventListener('resize', measure); new ResizeObserver(measure).observe($('view'));
 }
