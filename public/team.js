@@ -28,7 +28,7 @@ function openTeam(crew = newTeam()) {
 }
 function closeTeam() { // back to the logo
   team = null; delete document.body.dataset.lobby; document.body.classList.remove('team');
-  duel.t = 0; duel.by = 1; duel.hit = true; fencers.forEach(f => { f.q = []; f.tw = null; f.pose = { ...POSES.guard }; }); setLooks(); measure();
+  duel.t = 0; duel.by = 1; duel.hit = true; duel.rest = 0; fencers.forEach(f => { f.trail = []; f.q = []; f.tw = null; f.pose = { ...POSES.guard }; }); setLooks(); measure();
 }
 function freshOrder() { // the same people, but the opponents line up anew
   team.sides.flat().forEach(m => { m.call = m.from = m.was = null; m.up = 0; });

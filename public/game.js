@@ -284,7 +284,7 @@ function drawPoster() {
     else if (!calm && !logoArt.still) logoArt.draw(ctx, r, dpr, turn.closing ? 0 : clamp01(cut / .16)); // back to the plain logo before the halves part
     else if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, r.x, r.y, r.width, r.height);
     ctx.fillStyle = '#121016'; ctx.fillRect(0, y, W, H); if (choosing || team ? turn.strip : true) { ctx.globalAlpha = turn.strip || 1; drawStrip(); ctx.globalAlpha = 1; } ctx.fillStyle = '#f4f3f8'; ctx.fillRect(0, y - 4 * poster.base, W, 4 * poster.base);
-    if (team && W < H && !turn.closing) ctx.fillRect(0, team.poster[1][0].y - 2, W, 3); // their line
+    if (team && W < H && !turn.closing) { const k = 1 - turn.strip; ctx.fillRect(W * (1 - k), team.poster[1][0].y - 2, W * k, 3); } // their line, drawn from their side
     ctx.restore();
   }
   team || choosing || drawCords(shift); $('box').style.transform = cut ? `translateY(${shift}px)` : '';

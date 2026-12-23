@@ -55,7 +55,7 @@ const turn = (() => {
   }
   function done() {
     const far = way > 0; way = 0; march = null; tiles.forEach(a => a.cancel()); tiles = []; word = null; document.body.classList.remove('turning'); measure();
-    if (!far) { $('play').focus({ preventScroll: true }); logoArt.seek(9); sfx.clink(); shake = 4; }
+    if (!far) { if (relay) fencers.forEach(f => { f.tw = null; f.pose = { ...POSES.guard }; }); $('play').focus({ preventScroll: true }); logoArt.seek(9); sfx.clink(); shake = 4; }
     else if (relay) $('ready').focus({ preventScroll: true });
   }
 
@@ -63,7 +63,7 @@ const turn = (() => {
   const RUN = [.3, 1.4], MIX = [1.45, 2.05], SET = .25, RUSH = { ...POSES.guard, lean: 14, bl: -35 }, LEAP = { ...POSES.hop, x: 0, fy: 40, by: 52, bl: 40 }; // seconds after New order: running, changing places, and the salute
   // Team relay from the menu, and back. The pair on the poster are two of the six, the others come from outside.
   function gather() {
-    const crew = team || newTeam(), green = [KITS[myKit], against(KITS[myKit], KITS.green)], from = new Map(), z = poster.base * .85;
+    const crew = team || newTeam(), green = [KITS[myKit], against(KITS[myKit], KITS.green)], from = new Map(), z = poster.base * .85, far = 340 * z; // so far out that not even a blade shows
     if (!team) { // where will they stand? The page knows once it has the line-up
       team = crew; document.body.dataset.lobby = 'team'; document.body.classList.add('team'); lineUp(); teamPlaces();
       team = null; delete document.body.dataset.lobby; document.body.classList.remove('team');
@@ -71,7 +71,7 @@ const turn = (() => {
     const before = against(KITS[myKit], foeKit(false)), stranger = before.name !== green[1].name || before.look !== green[1].look; // an opponent in other colours leaves, he is not in their team
     crew.sides.forEach((side, t) => side.forEach((m, j) => {
       const s = t ? crew.shown.indexOf(m) : j, back = t ? s : 2 - s; // how far behind the first one
-      if (back || t && stranger) from.set(m, { x: t ? W + 90 + back * 150 * z : -90 - back * 150 * z, z, out: true, pose: POSES.guard, at: .3 });
+      if (back || t && stranger) from.set(m, { x: t ? W + far + back * 150 * z : -far - back * 150 * z, z, out: true, pose: POSES.guard, at: .3 });
       else if (way < 0) from.set(m, { x: W / 2 + worldX(t, 0) * poster.base, z: poster.base, pose: POSES.guard, at: SWAP, pair: true });
       else m.first = true;
     }));
