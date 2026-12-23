@@ -74,8 +74,8 @@ const honours = (() => {
   const T = { from: 1.35, kneel: 3.2, right: 5, left: 6.55, rise: 8.15, near: 9.4 }; // seconds: the cut from the arena; the knee goes down; the blade on one shoulder, on the other; up; the close-up
   // What the master says: [from, to, words, recording]. The last line depends on the order and is said while he ties the ribbon.
   const SAYS = [[3, 4.4, 'Kneel!', 'kneel'], [T.right, 6.5, 'For the hand.', 'hand'], [T.left, 8.05, 'For the lie!', 'lie'], [T.rise, T.near - .15, 'Rise.', 'rise']], LAST = T.near + .5;
-  const PRAISE = ['Ten believed you. It’s a start.', 'Twenty-five. They should know better by now.', 'Fifty. They watch your hand now. Good.', 'A hundred believed you. I almost did.', 'They never saw your face. They never will.', 'Five hundred. I have nothing left to teach you.'],
-    BEAT = [[1.3, 2.82], [0, 2.06], [.18, 1.56, 3.68], [0, 2.55], [2, 4.15], [0, 2.1]], LONG = [3.65, 4.05, 4.6, 3.75, 5.67, 6]; // seconds into the recording: where each sentence begins, and where he is done
+  const PRAISE = ['Ten believed you. It’s a start.', 'Twenty-five. They should know better by now.', 'Fifty. They watch your hand now. Good.', 'A hundred believed you. I almost did.', 'They never saw your face. They never will.', 'Five hundred. I have nothing left to teach you. You are a Finte!'],
+    BEAT = [[1.3, 2.82], [0, 2.06], [.18, 1.56, 3.68], [0, 2.55], [2, 4.15], [0, 2.1, 4.46]], LONG = [3.65, 4.05, 4.6, 3.75, 5.67, 6]; // seconds into the recording: where each sentence begins, and where he is done
   const light = () => LAST + LONG[n] + .5; // the hall lights up and it waits for you
   const WAIT = 1.9, STOW = 2.3, CUT = .13; // seconds: the result stays on the screen first; the order goes into the case; half a cut
   const MASTER = { suit: '#2b2733', legs: '#2b2733', shin: BONE, shoe: '#17141d', pat: (c, part) => { if (part === 'body') { c.fillStyle = LILAC; c.fillRect(-3, -60, 5, 220); } } };
@@ -163,12 +163,12 @@ const honours = (() => {
     if (wide) { const X = x + 410 * k; print(c, one, X, 330 * k + d, 88 * k, INK, 'left', 1); print(c, two, X, 436 * k + d, 116 * k, INK, 'left', 1); print(c, AT[n] + ' wins', X + 4, 492 * k + d, Math.max(14, 30 * k), INK, 'left'); c.globalAlpha = 1; praise(c, u, n, X + 4, 580 * k, Math.max(16, 34 * k), W - X - 24, INK, 'left'); }
     c.globalAlpha = 1;
     if (!wide) {
-      c.fillStyle = INK; c.fillRect(0, pane, W, H); c.fillStyle = BONE; c.fillRect(0, pane - 2, W, 4); c.globalAlpha = soft(u, 1.2, 1.55); const f = Math.min(W * .17, H * .075), Y = pane + (H - pane) * .3, m = Math.min(19, H * .026);
-      print(c, one, W / 2, Y - f * .35 + d, f, BONE, 'center', 1); print(c, two, W / 2, Y + f * .65 + d, f, BONE, 'center', 1); print(c, AT[n] + ' wins', W / 2, Y + f * 1.25 + d, 16, BONE, 'center'); c.globalAlpha = 1; praise(c, u, n, W / 2, Y + f * 1.25 + 16 + m * 1.35, m, W - 40, BONE, 'center');
+      c.fillStyle = INK; c.fillRect(0, pane, W, H); c.fillStyle = BONE; c.fillRect(0, pane - 2, W, 4); c.globalAlpha = soft(u, 1.2, 1.55); const f = Math.min(W * .17, H * .075), Y = pane + (H - pane) * .27, m = Math.min(19, H * .025);
+      print(c, one, W / 2, Y - f * .35 + d, f, BONE, 'center', 1); print(c, two, W / 2, Y + f * .65 + d, f, BONE, 'center', 1); print(c, AT[n] + ' wins', W / 2, Y + f * 1.25 + d, 16, BONE, 'center'); c.globalAlpha = 1; praise(c, u, n, W / 2, Y + f * 1.25 + 12 + m * 1.35, m, W - 40, BONE, 'center');
     }
   }
   function praise(c, u, n, x, y, size, room, col, side) { // one sentence a line
-    const all = PRAISE[n].match(/[^.]+\./g).map(p => p.trim()); print(c, '', x, y, size, col, side); size *= Math.min(1, room / Math.max(...all.map(p => c.measureText(p).width)));
+    const all = PRAISE[n].match(/[^.!]+[.!]/g).map(p => p.trim()); print(c, '', x, y, size, col, side); size *= Math.min(1, room / Math.max(...all.map(p => c.measureText(p).width)));
     all.forEach((p, i) => { c.globalAlpha = soft(u, LAST - T.near + BEAT[n][i], LAST - T.near + .2 + BEAT[n][i]); print(c, p, x, y + i * size * 1.35, size, col, side); }); c.globalAlpha = 1;
   }
   function mask(c, k) { // from the front, y down
