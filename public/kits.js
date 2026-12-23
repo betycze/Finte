@@ -65,7 +65,7 @@ const KITS = {
     else for (let j = 0; j < 7; j++) for (let i = -1; i < 2; i++) star(c, BONE, i * 24 + (j % 2 ? 12 : 0), -18 + j * 23, 7);
   } }),
   br: kit('Brazil', '#12a04a', { flag: 'br', arms: '#ffdc1f', shin: '#ffdc1f', more: ['#ffdc1f', BONE], pat: onBody(c => { poly(c, '#ffdc1f', [[-34, 54], [1, 110], [36, 54], [1, -2]]); disc(c, '#22388f', 1, 54, 17); }) }),
-  jp: kit('Japan', BONE, { flag: 'jp', main: '#c8102e', shoe: '#c8102e', more: ['#c8102e', '#8a80a6'], pat: (c, part) => part === 'limb' ? box(c, '#c8102e', 40, -40, 12, 80) : disc(c, '#c8102e', 2, 66, 25) }),
+  jp: kit('Japan', BONE, { flag: 'jp', shoe: '#c8102e', more: ['#c8102e', '#8a80a6'], pat: (c, part) => part === 'limb' ? box(c, '#c8102e', 40, -40, 12, 80) : disc(c, '#c8102e', 2, 66, 25) }),
 };
 const MYSTERY = kit('?', '#4a4458', { main: '#a9a3b8', shoe: '#6d6485', light: '#8a80a6' }); // an opponent not yet known
 

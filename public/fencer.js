@@ -76,7 +76,7 @@ function drawFencer(c, p, col, pin) {
   c.beginPath(); c.ellipse(0, 0, 31, 36, 0, 0, 7); edge(); fill(col.suit);
   c.save(); c.clip();
   c.beginPath(); c.moveTo(4, 40); c.lineTo(-3, -40); c.lineTo(50, -40); c.lineTo(50, 40); c.closePath();
-  if (col.flag) { c.save(); c.scale(col.face || 1, -1); FLAGS[col.flag](c, 64, 74); c.restore(); } else fill(col.light);
+  if (col.flag) { c.save(); c.scale(1, -1); FLAGS[col.flag](c, 64, 74); c.restore(); } else fill(col.light);
   c.lineWidth = 2.6; c.strokeStyle = col.gap; c.beginPath();
   c.moveTo(4, 40); c.lineTo(-3, -40);
   c.save(); c.beginPath(); c.moveTo(4, 40); c.lineTo(-3, -40); c.lineTo(50, -40); c.lineTo(50, 40); c.clip();
