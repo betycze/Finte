@@ -9,20 +9,21 @@ const FENCERS = [
 ];
 const recall = (k, ok, or) => { try { const v = localStorage.getItem(k); return ok(v) ? v : or; } catch { return or; } }, keep = (k, v) => { try { localStorage.setItem(k, v); } catch { } };
 let myKit = recall('finte-kit', v => KITS[v] && v, 'red'), rival = recall('finte-foe', v => v === '?' || FENCERS[v], '0'), theirKit = 'green';
+let rivalKit = recall('finte-foe-kit', v => KITS[v]?.flag && v, ''); // a country for the bot, or '' for its own colours
 let myNick = cleanNick(recall('finte-nick', v => v, '')); // only friends you play online see it
-let looks = [KITS.red, KITS.green], pickFrom, tab = 0, tellKit = () => { };
+let looks = [KITS.red, KITS.green], pickFrom, tab = 0, foeTab = 0, tellKit = () => { };
 
 // Who wears what right now. Scores, lamps and marks take their colours from here too.
 function setLooks() {
   const me = KITS[myKit], solo = !team && !pickFrom && document.body.dataset.lobby !== 'open' && document.body.dataset.lobby !== 'guest' && !net;
-  const them = !solo ? KITS[team ? 'green' : theirKit] : phase === 'start' && !choosing ? KITS.green : phase === 'start' && rival === '?' ? MYSTERY : KITS[FENCERS[phase === 'start' ? rival : foe].kit];
+  const them = !solo ? KITS[team ? 'green' : theirKit] : phase === 'start' && !choosing ? KITS.green : rivalKit ? KITS[rivalKit] : phase === 'start' && rival === '?' ? MYSTERY : KITS[FENCERS[phase === 'start' ? rival : foe].kit];
   looks = [me, against(me, them)];
   const css = document.documentElement.style;
   ['me', 'foe'].forEach((n, i) => { css.setProperty('--' + n, looks[i].main); css.setProperty('--on-' + n, textOn(looks[i].main)); css.setProperty('--lamp-' + n, swatch(looks[i], 60, 64)); });
 }
 
 function openPick() {
-  const from = document.body.dataset.lobby; pickFrom = from; choosing = true; tab = KITS[myKit].flag ? 1 : 0;
+  const from = document.body.dataset.lobby; pickFrom = from; choosing = true; tab = KITS[myKit].flag ? 1 : 0; foeTab = rivalKit ? 1 : 0;
   document.body.dataset.lobby = 'pick'; document.body.classList.toggle('jacket', !!from); $('go').textContent = from ? 'Done' : 'Fight'; $('cancel').textContent = 'Menu';
   fencers.forEach(f => { f.q = []; f.tw = { from: { ...f.shown || f.pose }, to: POSES.guard, t0: 0, dur: .3 }; }); duel.t = 0; duel.rest = 1; burst = null; bits = [];
   showPick(); measure(); $('go').focus({ preventScroll: true });
@@ -33,22 +34,33 @@ function closePick() {
   if (from) document.body.dataset.lobby = from;
   pickFrom = undefined; setLooks(); measure();
 }
+function showTabs(el, on) { [...el.children].forEach((b, i) => { b.classList.toggle('on', i === on); b.setAttribute('aria-pressed', i === on); }); }
+function showSwatches(grid, list, flags) {
+  grid.classList.toggle('flags', flags);
+  if (grid.dataset.list === '' + list) return;
+  grid.dataset.list = list; grid.innerHTML = list.map(k => `<button data-k="${k}" aria-label="${KITS[k].name}" title="${KITS[k].name}"></button>`).join('');
+  [...grid.children].forEach(b => { b.style.backgroundImage = swatch(KITS[b.dataset.k], 64, flags ? 45 : 64); });
+}
 function showPick() {
-  const list = tab ? COUNTRIES : COLOURS, grid = $('kits').lastElementChild, foes = $('foes').lastElementChild;
-  [...$('tabs').children].forEach((b, i) => { b.classList.toggle('on', i === tab); b.setAttribute('aria-pressed', i === tab); });
-  grid.classList.toggle('flags', !!tab);
-  if (grid.dataset.tab !== '' + tab) { grid.dataset.tab = tab; grid.innerHTML = list.map(k => `<button data-k="${k}" aria-label="${KITS[k].name}" title="${KITS[k].name}"></button>`).join(''); [...grid.children].forEach(b => { b.style.backgroundImage = swatch(KITS[b.dataset.k], 64, tab ? 45 : 64); }); }
+  const grid = $('kits').lastElementChild, foes = $('rivals'), lands = $('lands');
+  showTabs($('tabs'), tab); showSwatches(grid, tab ? COUNTRIES : COLOURS, !!tab);
+  showTabs($('foetabs'), foeTab); showSwatches(lands, COUNTRIES, true);
+  foes.hidden = !!foeTab; lands.hidden = !foeTab; $('own').hidden = !rivalKit;
   if (!foes.children.length) {
     foes.innerHTML = [...FENCERS.map((f, i) => `<button data-k="${i}"><b></b>${f.name.slice(4)}</button>`), '<button data-k="?"><b>?</b>Surprise</button>'].join('');
     FENCERS.forEach((f, i) => { foes.children[i].firstChild.style.backgroundImage = portrait(KITS[f.kit]); });
   }
-  for (const [el, v] of [[grid, myKit], [foes, rival]]) [...el.children].forEach(b => { b.classList.toggle('on', b.dataset.k === v); b.setAttribute('aria-pressed', b.dataset.k === v); });
+  for (const [el, v] of [[grid, myKit], [foes, rival], [lands, rivalKit]]) [...el.children].forEach(b => { b.classList.toggle('on', b.dataset.k === v); b.setAttribute('aria-pressed', b.dataset.k === v); });
   setLooks();
 }
 const nudge = i => { sfx.pick(); wobble(i, 9); }; // the one who changed shakes the blade
 $('tabs').onclick = e => { const i = [...$('tabs').children].indexOf(e.target); if (i >= 0) { tab = i; showPick(); } };
 $('kits').lastElementChild.onclick = e => { const k = e.target.dataset.k; if (k) { myKit = k; keep('finte-kit', k); tellKit(); nudge(0); showPick(); } };
-$('foes').lastElementChild.onclick = e => { const b = e.target.closest('button'); if (b) { rival = b.dataset.k; keep('finte-foe', rival); nudge(1); showPick(); } };
+$('rivals').onclick = e => { const b = e.target.closest('button'); if (b) { rival = b.dataset.k; keep('finte-foe', rival); nudge(1); showPick(); } };
+$('foetabs').onclick = e => { const i = [...$('foetabs').children].indexOf(e.target); if (i >= 0) { foeTab = i; showPick(); } };
+const dressRival = k => { rivalKit = k; keep('finte-foe-kit', k); nudge(1); showPick(); };
+$('lands').onclick = e => { const k = e.target.dataset.k; if (k) dressRival(k); };
+$('own').onclick = () => { dressRival(''); $('foetabs').lastElementChild.focus({ preventScroll: true }); };
 $('go').onclick = () => { wake(); if (pickFrom) return closePick(); start(false); };
 $('jacket').onclick = () => { wake(); openPick(); };
 

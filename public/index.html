@@ -48,8 +48,8 @@ try { if (!localStorage.getItem('finte-intro') && !matchMedia('(prefers-reduced-
     <p>Pick in secret. Reveal at once. First to five.</p>
     <button id="replay" aria-label="Finte. Play the intro again"></button>
     <div id="us"></div><div id="them"></div>
-    <div id="kits"><div id="tabs"><button>Colours</button><button>Countries</button></div><div class="grid" role="group" aria-label="Your jacket"></div></div>
-    <div id="foes"><p>Your opponent</p><div class="grid" role="group" aria-label="Your opponent"></div></div>
+    <div id="kits"><div id="tabs" class="tabs"><button>Colours</button><button>Countries</button></div><div class="grid" role="group" aria-label="Your jacket"></div></div>
+    <div id="foes"><div class="tabs"><div id="foetabs" class="tabs"><button>Opponent</button><button>Country</button></div><button id="own" aria-label="Opponent's own colours">Reset</button></div><div id="rivals" class="grid" role="group" aria-label="Your opponent"></div><div id="lands" class="grid" role="group" aria-label="Your opponent's country"></div></div>
     <div id="third" role="group" aria-label="Third fencer"></div>
     <div id="self"><input id="nick" maxlength="12" placeholder="Your nick" aria-label="Your nick" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button id="jacket" aria-label="Your jacket"><i></i>Your jacket</button></div>
     <div id="box">
