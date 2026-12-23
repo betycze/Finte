@@ -27,6 +27,7 @@
   }
   // Nothing more will come: say why and offer the way back.
   function stop(why) {
+    if (turn.on) turn.skip();
     ended = true;
     if (phase === 'start') { if (dressing) closeDress(); team = null; document.body.classList.remove('team', 'room'); say2(why); lobby('dead'); } else { setPhase('end'); say('', why); left(); hud(); measure(); }
   }
@@ -70,6 +71,12 @@
     Object.assign(cam, { x: 0, tx: 0, z: 1, tz: 1, want: 1 }); ground = 0; scene = null; spark = null; ended = false; say('', '');
     poster.on = true; poster.cut = 0; setPhase('start'); showRoom(m);
   }
+  // A friend's link: the same way in as from the menu. Whatever the server says meanwhile waits for the line-up.
+  let coming = null;
+  function comeIn(m) {
+    coming = m; const before = looks; roster(m.r); const crew = team; crew.shown = crew.sides[1]; setLooks(); crew.looks = looks; team = null; looks = before;
+    turn.join(crew, () => { const now = coming; coming = null; team = crew; looks = crew.looks; showRoom(now); });
+  }
   function showRoom(m) {
     roster(m.r); team.bout = 0; team.swap = 1; team.shown = team.sides[1]; Object.values(team.men).forEach(x => { x.call = null; x.up = 0; x.from = x.was = null; });
     amReady = m.you; const me = [...m.r.us].find(x => x.you).name;
@@ -83,8 +90,9 @@
   }
   function onRelay(m) {
     joined = true;
+    if (coming) { if (m.t === 'room') { coming = m; return; } turn.skip(); }
     if (m.t === 'room') {
-      if (phase === 'start') return showRoom(m);
+      if (phase === 'start') return team || turn.on || calm || document.documentElement.classList.contains('loading') ? showRoom(m) : comeIn(m);
       if (phase !== 'end') { ended = true; match.winner = Math.max(match.winner, 0); setPhase('end'); } // it ended while this screen was away
       latest = m; if (m.people > 1) small('They are setting a new order.'); if (wantsAgain) toLobby();
       return;
@@ -166,7 +174,7 @@
       await navigator.clipboard.writeText(link()); done('Copied');
     } catch (e) { if (e?.name === 'AbortError') return; if (team) return done('See address bar'); const r = document.createRange(); r.selectNodeContents($('link')); getSelection().removeAllRanges(); getSelection().addRange(r); done('Copy it here'); }
   };
-  $('fight').onclick = () => { wake(); lobby('open'); say2('Connecting…'); sit(); };
+  $('fight').onclick = () => { wake(); if (ws) return; say2('Connecting…'); sit(); };
   const touch = matchMedia('(pointer: coarse)').matches, label = touch && navigator.share ? 'Send link' : 'Copy link';
   $('copy').textContent = label;
   // Out of the room for good, without loading the page again, so the way back to the menu can be shown.

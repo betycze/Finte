@@ -20,20 +20,20 @@ const turn = (() => {
   const place = () => ({ floor: poster.floor, base: poster.base, box: poster.box, logo: poster.logo });
 
   // ---------- Play, and back ----------
-  const fade = delay => tiles.push($('buttons').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, delay, fill: 'forwards' })); // before the box changes its buttons
-  function begin(dir, toTeam) {
+  const fade = delay => ['buttons', 'status'].forEach(id => tiles.push($(id).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, delay, fill: 'forwards' }))); // before the box changes its buttons
+  function begin(dir, toTeam, crew, open) { // crew, open: a team that is already there, and what shows it
     way = dir; relay = toTeam; document.body.classList.add('turning'); burst = null; bits = [];
     if (dir > 0) {
       p = 0; home = place(); word = sprite(home.logo); sfx.clink(); setTimeout(sfx.whoosh, 180);
       fade(480);
       Object.assign(duel, { t: 0, by: 1, hit: true }); fencers.forEach((f, i) => { f.wob = 0; f.q = []; f.tw = null; if (f.shown) f.pose = { ...f.shown }; f.tw = { from: { ...f.pose }, to: { ...POSES.hop, x: -38 }, t0: .1, dur: .5 }; });
-      if (relay) gather();
+      if (relay) gather(crew, open);
     } else { p = END; last = place(); if (relay) { gather(); dealTeam(true); } else deal(true); fade(390); sfx.whoosh(); }
   }
   function swap() {
     tiles.forEach(a => a.cancel()); tiles = [];
     const was = $('box').getBoundingClientRect(), from = place();
-    if (way > 0) { if (relay) { join(); openTeam(march.crew); } else openPick(); last = place(); sfx.whoosh(); relay ? dealTeam() : deal(); }
+    if (way > 0) { if (relay) { join(); march.open ? march.open() : openTeam(march.crew); } else openPick(); last = place(); sfx.whoosh(); relay ? dealTeam() : deal(); }
     else { if (relay) { closeTeam(); march.stranger.forEach((s, i) => { if (s) enterStranger(i); }); } else closePick(); home = place(); word = sprite(home.logo); } // the window may have changed since
     const now = $('box').getBoundingClientRect(), css = getComputedStyle($('box')), size = r => ({ width: r.width + 'px', height: r.height + 'px', minWidth: 0, top: `${parseFloat(css.top) + (r.top + r.height / 2) - (now.top + now.height / 2)}px` });
     tiles.push($('box').animate([size(was), size(now)], { duration: 380, easing: 'cubic-bezier(.45,0,.2,1)' }), $('buttons').animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }], 460));
@@ -62,24 +62,24 @@ const turn = (() => {
   // ---------- six fencers on their way to the line-up ----------
   const RUN = [.3, 1.4], MIX = [1.45, 2.05], SET = .25, RUSH = { ...POSES.guard, lean: 14, bl: -20 }, YIELD = { ...POSES.guard, lean: -4, bl: 14 }, LEAP = { ...POSES.hop, x: 0, fy: 40, by: 52, bl: 40 }; // seconds after New order: running, changing places, and the salute
   // Team relay from the menu, and back. The pair on the poster are two of the six, the others come from outside.
-  function gather() {
-    const crew = team || newTeam(), colours = team ? looks : [KITS[myKit], against(KITS[myKit], KITS.green)], from = new Map(), z = poster.base * .85, far = 340 * z; // so far out that not even a blade shows
+  function gather(crew = team || newTeam(), open) {
+    const colours = open ? crew.looks : team ? looks : [KITS[myKit], against(KITS[myKit], KITS.green)], from = new Map(), z = poster.base * .85, far = 340 * z; // so far out that not even a blade shows
     if (!team) { // where will they stand? The page knows once it has the line-up
-      team = crew; document.body.dataset.lobby = 'team'; document.body.classList.add('team'); lineUp(); teamPlaces();
-      team = null; delete document.body.dataset.lobby; document.body.classList.remove('team');
+      const was = document.body.dataset.lobby; team = crew; document.body.dataset.lobby = 'team'; document.body.classList.add('team'); lineUp(); teamPlaces();
+      team = null; if (was) document.body.dataset.lobby = was; else delete document.body.dataset.lobby; document.body.classList.remove('team');
     }
-    const stranger = [KITS[myKit], against(KITS[myKit], foeKit(false))].map((k, i) => unlikeKit(k, colours[i])); // whoever wears other colours on the poster is not in this team
+    const stranger = (way > 0 ? looks : [KITS[myKit], against(KITS[myKit], foeKit(false))]).map((k, i) => unlikeKit(k, colours[i])); // whoever wears other colours on the poster is not in this team
     crew.sides.forEach((side, t) => side.forEach((m, j) => {
       const s = t ? crew.shown.indexOf(m) : j, back = t ? s : 2 - s; // how far behind the first one
       if (back || stranger[t]) from.set(m, { x: t ? W + far + back * 150 * z : -far - back * 150 * z, z, out: true, pose: POSES.guard, at: .3 });
       else if (way < 0) from.set(m, { x: W / 2 + worldX(t, 0) * poster.base, z: poster.base, pose: POSES.guard, at: SWAP, pair: true });
       else m.first = true;
     }));
-    march = { crew, from, looks: colours, run: [SWAP, 1.15], stranger };
-    if (stranger[1] && way > 0) sendAway();
+    march = { crew, from, looks: colours, run: [SWAP, 1.15], stranger, open };
+    if (way > 0) stranger.forEach((s, i) => { if (s) sendAway(i); });
   }
   const away = () => W / 2 / poster.base + 160, unlikeKit = (a, b) => a.name !== b.name || a.look !== b.look;
-  const sendAway = () => { fencers[1].tw = { from: { ...fencers[1].pose }, to: { ...POSES.guard, x: -away() }, t0: .05, dur: .55, walk: 26 }; };
+  const sendAway = i => { fencers[i].tw = { from: { ...fencers[i].pose }, to: { ...POSES.guard, x: -away() }, t0: .05, dur: .55, walk: 26 }; };
   function join() { march.crew.sides.forEach((side, t) => side.forEach(m => { if (!m.first) return; delete m.first; const q = { ...fencers[t].shown || fencers[t].pose }; march.from.set(m, { x: W / 2 + worldX(t, q.x) * poster.base, z: poster.base, pose: { ...q, x: 0 }, at: SWAP, lead: 0, pair: true }); })); }
   function enterStranger(i) { const f = fencers[i]; f.pose = { ...POSES.guard, x: -away() }; f.tw = { from: { ...f.pose }, to: POSES.guard, t0: 0, dur: .45, walk: 26 }; }
   // Everybody on their way at this moment, in screen pixels. Runs backwards as well.
@@ -133,7 +133,7 @@ const turn = (() => {
   }
   function swapFoe(next) {
     folding = { t: 0, next }; Object.assign(duel, { t: 0, by: 1, hit: true });
-    fencers.forEach(f => { f.q = []; if (f.shown) f.pose = { ...f.shown }; f.tw = { from: { ...f.pose }, to: POSES.guard, t0: 0, dur: .4 }; }); sendAway();
+    fencers.forEach(f => { f.q = []; if (f.shown) f.pose = { ...f.shown }; f.tw = { from: { ...f.pose }, to: POSES.guard, t0: 0, dur: .4 }; }); sendAway(1);
   }
   function comeIn() { looks = folding.next; folding.next = null; enterStranger(1); Object.assign(duel, { t: 0, by: 1, hit: true }); }
   function folded() { if (folding.next) comeIn(); folding = null; measure(); sfx.clink(); }
@@ -164,6 +164,7 @@ const turn = (() => {
     get closing() { return !!shut && !shut.landed; },
     play() { if (calm) return openPick(); if (!this.on) begin(1); },
     team() { if (calm) return openTeam(); if (!this.on) begin(1, true); },
+    join(crew, open) { begin(1, true, crew, open); },
     back() { if (calm) return choosing ? closePick() : closeTeam(); if (!this.on) begin(-1, !choosing); },
     fold(change) { if (!this.on) fold(change); },
     order() {
