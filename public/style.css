@@ -126,17 +126,8 @@ body.cut #poster{display:block;pointer-events:none}body.cut #poster>:not(#box){v
 body.turning #poster{pointer-events:none}.turning #buttons{flex-shrink:1;overflow:hidden}.turning #poster>p{opacity:0;transition:opacity .3s}
 body:is(.cut,.lamps) #box i{box-shadow:0 0 0 .13em var(--me)}body:is(.cut,.lamps) #box i:last-child{box-shadow:0 0 0 .13em var(--foe)}
 [data-phase=greet] :is(header,#moves,#sound){animation:in .3s .3s backwards}@keyframes in{from{opacity:0}}
-#loader{display:none;position:fixed;inset:0;z-index:9;background:var(--lbg);cursor:pointer;--lbg:var(--lilac);--lfg:var(--ink);--lt:var(--ink)}
+#loader{display:none;position:fixed;inset:0;z-index:9;background:var(--ink);cursor:pointer}
 .loading #loader{display:block}
-#loader.dark{--lbg:var(--ink);--lfg:var(--lilac);--lt:var(--bone)}
-#loader svg{width:100%;height:100%;stroke:none}
-#loader .f,#loader .w{stroke:var(--lbg);stroke-width:12;stroke-linejoin:round;paint-order:stroke}
-#loader .f{fill:var(--lfg)}#loader .w{fill:var(--bone)}#loader .n{stroke:none}
-#loader .g{fill:none;stroke:var(--lbg)}
-#loader .b{fill:none;stroke:var(--lfg);stroke-width:15}#loader #l-tip{stroke-width:26}
-#loader .k{fill:none;stroke:var(--bone);stroke-width:12}
-#l-num{font-family:var(--display);fill:var(--lfg)}#l-say{font:700 52px var(--ui);fill:var(--lt)}
-#loader p{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));margin:0;font-size:14px;color:var(--lt)}
 
 #view{position:relative;flex:1;min-height:0}
 #count,#call{position:absolute;inset:0 0 auto;top:clamp(0px,4vh,40px);text-align:center;pointer-events:none}
