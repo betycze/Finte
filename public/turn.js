@@ -3,10 +3,11 @@
 // Play a friend: the box claps shut and opens as the lobby, the opponent leaves and the shadow of a friend comes. Your jacket, from there: like Play.
 // Team relay: the same blade, but the rest of both teams run in and the box deals the numbers.
 // Menu, from those screens: the same backwards. Menu, from a match: the two halves of the poster close again, which is the slash after Fight backwards.
+// Tournament: like Play, but the table opens where the word was. After a bout the halves close on it.
 // New order: the halves close, all six run to their places, and the opponents change theirs before your eyes.
 const turn = (() => {
   const SWAP = .66, END = 1.4, SHUT = .9, BACK = 1.35, FOLD = .42, TRACE = '#8f78e2'; // seconds: the word is gone and the other screen takes over; all done; the halves meet. The way back runs BACK times as fast
-  let way = 0, p = 0, last = null, word = null, home = null, tiles = [], shut = null, relay = false, march = null, stepIn = 0, folding = null, guest = null; // way: 1 to the jackets, -1 back. p: the moment on the way there, also when it runs backwards
+  let way = 0, p = 0, last = null, word = null, home = null, tiles = [], shut = null, relay = false, march = null, stepIn = 0, folding = null, guest = null, toCup = false; // way: 1 to the jackets, -1 back. p: the moment on the way there, also when it runs backwards
   const soft = k => k * k * k * (k * (k * 6 - 15) + 10); // starts and stops gently
   const part = (a, b) => clamp01((p - a) / (b - a)), mixed = (a, b, k) => a + (b - a) * k;
 
@@ -18,7 +19,7 @@ const turn = (() => {
     };
     return { ink: make(), trace: make(TRACE), r };
   }
-  const place = () => ({ floor: poster.floor, base: poster.base, box: poster.box, logo: poster.logo });
+  const place = () => ({ x: poster.x, floor: poster.floor, base: poster.base, box: poster.box, logo: poster.logo });
 
   // ---------- Play, and back ----------
   const fade = delay => ['buttons', 'status'].forEach(id => tiles.push($(id).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, delay, fill: 'forwards' }))); // before the box changes its buttons
@@ -29,21 +30,26 @@ const turn = (() => {
       fade(480);
       Object.assign(duel, { t: 0, by: 1, hit: true }); fencers.forEach((f, i) => { f.wob = 0; f.q = []; f.tw = null; if (f.shown) f.pose = { ...f.shown }; f.tw = { from: { ...f.pose }, to: { ...POSES.hop, x: -38 }, t0: .1, dur: .5 }; });
       if (relay) gather(crew, open);
-    } else { p = END; last = place(); if (relay) { gather(); dealTeam(true); } else deal(true); fade(390); sfx.whoosh(); }
+    } else { p = END; last = place(); if (relay) { gather(); dealTeam(true); } else if (toCup) dealCup(true); else deal(true); fade(390); sfx.whoosh(); }
   }
   function swap() {
     tiles.forEach(a => a.cancel()); tiles = [];
     const was = $('box').getBoundingClientRect(), from = place();
-    if (way > 0) { if (relay) { join(); march.open ? march.open() : openTeam(march.crew); } else openPick(); last = place(); sfx.whoosh(); relay ? dealTeam() : deal(); }
-    else { if (relay) { closeTeam(); march.stranger.forEach((s, i) => { if (s) enterStranger(i); }); } else closePick(); home = place(); word = sprite(home.logo); } // the window may have changed since
+    if (way > 0) { if (relay) { join(); march.open ? march.open() : openTeam(march.crew); } else if (toCup) { cup = tournament.enter(); cup.open(); } else openPick(); last = place(); sfx.whoosh(); relay ? dealTeam() : toCup ? dealCup() : deal(); }
+    else { if (relay) { closeTeam(); march.stranger.forEach((s, i) => { if (s) enterStranger(i); }); } else if (toCup) tournament.close(); else closePick(); home = place(); word = sprite(home.logo); } // the window may have changed since
     const now = $('box').getBoundingClientRect(), css = getComputedStyle($('box')), size = r => ({ width: r.width + 'px', height: r.height + 'px', minWidth: 0, top: `${parseFloat(css.top) + (r.top + r.height / 2) - (now.top + now.height / 2)}px` });
     tiles.push($('box').animate([size(was), size(now)], { duration: 380, easing: 'cubic-bezier(.45,0,.2,1)' }), ...['buttons', 'status'].map(id => $(id).animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }], 460)));
-    if (way > 0) { poster.floor = from.floor; poster.base = from.base; if (!relay) fencers.forEach(f => { f.tw.dur = .6; }); }
+    if (way > 0) { poster.x = from.x; poster.floor = from.floor; poster.base = from.base; if (!relay) fencers.forEach(f => { f.tw.dur = .6; }); }
   }
   function deal(back) { // from the box to their places, the far ones first
     const b = $('box').getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
     [$('kits').querySelector('.grid'), $('mine'), $('rivals'), $('lands')].forEach(grid => { if (!grid.hidden) fly([...grid.children], x, y, back); });
     for (const el of document.querySelectorAll('#kits>.tabs,#foes>.tabs')) tiles.push(el.animate(back ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: back ? 220 : 420, delay: back ? 0 : 200, fill: 'both' }));
+  }
+  function dealCup(back) { // the table slides in from the side row by row, the bracket card by card
+    const n = W > H ? -60 : 0; if (calm) return;
+    tiles.push($('cup').animate(back ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: 240, fill: 'both' }));
+    if (!back) [...$('cup').querySelectorAll('tr,.card,.last')].forEach((el, i) => tiles.push(el.animate([{ opacity: 0, transform: `translate(${n}px,${n ? 0 : 24}px)` }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 60 + i * 55, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.25,1)' })));
   }
   function fly(all, x, y, back, late = 260) {
     const n = all.length;
@@ -164,7 +170,7 @@ const turn = (() => {
     fencers[0].pose.x += d; fencers[1].pose.x -= d; ground = 0; Object.assign(cam, { tx: 0, tz: 1, want: 1 });
     scene = null; spark = null; burst = null; bits = []; freeze = 0; slowLeft = 0; say('', '');
     poster.on = true; poster.cut = 0; setPhase('start'); $('box').style.transform = '';
-    const old = looks[1]; if (pick) openPick(); else { setLooks(); if (!march && !calm && unlikeKit(old, looks[1])) { guest = looks; looks = [looks[0], old]; } measure(); } // a friend stays until the poster is shut, then he makes room
+    const old = looks[1]; if (pick === 'cup') { cup.open(); if (!cup.over && !calm && unlikeKit(old, looks[1])) { guest = looks; looks = [looks[0], old]; } } else if (pick) openPick(); else { setLooks(); if (!march && !calm && unlikeKit(old, looks[1])) { guest = looks; looks = [looks[0], old]; } measure(); } // a friend stays until the poster is shut, then he makes room
     Object.assign(duel, { t: 0, by: 1, rest: 0, hit: true });
     fencers.forEach(f => { f.pin = false; f.wob = 0; f.trail = []; f.q = []; f.tw = calm ? null : { from: { ...f.pose }, to: POSES.guard, t0: 0, dur: SHUT, walk: 16 }; if (calm) f.pose = { ...POSES.guard }; });
     if (calm) { cam.x = 0; measure(); return; }
@@ -172,7 +178,7 @@ const turn = (() => {
   }
   function land() { // the halves meet
     poster.cut = 0; poster.mix = undefined; document.body.classList.remove('turning', 'cut'); document.body.classList.add('lamps'); Object.assign(shut, { landed: true, t: SHUT }); shake = 4; sfx.clash(); measure();
-    if (choosing) deal(); else if (march) dealTeam(); else $('play').focus({ preventScroll: true });
+    if (choosing) deal(); else if (cup) { dealCup(); $('bout').focus({ preventScroll: true }); } else if (march) dealTeam(); else $('play').focus({ preventScroll: true });
     if (guest) { swapFoe(guest); guest = null; }
   }
 
@@ -181,13 +187,15 @@ const turn = (() => {
     get crew() { return march; }, // more than the pair on the poster
     figures,
     get closing() { return !!shut && !shut.landed; },
-    play() { if (calm) return openPick(); if (!this.on) begin(1); },
+    play() { if (calm) return openPick(); if (!this.on) { toCup = false; begin(1); } },
+    cup() { if (calm) { cup = tournament.enter(); return cup.open(); } if (!this.on) { toCup = true; begin(1); } },
+    deal: dealCup,
     team() { if (calm) return openTeam(); if (!this.on) begin(1, true); },
     join(crew, open) { begin(1, true, crew, open); },
-    back() { if (calm) return choosing ? closePick() : closeTeam(); if (!this.on) begin(-1, !choosing); },
+    back() { if (calm) return choosing ? closePick() : cup ? tournament.close() : closeTeam(); if (!this.on) { toCup = !!cup; begin(-1, !choosing && !cup); } },
     fold(to) { if (!this.on) fold(to); },
     get shutting() { return !!folding?.change; },
-    jacket() { if (calm) return openPick(); if (!this.on) begin(1); }, // in the lobby of a duel
+    jacket() { if (calm) return openPick(); if (!this.on) { toCup = false; begin(1); } }, // in the lobby of a duel
     order() {
       if (this.on) return;
       const from = new Map(); standing().forEach((side, t) => side.forEach(({ at, pose }, k) => {
@@ -230,7 +238,7 @@ const turn = (() => {
       if (relay) fencers.forEach(f => { f.trail = []; });
       const was = p; p += dt * (way > 0 ? 1 : -BACK);
       if ((was < SWAP) !== (p < SWAP)) swap();
-      if (p >= SWAP) { const k = soft(part(SWAP, SWAP + .45)); poster.floor = mixed(home?.floor ?? last.floor, last.floor, k); poster.base = mixed(home?.base ?? last.base, last.base, k); }
+      if (p >= SWAP) { const k = soft(part(SWAP, SWAP + .45)); poster.x = mixed(home?.x ?? last.x, last.x, k); poster.floor = mixed(home?.floor ?? last.floor, last.floor, k); poster.base = mixed(home?.base ?? last.base, last.base, k); }
       if (p >= END || p <= 0) done();
     },
     // the word on its way out, drawn instead of the logo

@@ -206,7 +206,7 @@
   $('cancel').onclick = () => {
     if (turn.on) return;
     if (choosing && pickFrom) return turn.back();
-    forget(); if (choosing || team) turn.back(); else turn.fold();
+    forget(); if (choosing || team || cup) turn.back(); else turn.fold();
   };
   $('third').onclick = e => { const b = e.target.closest('button'); if (b) { wake(); sfx.pick(); lineup.third(b.dataset.id === '' ? null : +b.dataset.id); } };
   const tellNick = () => { clearTimeout(typing); if (joined && phase === 'start') send({ t: 'nick', nick: myNick }); };

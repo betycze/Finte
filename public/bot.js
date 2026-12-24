@@ -32,6 +32,7 @@ function situation(log, p) {
   return e.points[1 - p] ? 'hit' : e.points[p] ? 'scored' : 'quiet';
 }
 
+// foe: a row of FOES by its number, or habits of the same shape, which a tournament deals out anew.
 function botMove(foe, state, p, legalMoves, rnd = Math.random) {
   if (state.noLunge[p]) return weighted(legalMoves.includes('retreat') ? TACTICS.iAmLocked : TACTICS.iAmLockedAndCornered, legalMoves, rnd);
   if (state.noLunge[1 - p]) return weighted(TACTICS.foeIsLocked, legalMoves, rnd);
@@ -40,7 +41,7 @@ function botMove(foe, state, p, legalMoves, rnd = Math.random) {
     .filter((e, i, log) => !(i && log[i - 1].moves[p] === 'lunge' && log[i - 1].moves[1 - p] === 'retreat')) // skip rounds after a missed lunge
     .slice(-2).map(e => e.moves[1 - p]);
   if (lastTwo.length === 2 && lastTwo.every(m => m === 'retreat') && rnd() < HABIT) return 'feint';
-  const sit = situation(state.log, p), habit = FOES[foe][sit];
+  const sit = situation(state.log, p), habit = (FOES[foe] ?? foe)[sit];
   if (habit) {
     let burned = 0;
     state.log.forEach((e, i) => {

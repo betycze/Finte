@@ -19,6 +19,7 @@ const SPEED = 0.78;   // pace of the exchange animation
 var net = null; // the online duel, see online.js
 var team = null; // the team relay, see team.js
 var tale = null; // the lessons with Baldo, see coach.js
+var cup = null; // the tournament, see cup.js
 var choosing = false; // the screen where you pick a kit and an opponent, see pick.js
 let match = newMatch(), foe = 0, phase = 'start', left = 0, picks = [null, null];
 
@@ -200,8 +201,8 @@ function animate(f, t, dt) {
 // ---------- drawing ----------
 let W = 0, H = 0, dpr = 1, floor = 0, base = 1;
 // The start poster. cut runs 0 to 1 after Play: a slash, then the halves fly apart and the arena is behind them.
-const logo = new Image(), poster = { cut: 0, on: true, floor: 0, base: 1, logo: null, box: null, cords: null };
-const posterFloor = () => H * (choosing ? W < H ? .45 : H < 480 ? .56 : document.body.classList.contains('editing') ? .66 : .68 : W > H ? .74 : .66);
+const logo = new Image(), poster = { cut: 0, on: true, x: 0, floor: 0, base: 1, logo: null, box: null, cords: null };
+const posterFloor = () => H * (choosing ? W < H ? .45 : H < 480 ? .56 : document.body.classList.contains('editing') ? .66 : .68 : W > H || cup ? .74 : team ? .66 : .62);
 logo.src = 'finte-ink.svg';
 const habitsShown = () => $('habits').querySelector('section')?.getBoundingClientRect();
 function measure() {
@@ -211,7 +212,7 @@ function measure() {
   if (phase === 'start') {
     poster.floor = floor = posterFloor(); poster.box = $('box').getBoundingClientRect(); poster.logo = $('wordmark').getBoundingClientRect();
     poster.base = base = choosing ? Math.min(W > H ? H * (H < 480 ? .37 : .43) / 380 : H * (H < 620 ? .21 : .25) / 380, W / (W > H ? 1050 : 860), (floor - 12) / 390) : W > H ? Math.min(H * .44 / 380, W / 1000) : Math.min(H * .34 / 380, W / 890);
-    if (team) teamPlaces();
+    if (team) teamPlaces(); poster.x = 0; if (cup) cup.layout();
     return draw();
   }
   const v = $('view').getBoundingClientRect();
@@ -265,8 +266,9 @@ function drawCords(shift) {
   ctx.save(); ctx.translate(0, shift); ctx.lineCap = 'round';
   poster.cords.forEach(([hx, hy], i) => {
     const s = i ? 1 : -1, sway = calm ? 0 : Math.sin(clock * 2.1 + i * 2) * 14 * z, out = s * (wide ? 215 : 90) * z + sway, gx = hx + s * (wide ? 120 : 45) * z, gy = y + H * .02;
-    const ex = wide ? (i ? box.right - 6 : box.left + 6) : W / 2 + s * box.width * .36, ey = wide ? box.top + box.height / 2 : box.top + 6;
-    let q = [[hx + out, hy + 20 * z], [gx + s * 60 * z + sway, y - 70 * z], [gx, gy], [gx - s * 40 * z, y + (ey - y) * .6], [ex + (wide ? s * 150 * z : 0), ey - (wide ? 0 : 40 * z)], [ex, ey]];
+    const aside = wide && box.width / 2 < 330 * z; // into the side of the box, or from above when it is too wide for that
+    const ex = aside ? (i ? box.right - 6 : box.left + 6) : W / 2 + s * box.width * (wide ? .45 : .36), ey = aside ? box.top + box.height / 2 : box.top + 6;
+    let q = [[hx + out, hy + 20 * z], [gx + s * 60 * z + sway, y - 70 * z], [gx, gy], [gx - s * 40 * z, y + (ey - y) * .6], [ex + (aside ? s * 150 * z : 0), ey - (aside ? 0 : 40 * z)], [ex, ey]];
     if (turn.loose) { // pulled out of the box: the end whips up and runs back to the jacket
       const u = turn.loose, k = 1 - (1 - clamp01(u * 2.4)) ** 3, l = z * (1 - clamp01((u - .45) / .55));
       q = [[150, -40], [210, 150], [290, 30], [330, -30], [370, -10], [372, 26]].map(([a, b], j) => [q[j][0] + (hx + s * a * l - q[j][0]) * k, q[j][1] + (hy + b * l - q[j][1]) * k]);
@@ -286,14 +288,16 @@ function drawPoster() {
     ctx.fillStyle = '#b9a5ff'; ctx.fillRect(0, 0, W, H); drawFan();
     if (choosing) turn.drawNames(drawPickPoster);
     else if (team) turn.drawNames(drawTeamPoster);
+    else if (cup) turn.drawNames(cup.draw);
     else if (turn.word) turn.drawWord();
     else if (!calm && !logoArt.still) logoArt.draw(ctx, r, dpr, turn.closing ? 0 : clamp01(cut / .16)); // back to the plain logo before the halves part
     else if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, r.x, r.y, r.width, r.height);
     ctx.fillStyle = '#121016'; ctx.fillRect(0, y, W, H); if (choosing || team ? turn.strip : true) { ctx.globalAlpha = turn.strip || 1; drawStrip(); ctx.globalAlpha = 1; } ctx.fillStyle = '#f4f3f8'; ctx.fillRect(0, y - 4 * poster.base, W, 4 * poster.base);
+    if (cup?.over && phase === 'start') cup.people();
     if (team && W < H && !turn.closing) { const k = 1 - turn.strip; ctx.fillRect(W * (1 - k), team.poster[1][0].y - 2, W * k, 3); } // their line, drawn from their side
     ctx.restore();
   }
-  team || choosing || drawCords(shift); $('box').style.transform = cut ? `translateY(${shift}px)` : '';
+  team || choosing || cup || drawCords(shift); $('box').style.transform = cut ? `translateY(${shift}px)` : '';
   if (cut > 0 && open < .5 && !turn.closing) { // the blade passes: a thin wedge from left to right
     const a = clamp01(cut / .16), t = H * .012 * (1 - open * 2), x = W * a; ctx.fillStyle = '#f4f3f8';
     ctx.beginPath(); ctx.moveTo(0, L); ctx.lineTo(x, L + (R - L) * a - t); ctx.lineTo(x + t * 5, L + (R - L) * a); ctx.lineTo(x, L + (R - L) * a + t); ctx.fill();
@@ -309,7 +313,7 @@ function draw() {
   const mix = poster.on ? poster.mix ?? inOut(poster.cut) : 1, zoom = poster.base + (base - poster.base) * mix, ground0 = poster.floor + (floor - poster.floor) * mix;
   const z = zoom * cam.z, sh = calm ? 0 : shake;
   ctx.save();
-  ctx.translate(W / 2 + Math.sin(clock * 91) * sh, ground0 + Math.cos(clock * 77) * sh * .6);
+  ctx.translate(W / 2 + poster.x * (1 - mix) + Math.sin(clock * 91) * sh, ground0 + Math.cos(clock * 77) * sh * .6);
   ctx.scale(1, -1); ctx.scale(z, z); ctx.translate(-cam.x, -(cam.y - 150) * (1 - 1 / cam.z));
 
   // crowd, barrier, piste
@@ -332,7 +336,8 @@ function draw() {
   });
   ctx.fillStyle = flip ? ink : bone; ctx.fillRect(-END, -4, END * 2, 4);
   ctx.fillStyle = bone; ctx.fillRect(-4, -26, 8, 22);
-  if (poster.on) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawPoster(); ctx.restore(); }
+  const over = cup?.over && phase === 'start', paper = () => { if (poster.on) { ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawPoster(); ctx.restore(); } };
+  if (!over) paper(); // at the end of a tournament the poster has its own people and covers these
 
   if (team || turn.crew) drawSquad(zoom, ground0, bg, flip);
   const cols = looks.map((k, i) => (flip ? inkPrint : dress)(k, i ? -1 : 1)); // at the moment of a hit the colours go, the pattern stays
@@ -367,6 +372,7 @@ function draw() {
     drawFencer(ctx, p, looks[i] === SHADOW ? { ...cols[i], gap: '#b9a5ff', blade: ink } : { ...cols[i], gap: bg, blade: flip ? ink : bone }, pin);
     ctx.restore();
   }
+  if (over) paper();
   for (const b of bits) {
     const k = 1 - b.t / b.life; ctx.fillStyle = b.dust ? (flip ? '#8d76dd' : '#5b5470') : flip ? bone : '#b9a5ff';
     ctx.beginPath();
@@ -448,7 +454,7 @@ function newRound() {
   document.querySelectorAll('.lit').forEach(e => e.classList.remove('lit'));
   toGuard(); Object.assign(cam, { tx: ground, tz: 1, want: 1 });
   scene = null; spark = null; burst = null; freeze = 0; beat = .25; stepAt = .5; slow = 1; slowLeft = 0;
-  picks = [null, net ? null : tale ? tale.move() : botMove(foe, match, 1, legal(match, 1))]; // decided before the player picks
+  picks = [null, net ? null : tale ? tale.move() : botMove(cup ? cup.habits[foe] : foe, match, 1, legal(match, 1))]; // decided before the player picks
   left = net ? net.left() : team ? team.span() : RULES.seconds;
   if (team) { team.swap = 1; askBench(); }
   bar(); $('clock').style.visibility = team?.quick ? 'hidden' : ''; $('count').textContent = team?.quick ? '' : Math.max(1, Math.ceil(left)); // set before they become visible, or the old value flashes
@@ -486,7 +492,7 @@ function finish() {
   say(won ? 'Won' : 'Lost', won ? `You read them ${match.score.join('–')}.` : `They read you ${match.score[1]}–${match.score[0]}.`);
   if (team) { say(won ? 'Won' : 'Lost', `${won ? 'Your' : 'Their'} team won ${Math.max(...match.score)}–${Math.min(...match.score)}.`); waiting(match.winner).forEach(m => { m.up = 3; }); }
   const first = won ? honours.won() : honours.lost(); if (first) $('call').lastChild.textContent = first; // this win earns an order
-  showHabits(); hud(); measure();
+  showHabits(); cup?.record(match.score); hud(); measure();
   if (net?.gone) { net.gone = false; $('call').lastChild.textContent += ' They left.'; }
 }
 
@@ -517,7 +523,7 @@ function start(sameFoe) {
   wake();
   if (!sameFoe) foe = rival === '?' ? Math.floor(Math.random() * FOES.length) : +rival;
   if (poster.on) {
-    sfx.whoosh(); sfx.clash(); if (calm) { poster.on = false; if (choosing) donePick(); } else document.body.classList.add('cut');
+    sfx.whoosh(); sfx.clash(); if (calm) { poster.on = false; if (choosing) donePick(); cup?.hide(); } else document.body.classList.add('cut');
     fencers.forEach(f => { if (f.shown) f.pose = f.shown; }); bits = [];
   }
   if (team) foe = team.up[1].foe;
@@ -543,8 +549,8 @@ function greet() {
 
 function frame(dt) {
   clock += dt; music.update(); placeMix(); turn.tick(dt); honours.tick(dt); tale?.tick(dt); if (team) teamFrame(dt);
-  if (poster.on && phase !== 'start' && (poster.cut += dt / .6) >= 1) { poster.on = false; document.body.classList.remove('cut'); if (choosing) donePick(); }
-  if (phase === 'start') team || (choosing ? showKits(dt) : showDuel(dt));
+  if (poster.on && phase !== 'start' && (poster.cut += dt / .6) >= 1) { poster.on = false; document.body.classList.remove('cut'); if (choosing) donePick(); cup?.hide(); }
+  if (phase === 'start') team || (choosing || cup ? showKits(dt) : showDuel(dt));
   else if (phase === 'pick') {
     idle += dt; fencers.forEach(f => animate(f, idle, dt));
     const t = tension(); if (net) left = net.left() + dt; cam.tz = calm ? 1 : Math.min(1 + .13 * t * (1 - left / RULES.seconds), W / base / (GAP + 225));

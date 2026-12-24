@@ -19,6 +19,7 @@ let looks = [KITS.red, KITS.green], pickFrom, tab = 0, foeTab = 0, tellKit = () 
 const worn = () => team?.kit || myKit; // online a teammate may have picked it
 // Who wears what right now. Scores, lamps and marks take their colours from here too.
 function foeKit(inTeam = !!team) {
+  if (cup) return KITS[FENCERS[phase === 'start' ? cup.next() ?? foe : foe].kit];
   if (!inTeam && !net && phase === 'start' && (choosing ? pickFrom : document.body.dataset.lobby) === 'open') return SHADOW; // your friend is still on the way
   const solo = !inTeam && !pickFrom && document.body.dataset.lobby !== 'open' && document.body.dataset.lobby !== 'guest' && !net;
   return !solo ? KITS[inTeam ? team?.foeKit || 'green' : theirKit] : phase === 'start' && !choosing && !picked ? KITS.green : rivalKit ? KITS[rivalKit] : phase === 'start' && rival === '?' ? MYSTERY : KITS[FENCERS[phase === 'start' ? rival : foe].kit];

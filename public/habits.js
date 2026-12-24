@@ -28,7 +28,7 @@ const ENOUGH = 4, SHARE = .75; // the same move this many times and this often i
   }
   // A bot: its habits are known, lit where it followed them.
   const bot = () => read(match.log, 1).map(r => {
-    const h = FOES[foe][r.sit][0];
+    const h = (cup ? cup.habits : FOES)[foe][r.sit][0];
     return `<div class="row"><span>${WHEN[1][r.sit]}: <b>${NAMES[h].toLowerCase()}</b></span>${chips(r.moves, h)}</div>`;
   }).join('') + '<p>Punish a habit twice and they change it.</p>';
 
