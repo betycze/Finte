@@ -132,7 +132,7 @@ const entrance = (() => {
   let tape = null, reel = null;
   function load() { tape ??= calm || fetch('entrance.mp3').then(r => r.arrayBuffer()).then(b => new OfflineAudioContext(2, 1, 44100).decodeAudioData(b)).then(b => { tape = b; }).catch(() => { tape = null; }); } // without it the film is silent
   function listen() {
-    if (!reel && tape instanceof AudioBuffer && t >= 0 && !begun && audible() && ac.state === 'running') { const src = ac.createBufferSource(), vol = ac.createGain(); src.buffer = tape; src.connect(vol).connect(ac.destination); src.start(0, t); reel = { src, vol, from: ac.currentTime - t }; }
+    if (!reel && tape instanceof AudioBuffer && t >= 0 && !begun && audible() && ac.state === 'running') { const src = ac.createBufferSource(), vol = ac.createGain(); src.buffer = tape; src.connect(vol).connect(speaker()); src.start(0, t); reel = { src, vol, from: ac.currentTime - t }; }
     if (!reel || ac.state !== 'running') return; const late = ac.currentTime - reel.from - t; if (late > .2) t += late; else t += late * .1;
   }
   function hush() { if (!reel) return; const { src, vol } = reel, now = ac.currentTime; reel = null; vol.gain.setTargetAtTime(0, now, .05); src.stop(now + .4); }

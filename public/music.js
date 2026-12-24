@@ -6,7 +6,7 @@ const music = (() => {
   function play() {
     const t = ac.currentTime, src = ac.createBufferSource(), door = ac.createBiquadFilter(), vol = ac.createGain();
     src.buffer = tune; src.loop = true; src.loopStart = EDGE; src.loopEnd = EDGE + LOOP; door.type = 'lowpass'; door.frequency.value = 18000; vol.gain.setValueAtTime(0, t); vol.gain.linearRampToValueAtTime(LEVEL, t + .25);
-    src.connect(door).connect(vol).connect(ac.destination); src.start(t + .08, .5); now = { src, door, vol };
+    src.connect(door).connect(vol).connect(speaker('music')); src.start(t + .08, .5); now = { src, door, vol };
   }
   // As if a door closed behind you: the highs go first, then the rest.
   function leave(secs) {

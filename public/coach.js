@@ -151,7 +151,7 @@ const coach = (() => {
     if (!hears.sound || !hears.voice || phase === 'reveal') { hush(); show(); }
     if (due) {
       const n = fileOf(due), b = voice[n]; waited += dt;
-      if (b instanceof AudioBuffer && audible()) { const src = ac.createBufferSource(), vol = ac.createGain(); src.buffer = b; src.connect(vol).connect(ac.destination); src.start(); speech = { src, vol, at: ac.currentTime, words: HEARD[n] }; due = null; waited = 0; }
+      if (b instanceof AudioBuffer && audible()) { const src = ac.createBufferSource(), vol = ac.createGain(); src.buffer = b; src.connect(vol).connect(speaker('voice')); src.start(); speech = { src, vol, at: ac.currentTime, words: HEARD[n] }; due = null; waited = 0; }
       else if (!b || !audible() || waited > 1.2) { due = null; show(); } // no voice, so all of it at once. One that is still loading gets a moment
     } else if (speech && shown < spans.length) {
       const t = ac.currentTime - speech.at; waited += dt; if (!speech.words || !t && waited > 1) return show(); // the sound is stuck

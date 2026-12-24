@@ -30,6 +30,15 @@ let ac;
 const hears = { sound: true, music: true, voice: true }; // what the player wants to hear. sound is all of it, the other two are parts of it
 try { for (const k in hears) hears[k] = localStorage.getItem('finte-' + k) !== 'off'; } catch { }
 function wake() { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume()?.catch(() => { }); /* an iPhone calls it 'interrupted' after a call or a locked screen */ } catch { } }
+// How loud, 0 to 1, for the same three. Music and voice go through the volume of all sound.
+const loud = { sound: 1, music: 1, voice: 1 }, bus = {};
+try { for (const k in loud) { const v = parseFloat(localStorage.getItem(`finte-${k}-level`)); if (v > 0 && v <= 1) loud[k] = v; } } catch { }
+const gainOf = k => loud[k] ** 2; // the ear hears half of the blade as about half as loud
+function speaker(k = 'sound') { // where a sound goes instead of straight to the speakers
+  if (!bus[k]) { bus[k] = ac.createGain(); bus[k].gain.value = gainOf(k); bus[k].connect(k === 'sound' ? ac.destination : speaker()); }
+  return bus[k];
+}
+function setLevels() { for (const k in bus) bus[k].gain.setTargetAtTime(gainOf(k), ac.currentTime, .02); }
 // Before the first tap the browser keeps sounds back, and they would all come at once with it.
 const audible = () => ac && hears.sound && (ac.state === 'running' || navigator.userActivation?.hasBeenActive !== false);
 function tone(f, dur, vol, type = 'sine', to = f, delay = 0) {
@@ -37,7 +46,7 @@ function tone(f, dur, vol, type = 'sine', to = f, delay = 0) {
   const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur);
+  o.connect(g).connect(speaker()); o.start(t); o.stop(t + dur);
 }
 function noise(dur, vol, freq, to = freq) {
   if (!audible()) return;
@@ -46,7 +55,7 @@ function noise(dur, vol, freq, to = freq) {
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
   s.buffer = b; f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  s.connect(f).connect(g).connect(ac.destination); s.start();
+  s.connect(f).connect(g).connect(speaker()); s.start();
 }
 const sfx = {
   tick: () => tone(620, .05, .06, 'triangle'),
@@ -550,7 +559,7 @@ function greet() {
 }
 
 function frame(dt) {
-  clock += dt; music.update(); placeMix(); turn.tick(dt); honours.tick(dt); entrance.tick(dt); tale?.tick(dt); if (team) teamFrame(dt);
+  clock += dt; music.update(); soundMenu.tick(dt); turn.tick(dt); honours.tick(dt); entrance.tick(dt); tale?.tick(dt); if (team) teamFrame(dt);
   if (poster.on && phase !== 'start' && (poster.cut += dt / .6) >= 1) { poster.on = false; document.body.classList.remove('cut'); if (choosing) donePick(); cup?.hide(); }
   if (phase === 'start') team || (choosing || cup ? showKits(dt) : showDuel(dt));
   else if (phase === 'pick') {
@@ -599,38 +608,23 @@ $('moves').addEventListener('pointerdown', e => { held = phase === 'pick'; const
 $('moves').addEventListener('click', e => { if (held) { held = false; return; } const b = e.target.closest('button'); if (b) choose(b.dataset.m); });
 addEventListener('pointerdown', e => { // a tap beside the sound menu closes it. Only a pick under the clock goes through at once
   if ($('mix').hidden || e.target.closest('#sound,#mix')) return;
-  openMix(false); if (phase === 'talk' || phase === 'greet' || phase === 'hand') e.stopImmediatePropagation();
+  soundMenu.open(false); if (phase === 'talk' || phase === 'greet' || phase === 'hand') e.stopImmediatePropagation();
 }, true);
 let skipping = false; // the tap that skips the salute must not also pick a move
 addEventListener('pointerdown', e => { if (entrance.on) { skipping = true; return entrance.skip(); } if (turn.on && !e.target.closest('#sound,#mix')) return turn.skip(); skipping = (phase === 'greet' || phase === 'hand' || phase === 'talk') && !net && !e.target.closest('#sound,#mix,#quit'); if (skipping) tale ? tale.next() : newRound(); }, true);
 addEventListener('keydown', e => {
   skipping = held = false;
   if (entrance.on) { if (e.ctrlKey || e.metaKey) return; e.preventDefault(); if (!e.repeat && e.key !== 'Tab') entrance.skip(); return; }
-  if (e.key === 'Escape' && !$('mix').hidden) { e.preventDefault(); openMix(false); return $('sound').focus(); }
+  if (e.key === 'Escape' && !$('mix').hidden) { e.preventDefault(); soundMenu.open(false); return $('sound').focus(); }
   if (turn.on && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab') { e.preventDefault(); return turn.skip(); }
   if (phase === 'talk' && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab' && !e.target.closest?.('#sound,#mix,#quit')) { e.preventDefault(); return tale.next(); }
   if ((phase === 'greet' || phase === 'hand') && !net && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab' && !e.target.closest?.('#sound,#mix')) { e.preventDefault(); return newRound(); }
-  if (KEYS[e.key] && phase === 'pick') { e.preventDefault(); if (!e.repeat) choose(KEYS[e.key]); }
+  if (KEYS[e.key] && phase === 'pick' && !e.target.closest?.('#mix')) { e.preventDefault(); if (!e.repeat) choose(KEYS[e.key]); }
 });
 $('play').onclick = () => { wake(); coach.novice() ? coach.begin() : turn.play(); };
 $('again').onclick = () => net ? net.again() : team ? startTeam(true) : start(true);
 $('order').onclick = () => turn.order();
 $('next').onclick = () => turn.close(true);
-// The sound menu: everything, or only the music or the voices.
-function showSound() {
-  $('sound').textContent = hears.sound ? 'Sound' : 'Sound off';
-  for (const b of $('mix').children) { const k = b.dataset.of; b.lastChild.textContent = hears[k] ? 'On' : 'Off'; b.setAttribute('aria-pressed', hears[k]); b.disabled = k !== 'sound' && !hears.sound; }
-}
-function openMix(on) { $('mix').hidden = !on; $('sound').setAttribute('aria-expanded', on); placeMix(); }
-function placeMix() { // under the button, or above it when there is no room. The button moves between screens and the menu goes with it
-  const m = $('mix'); if (m.hidden) return;
-  const b = $('sound').getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight; if (!b.width) return openMix(false);
-  m.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w / 2)) + 'px'; m.style.top = (b.bottom + h + 8 > innerHeight ? Math.max(8, b.top - h) : b.bottom) + 'px';
-}
-$('sound').onclick = () => { wake(); openMix($('mix').hidden); };
-$('mix').onclick = e => { const k = e.target.closest('button')?.dataset.of; if (!k) return; hears[k] = !hears[k]; wake(); showSound(); try { localStorage.setItem('finte-' + k, hears[k] ? 'on' : 'off'); } catch { } };
-$('mix').addEventListener('focusout', e => { if (e.relatedTarget && !e.relatedTarget.closest('#sound,#mix')) openMix(false); });
-showSound();
 
 // ---------- boot ----------
 let last = 0, manual = false;

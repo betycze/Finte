@@ -177,9 +177,14 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
 #sound{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(88px,calc(74px + env(safe-area-inset-top)));min-height:44px;padding:0 4px;background:none;color:var(--soft);font:500 14px var(--ui)}
 [data-phase=start] #sound{top:calc(max(14px,2.6vh,env(safe-area-inset-top)) - 11px);right:max(16px,2vw,env(safe-area-inset-right));color:var(--ink);font:700 clamp(15px,1vw,22px)/1.4 var(--ui)}
 
-#mix{position:fixed;z-index:6;width:190px;padding:6px;border-radius:12px;background:var(--key);box-shadow:0 0 0 2px var(--ink)}#mix[hidden]{display:none}
-#mix button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;padding:0 12px;border-radius:8px;background:none;font:700 16px/1.2 var(--ui);text-align:left}#mix b{color:var(--lilac)}#mix [aria-pressed=false] b{color:#a9a3b8}#mix button:disabled{opacity:.4;cursor:default}
-@media(hover:hover){#mix button:enabled:hover{background:#3b3350}}
+#mix{position:fixed;z-index:6;width:min(290px,100vw - 16px);padding:6px;border-radius:12px;background:var(--key);box-shadow:0 0 0 2px var(--ink)}#mix[hidden]{display:none}
+#mix>div{display:grid;grid-template-columns:96px 1fr;align-items:center;height:46px;padding-right:8px}#mix>.idle{opacity:.4}
+#mix button{min-height:44px;margin-right:6px;padding:0 0 0 10px;border-radius:8px;background:none;font:700 16px/1.2 var(--ui);text-align:left;white-space:nowrap}#mix button:disabled{cursor:default}#mix .off button{color:#a9a3b8}
+#mix label{position:relative;display:block;height:44px;cursor:pointer;touch-action:none}#mix .idle label{cursor:default}#mix svg{width:100%;height:100%;overflow:visible;stroke:none}
+#mix input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}#mix label:has(:focus-visible){outline:3px solid var(--bone);border-radius:8px}
+#mix .rest{stroke:#4f4862;stroke-width:2}#mix .grip{stroke:#a9a3b8;stroke-width:6}#mix .steel{fill:var(--lilac)}#mix :is(.bell,.tip){fill:var(--bone)}#mix text{font:700 14px var(--ui);fill:#a9a3b8;opacity:0}
+#mix .off :is(.bell,.tip){fill:#a9a3b8}#mix .off .rest{opacity:0}#mix .off text{opacity:1}
+@media(hover:hover){#mix button:enabled:hover{background:#3b3350}#mix div:not(.idle)>label:hover .tip{fill:var(--lilac)}}
 
 @media(min-width:601px){#call{top:-68px}.team:not([data-phase=end]) #call{top:8px}.team #count{top:14px!important}#call strong{font-size:clamp(60px,12vh,96px)}#call span{margin-top:2px}}
 @media(max-width:600px){#call,#count{top:44px}header{grid-template-columns:1fr 1fr}#mid{grid-area:2/1/3/3}#sound{top:max(100px,calc(88px + env(safe-area-inset-top)))}#call span{font-size:16px}.side b{width:56px;height:58px;line-height:58px;font-size:48px}.side{gap:9px}header{gap:8px}}

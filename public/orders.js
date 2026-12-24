@@ -231,7 +231,7 @@ const honours = (() => {
   // The voice of the master, recorded: one file for each order and one for each short line, loaded before the match that may earn it.
   const voice = {}; let speech = null;
   function learn(name) { voice[name] ??= fetch(`voice/${name}.mp3`).then(r => r.arrayBuffer()).then(b => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b)).then(b => { voice[name] = b; }).catch(() => { voice[name] = null; }); } // without it there are still the captions
-  function speak(name) { const b = voice[name]; if (!(b instanceof AudioBuffer) || !audible() || !hears.voice) return; const src = ac.createBufferSource(), vol = ac.createGain(); src.buffer = b; src.connect(vol).connect(ac.destination); src.start(); speech = { src, vol }; }
+  function speak(name) { const b = voice[name]; if (!(b instanceof AudioBuffer) || !audible() || !hears.voice) return; const src = ac.createBufferSource(), vol = ac.createGain(); src.buffer = b; src.connect(vol).connect(speaker('voice')); src.start(); speech = { src, vol }; }
   function hush() { if (!speech) return; const { src, vol } = speech, t = ac.currentTime; speech = null; vol.gain.setTargetAtTime(0, t, .04); src.stop(t + .3); }
   function to(what, at = 0) {
     hush();
