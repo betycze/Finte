@@ -72,7 +72,7 @@ const nudge = i => { sfx.pick(); wobble(i, 9); }; // the one who changed shakes 
 const wear = k => { myKit = k; keep('finte-kit', k); tellKit(); if (dressing) { if (team.kit) team.kit = k; team.sides[0].forEach(m => { m.up = .45; }); sfx.pick(); } else nudge(0); showPick(); };
 $('tabs').onclick = e => { const i = [...$('tabs').children].indexOf(e.target); if (i >= 0) { tab = i; showPick(); } };
 $('kits').querySelector('.grid').onclick = e => { const k = e.target.dataset.k; if (k) wear(k); };
-$('rivals').onclick = e => { const b = e.target.closest('button'); if (b) { rival = b.dataset.k; keep('finte-foe', rival); nudge(1); showPick(); } };
+$('rivals').onclick = e => { const b = e.target.closest('button'); if (b) { rival = b.dataset.k; keep('finte-foe', rival); dressRival(''); } }; // in its own colours again. A country goes on after the opponent
 $('foetabs').onclick = e => { const i = [...$('foetabs').children].indexOf(e.target); if (i >= 0) { foeTab = i; showPick(); } };
 const dressRival = k => { rivalKit = k; keep('finte-foe-kit', k); nudge(1); showPick(); };
 $('lands').onclick = e => { const k = e.target.dataset.k; if (k) dressRival(k); };
