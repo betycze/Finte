@@ -18,7 +18,7 @@ const entrance = (() => {
   const side = (kit, x, y, z, face, pose, dim = 0, col) => { c.save(); c.translate(x, y); c.scale(z * face, -z); drawFencer(c, { ...pose, x: 0 }, col || { ...dress(kit, face, dim), gap: NIGHT }); c.restore(); };
 
   // A fencer from the front or from behind, walking. ph: where in the step. out: on which side of the screen the sword is.
-  function facing(kit, x, y, z, ph, { back = false, dark = 0, out = 1 } = {}) {
+  function facing(kit, x, y, z, ph, { back = false, dark = 0, out = 1, lean = 44 } = {}) {
     const col = { ...dress(kit, 1, dark), gap: NIGHT }, I = NIGHT; shade = col.shade;
     c.save(); c.translate(x + Math.sin(ph) * 5 * z, y); c.scale(z, -z); const up = Math.abs(Math.cos(ph)) * 7;
     const edge = () => { c.lineWidth = 9; c.strokeStyle = I; c.lineJoin = 'round'; c.stroke(); }, fill = k => { c.fillStyle = k; c.fill(); };
@@ -30,7 +30,7 @@ const entrance = (() => {
       c.beginPath(); c.ellipse(foot[0] + s * 3, foot[1] - 11, 18, back ? 11 + lift * .25 : 13, 0, 0, 7); edge(); fill(col.shoe);
     }
     const arm = s => { const w = Math.sin(ph + (s > 0 ? 0 : Math.PI)) * 7, sh = [s * 44, 290 + up], e = [s * 66, 236 + up], h = [s * (s === out ? 72 : 60), 186 + up + w], armed = s === out;
-      if (armed) { const tip = [h[0] + out * 44, h[1] - 168]; c.lineCap = 'round'; c.beginPath(); c.moveTo(...h); c.lineTo(...tip); c.lineWidth = 14; c.strokeStyle = I; c.stroke(); c.lineWidth = 6; c.strokeStyle = col.blade; c.stroke(); }
+      if (armed) { const tip = [h[0] + out * lean, h[1] - 168]; c.lineCap = 'round'; c.beginPath(); c.moveTo(...h); c.lineTo(...tip); c.lineWidth = 14; c.strokeStyle = I; c.stroke(); c.lineWidth = 6; c.strokeStyle = col.blade; c.stroke(); }
       limb(e, 16, h, 12, s === out ? col.armF : col.armB, col.pat); limb(sh, 23, e, 17, s === out ? col.armF : col.armB, col.pat);
       c.beginPath(); c.arc(...h, 14, 0, 7); edge(); fill(col.light); if (armed) { c.beginPath(); c.ellipse(h[0] + out * 3, h[1] - 12, 22, 10, out * .25, 0, 7); edge(); fill(col.blade); } };
     if (back) { arm(-1); arm(1); }
@@ -78,14 +78,14 @@ const entrance = (() => {
     c.font = `700 ${Math.max(28, 13 / S)}px Archivo, "Helvetica Neue", Arial, sans-serif`; c.fillStyle = BONE; c.textBaseline = 'middle'; c.globalAlpha = ease(part(t, T.faces + .3, T.faces + .6));
     c.textAlign = 'left'; c.fillText(cast.names[0], L + (tall ? 28 : 60), D - bar / 2); c.textAlign = 'right'; c.fillText(cast.names[1], R - (tall ? 28 : 60), tall ? U + bar / 2 : D - bar / 2); c.globalAlpha = 1;
   }
-  const REST = { ...POSES.salute, bl: -62, ay: -60, ax: 40 }, ARCH = { ...POSES.salute, ax: 66, ay: 44, bl: 52, bx: -40, bh: -84 }, STAND = [1500, 2250], RAISE = [5.05, 5.75];
-  function arch() { // behind them, under the blades of the beaten
-    const u = t - T.arch, eye = 215, cam = u * 270 + 100, ahead = mix(780, 1130, ease(u / (T.bow - T.arch))), list = [[ahead, () => two((kit, s) => { const [x, y, k] = at(s * 66, 0, ahead, eye); facing(kit, x, y, k, t * PACE + (s > 0 ? .9 : 0), { back: true, dark: .25, out: s }); })]];
+  const REST = { ...POSES.salute, bl: -62, ay: -60, ax: 40 }, ARCH = { ...POSES.salute, ax: 86, ay: 70, bl: 38, bx: -40, bh: -84 }, STAND = [1500, 2250], RAISE = [5.05, 5.75];
+  function arch() { // behind them, under the blades of the beaten. These stand so far apart that nobody touches them on the way past, or they would jump from behind the two to the front
+    const u = t - T.arch, eye = 215, cam = u * 270 + 100, ahead = mix(780, 1130, ease(u / (T.bow - T.arch))), list = [[ahead, () => two((kit, s) => { const [x, y, k] = at(s * 54, 0, ahead, eye); facing(kit, x, y, k, t * PACE + (s > 0 ? .9 : 0), { back: true, dark: .25, out: s, lean: 2 }); })]];
     corridor(cam, true, eye);
     STAND.forEach((far, i) => { const z = far - cam; if (z > 130) list.push([z, () => {
       const since = t - RAISE[i] - .3, pose = mixed(REST, ARCH, ease(part(t, RAISE[i], RAISE[i] + .3))), hit = part(since, -.03, .13); if (since > 0) pose.bl += Math.sin(since * 40) * 5 * Math.exp(-since * 7);
-      [-1, 1].forEach((s, j) => { const [x, y, k] = at(s * 176, 0, z, eye); side(cast.beaten[i * 2 + j], x, y, k, -s, pose, .35 + i * .25); });
-      if (hit > 0 && hit < 1) { const [x, y, k] = at(0, 497, z, eye); c.fillStyle = BONE; c.beginPath(); for (let n = 0; n < 16; n++) { const r = (n % 2 ? 20 : n % 4 ? 46 : 68) * k * (1 - hit * .7), a = n * .3927 + .2; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.fill(); }
+      [-1, 1].forEach((s, j) => { const [x, y, k] = at(s * 238, 0, z, eye); side(cast.beaten[i * 2 + j], x, y, k, -s, pose, .35 + i * .25); });
+      if (hit > 0 && hit < 1) { const [x, y, k] = at(0, 496, z, eye); c.fillStyle = BONE; c.beginPath(); for (let n = 0; n < 16; n++) { const r = (n % 2 ? 20 : n % 4 ? 46 : 68) * k * (1 - hit * .7), a = n * .3927 + .2; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.fill(); }
     }]); });
     list.sort((a, b) => b[0] - a[0]).forEach(q => q[1]());
   }

@@ -1,30 +1,57 @@
-// The sound of the way to the final: steps, blades, the hall. Writes public/entrance.mp3.
+// The sound of the way to the final. Mixes the takes in tools/entrance (ElevenLabs sound effects) with a few made here, and writes public/entrance.mp3.
 // Run: node tools/entrance.cjs (needs ffmpeg and playwright)
-const { execFileSync } = require('child_process'), path = require('path'), { chromium } = require('playwright');
-const page = `
-const TK = { faces: 2.5, arch: 4.4, bow: 8.3, hall: 10, slam: 11.7, end: 14 }, RAISE = [5.05, 5.75]; // the same times as in public/entrance.js
-async function sound(){const R=48000,L=TK.end,x=new OfflineAudioContext(2,R*L,R),fx=x.createGain(),hall=x.createConvolver(),wet=x.createGain();fx.connect(x.destination);fx.connect(hall).connect(wet).connect(x.destination);wet.gain.value=.3;
-let seed=3;const rnd=()=>(seed=seed*16807%2147483647)/2147483647*2-1;const ir=x.createBuffer(2,R*2,R);for(const ch of[0,1]){const d=ir.getChannelData(ch);let l=0;for(let i=0;i<d.length;i++){l+=(rnd()-l)*.4;d[i]=l*Math.exp(-i/R*3)}}hall.buffer=ir;
-const tone=(t,f,dur,v,type='sine',to=f)=>{const o=x.createOscillator(),g=x.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(fx);o.start(t);o.stop(t+dur)};
-const noise=(t,dur,v,f,to=f,rise=.003,q=1.2)=>{const b=x.createBuffer(1,R*dur,R),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=rnd();const s=x.createBufferSource(),w=x.createBiquadFilter(),g=x.createGain();s.buffer=b;w.type='bandpass';w.Q.value=q;w.frequency.setValueAtTime(f,t);w.frequency.exponentialRampToValueAtTime(to,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+rise);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(w).connect(g).connect(fx);s.start(t)};
-const steel=(t,v,k=1)=>[2310,3470,5120,1155].forEach((f,i)=>tone(t,f*k,1.7-i*.25,[.1,.06,.03,.05][i]*v,'sine',f*k*.997));
-const cheer=(t,d,v)=>{noise(t,d,v,700,900,.35,.5);noise(t,d,v*.6,1500,1200,.5,.6);for(let i=0;i<d*26;i++)noise(t+.15+Math.abs(rnd())*(d-.5),.04,v*.5*Math.abs(rnd())+.001,1500+rnd()*500)};
-const foot=(t,v)=>{tone(t,105,.12,.4*v,'sine',52);noise(t,.06,.14*v,420)};
-tone(0,55,2.6,.3,'triangle',52);for(let i=0;i<5;i++)foot(.35+i*.53,.7+i*.12);
-noise(TK.faces-.16,.34,.35,900,4200,.16);tone(TK.faces,80,.6,.6,'sine',38);noise(TK.faces+.08,.3,.2,1500,4000,.1);steel(TK.faces+.3,.7);
-for(let i=0;i<7;i++)foot(TK.arch+.2+i*.53,.6);tone(TK.arch,65,3.9,.25,'triangle',98);noise(TK.arch,3.9,.16,500,1100,3.5,.5);
-for(const[i,r]of RAISE.entries()){noise(r,.3,.14,900,2800,.2);steel(r+.28,1,1+i*.122)}
-tone(TK.bow+.95,80,.25,.6,'sine',40);steel(TK.bow+1,.25,1.5);foot(TK.bow+.45,.9);foot(TK.bow+.85,.9);
-cheer(TK.hall-.1,4.1,.34);for(let i=0;i<4;i++)foot(TK.hall+.15+i*.3,.6);noise(TK.hall+1.3,.3,.12,900,2800,.2);
-tone(TK.slam,95,.9,.9,'sine',34);noise(TK.slam,.12,.5,900);steel(TK.slam,1.2);cheer(TK.slam,2.2,.5);
+const { execFileSync } = require('child_process'), fs = require('fs'), path = require('path'), { chromium } = require('playwright');
+const takes = Object.fromEntries(['clash', 'steps', 'roar', 'murmur', 'swish', 'drone'].map(n => [n, fs.readFileSync(path.join(__dirname, 'entrance', n + '.mp3')).toString('base64')]));
 
-const b=await x.startRendering(),n=b.length,w=new DataView(new ArrayBuffer(44+n*4)),S=(o,s)=>[...s].forEach((c,i)=>w.setUint8(o+i,c.charCodeAt(0)));S(0,'RIFF');w.setUint32(4,36+n*4,true);S(8,'WAVEfmt ');w.setUint32(16,16,true);w.setUint16(20,1,true);w.setUint16(22,2,true);w.setUint32(24,R,true);w.setUint32(28,R*4,true);w.setUint16(32,4,true);w.setUint16(34,16,true);S(36,'data');w.setUint32(40,n*4,true);
-let pk=0;for(const ch of[0,1])for(const v of b.getChannelData(ch))pk=Math.max(pk,Math.abs(v));for(const ch of[0,1]){const d=b.getChannelData(ch);for(let i=0;i<n;i++){const f=Math.min(1,(n-i)/R/.4);w.setInt16(44+i*4+ch*2,d[i]/pk*.85*f*32767,true)}}
-let s='';const u=new Uint8Array(w.buffer);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)}
+async function mix(takes) { // runs in the browser, for its audio engine
+  const RATE = 48000, LEN = 14, FACES = 2.5, ARCH = 4.4, BOW = 8.3, HALL = 10, SLAM = 11.7, RAISE = [5.05, 5.75]; // the same times as in public/entrance.js
+  const x = new OfflineAudioContext(2, RATE * LEN, RATE), all = x.createGain(), dry = x.createGain(), room = x.createConvolver(), wet = x.createGain();
+  dry.connect(all); dry.connect(room).connect(wet).connect(all); all.connect(x.destination); wet.gain.value = .3;
+  all.gain.setValueAtTime(1, 12.9); all.gain.linearRampToValueAtTime(0, 13.95); // the match is quiet
+  let seed = 3; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647 * 2 - 1;
+  const ir = x.createBuffer(2, RATE * 2.2, RATE); for (const ch of [0, 1]) { const d = ir.getChannelData(ch); let l = 0; for (let i = 0; i < d.length; i++) { l += (rnd() - l) * .35; d[i] = l * Math.exp(-i / RATE * 2.8); } } room.buffer = ir;
+  const buf = {}; for (const n in takes) {
+    const b = buf[n] = await x.decodeAudioData(Uint8Array.from(atob(takes[n]), c => c.charCodeAt(0)).buffer); let m = 0;
+    for (let ch = 0; ch < b.numberOfChannels; ch++) for (const v of b.getChannelData(ch)) m = Math.max(m, Math.abs(v)); b.peak = m;
+  }
+  // one take, or a piece of it. level: [[time, loudness], ...] or a number, low: the same for a low-pass filter
+  function play(name, at, level, { from = 0, len, rate = 1, pan = 0, low, peak = buf[name].peak } = {}) {
+    const s = x.createBufferSource(), g = x.createGain(), f = x.createBiquadFilter(), p = x.createStereoPanner(); if (at < 0) { from -= at * rate; at = 0; }
+    const line = (param, v, k) => { if (typeof v === 'number') param.value = v * k; else v.forEach(([t, y], i) => i ? param.linearRampToValueAtTime(y * k, t) : param.setValueAtTime(y * k, t)); };
+    s.buffer = buf[name]; s.playbackRate.value = rate; p.pan.value = pan; f.type = 'lowpass'; f.Q.value = .5; line(f.frequency, low || 20000, 1); line(g.gain, level, 1 / peak);
+    if (len) { g.gain.setValueAtTime(level / peak, at + len * .6); g.gain.linearRampToValueAtTime(0, at + len); }
+    s.connect(f).connect(g).connect(p).connect(dry); s.start(at, from); if (len) s.stop(at + len + .05);
+  }
+  function tone(at, f, to, len, level, type = 'sine') { const o = x.createOscillator(), g = x.createGain(); o.type = type; o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(to, at + len * .6); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(level, at + .006); g.gain.exponentialRampToValueAtTime(.0001, at + len); o.connect(g).connect(dry); o.start(at); o.stop(at + len); }
+  function thud(at, len, level, freq) { const b = x.createBuffer(1, RATE * len, RATE), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd(); const s = x.createBufferSource(), f = x.createBiquadFilter(), g = x.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = freq; g.gain.setValueAtTime(level, at); g.gain.exponentialRampToValueAtTime(.0001, at + len); s.connect(f).connect(g).connect(dry); s.start(at); }
+  const boom = (at, v) => { tone(at, 92, 34, 2.4, .9 * v); tone(at, 184, 62, .5, .35 * v, 'triangle'); thud(at, .35, 1.1 * v, 260); };
+  const heart = (at, v) => { tone(at, 74, 44, .28, v); thud(at, .09, v * .5, 200); tone(at + .2, 66, 40, .3, v * .7); };
 
-`;
+  // steps, each when a foot comes down in the picture
+  const HIT = [.35, 1.21, 2.09, 2.95, 3.87, 4.75, 5.67, 7.51, 10.52, 11.48], loud = HIT.map(t => { const d = buf.steps.getChannelData(0); let m = 0; for (let i = t * RATE - 900 | 0; i < (t + .15) * RATE; i++) m = Math.max(m, Math.abs(d[i])); return m; }); let n = 0;
+  const step = (at, level, pan, low) => { const i = n++ * 3 % HIT.length; play('steps', at - .015, level, { from: HIT[i] - .015, len: .5, pan, low, peak: loud[i] }); };
+  for (const [pan, ahead] of [[-.3, 0], [.3, .9 / Math.PI / 1.9]]) for (let k = 0; ; k++) { const t = (k + .5) / 1.9 - ahead; if (t > BOW - .1) break; if (t > .1 && t < FACES - .05) { const near = t / FACES; step(t, .12 + .5 * near * near, pan, 900 + 9000 * near); } if (t > ARCH) step(t, .42, pan, 7000); }
+  for (const [i, pan] of [[0, -.1], [1, .25]]) for (let k = 1; k < 8; k++) { const u = (k * Math.PI - i * 2) / 11, far = Math.abs(u - [.72, 1.12][i]); if (u > .1 && far < .5) step(BOW + u, .7 * (1 - far), pan, 2500); } // right in front of us
+  for (let k = 35; k * Math.PI / 11 < HALL + 1.3; k++) for (const pan of [-.5, .5]) step(k * Math.PI / 11 + (pan > 0 ? .02 : 0), .32, pan, 6000);
+
+  // a low string from the first moment to the last
+  play('drone', 0, [[0, 0], [.8, .12], [FACES, .24], [FACES + .15, .09], [ARCH, .12], [BOW, .2], [BOW + .3, .13], [HALL, .15], [SLAM - .05, .25], [SLAM + .1, 0]]);
+  // the hall: behind walls first, clearer with every step, and then the doors are open
+  play('murmur', 0, [[0, 0], [1, .03], [FACES, .05], [ARCH, .06], [BOW, .2], [BOW + .1, .1], [HALL - .1, .12], [HALL + .05, .3], [14, .3]], { low: [[0, 220], [ARCH, 300], [BOW, 1600], [BOW + .1, 600], [HALL - .1, 800], [HALL + .05, 14000]] });
+  play('roar', HALL - .75, [[HALL - .75, .08], [HALL - .05, .1], [HALL + .1, .24], [SLAM - .5, .2], [SLAM, .2], [14, .1]], { rate: .94, low: [[HALL - .75, 600], [HALL - .05, 700], [HALL + .05, 15000]] });
+  play('roar', SLAM - 1.05, [[SLAM - 1.05, .1], [SLAM - .1, .3], [SLAM + .3, .62], [14, .6]]);
+
+  boom(FACES, .55); play('swish', FACES - .19, .4, { pan: .1 }); heart(3.15, .3); heart(3.85, .4);
+  RAISE.forEach((r, i) => { for (const p of [-.4, .4]) play('swish', r - .16 + (p > 0 ? .03 : 0), .22 - i * .05, { rate: p > 0 ? 1.08 : 1, pan: p }); play('clash', r + .28 - .2, .8 - i * .2, { rate: 1 + i * .07 }); });
+  tone(BOW + .95, 105, 48, .3, .6); thud(BOW + .95, .18, .6, 420); // the knee
+  for (const p of [-.5, .5]) play('swish', HALL + 1.13 + (p > 0 ? .02 : 0), .3, { rate: p > 0 ? 1.05 : .98, pan: p }); // the salute
+  boom(SLAM, 1); play('clash', SLAM - .2, .8, { rate: .9 });
+
+  const out = await x.startRendering(), L = out.getChannelData(0), R = out.getChannelData(1), pcm = new Float32Array(L.length * 2); for (let i = 0; i < L.length; i++) { pcm[2 * i] = L[i]; pcm[2 * i + 1] = R[i]; }
+  const bytes = new Uint8Array(pcm.buffer); let s = ''; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768)); return btoa(s);
+}
+
 (async () => {
-  const b = await chromium.launch(), p = await b.newPage(); await p.addScriptTag({ content: page });
-  const wav = Buffer.from(await p.evaluate(() => sound()), 'base64'); await b.close();
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', '-', '-af', 'acompressor=threshold=-26dB:ratio=3:attack=5:release=180:makeup=7dB,alimiter=limit=0.85:level=0,afade=t=out:st=13.5:d=0.5', '-b:a', '112k', path.join(__dirname, '../public/entrance.mp3')], { input: wav });
+  const b = await chromium.launch(), p = await b.newPage(), raw = Buffer.from(await p.evaluate(mix, takes), 'base64'); await b.close();
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', '-', '-af', 'acompressor=threshold=-18dB:ratio=2.5:attack=8:release=200:makeup=1dB,alimiter=limit=0.8:level=0', '-b:a', '128k', path.join(__dirname, '../public/entrance.mp3')], { input: raw });
 })();
