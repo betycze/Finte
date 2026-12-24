@@ -2,7 +2,7 @@
 const music = (() => {
   const LEVEL = .65, EDGE = .25, LOOP = 32 * 3 * 60 / 126; // 32 bars of three beats at 126 a minute; the file is a bit longer at both ends
   let tune = null, now = null;
-  const wanted = () => phase === 'start' && hears.sound && hears.music && !document.hidden && (!document.documentElement.classList.contains('loading') || document.documentElement.classList.contains('entering')); // it starts as you go through the point
+  const wanted = () => phase === 'start' && !entrance.on && hears.sound && hears.music && !document.hidden && (!document.documentElement.classList.contains('loading') || document.documentElement.classList.contains('entering')); // it starts as you go through the point
   function play() {
     const t = ac.currentTime, src = ac.createBufferSource(), door = ac.createBiquadFilter(), vol = ac.createGain();
     src.buffer = tune; src.loop = true; src.loopStart = EDGE; src.loopEnd = EDGE + LOOP; door.type = 'lowpass'; door.frequency.value = 18000; vol.gain.setValueAtTime(0, t); vol.gain.linearRampToValueAtTime(LEVEL, t + .25);
@@ -15,7 +15,7 @@ const music = (() => {
   }
   function update() { // called on every frame
     if (!tune || ac?.state !== 'running') return;
-    if (wanted() && !now) play(); else if (now && !wanted()) leave(phase === 'start' ? .3 : 2);
+    if (wanted() && !now) play(); else if (now && !wanted()) leave(phase === 'start' && !entrance.on ? .3 : 2);
   }
   // Browsers allow sound only after the first tap or key, so the music starts with it. Coming back from a match it may start by itself.
   addEventListener('load', async () => {

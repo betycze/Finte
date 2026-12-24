@@ -548,7 +548,7 @@ function greet() {
 }
 
 function frame(dt) {
-  clock += dt; music.update(); placeMix(); turn.tick(dt); honours.tick(dt); tale?.tick(dt); if (team) teamFrame(dt);
+  clock += dt; music.update(); placeMix(); turn.tick(dt); honours.tick(dt); entrance.tick(dt); tale?.tick(dt); if (team) teamFrame(dt);
   if (poster.on && phase !== 'start' && (poster.cut += dt / .6) >= 1) { poster.on = false; document.body.classList.remove('cut'); if (choosing) donePick(); cup?.hide(); }
   if (phase === 'start') team || (choosing || cup ? showKits(dt) : showDuel(dt));
   else if (phase === 'pick') {
@@ -598,9 +598,10 @@ addEventListener('pointerdown', e => { // a tap beside the sound menu closes it.
   openMix(false); if (phase === 'talk' || phase === 'greet' || phase === 'hand') e.stopImmediatePropagation();
 }, true);
 let skipping = false; // the tap that skips the salute must not also pick a move
-addEventListener('pointerdown', e => { if (turn.on && !e.target.closest('#sound,#mix')) return turn.skip(); skipping = (phase === 'greet' || phase === 'hand' || phase === 'talk') && !net && !e.target.closest('#sound,#mix,#quit'); if (skipping) tale ? tale.next() : newRound(); }, true);
+addEventListener('pointerdown', e => { if (entrance.on) { skipping = true; return entrance.skip(); } if (turn.on && !e.target.closest('#sound,#mix')) return turn.skip(); skipping = (phase === 'greet' || phase === 'hand' || phase === 'talk') && !net && !e.target.closest('#sound,#mix,#quit'); if (skipping) tale ? tale.next() : newRound(); }, true);
 addEventListener('keydown', e => {
   skipping = false;
+  if (entrance.on) { if (e.ctrlKey || e.metaKey) return; e.preventDefault(); if (!e.repeat && e.key !== 'Tab') entrance.skip(); return; }
   if (e.key === 'Escape' && !$('mix').hidden) { e.preventDefault(); openMix(false); return $('sound').focus(); }
   if (turn.on && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab') { e.preventDefault(); return turn.skip(); }
   if (phase === 'talk' && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab' && !e.target.closest?.('#sound,#mix,#quit')) { e.preventDefault(); return tale.next(); }
@@ -629,13 +630,13 @@ showSound();
 
 // ---------- boot ----------
 let last = 0, manual = false;
-function loop(t) { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; requestAnimationFrame(loop); if (!manual) { frame(dt); if (!honours.covers) draw(); } } // the next frame is asked for first, so one bad frame cannot stop the game
+function loop(t) { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; requestAnimationFrame(loop); if (!manual) { frame(dt); if (!honours.covers && !entrance.covers) draw(); } } // the next frame is asked for first, so one bad frame cannot stop the game
 function boot(d) { // a match in progress survives a new version of the page
   if (d?.match && d.phase !== 'start' && d.match.winner < 0 && 'pos' in d.match) { match = d.match; foe = d.foe; newRound(); }
   setLooks(); hud(); measure(); requestAnimationFrame(loop);
   setTimeout(() => { if (phase === 'start' && !choosing && !turn.on) showPick(); }, 700); // paint the small pictures ahead, or the way to them stutters
   logo.onload = () => { if (phase === 'start') draw(); };
-  addEventListener('resize', () => { measure(); honours.resize(); }); new ResizeObserver(measure).observe($('view'));
+  addEventListener('resize', () => { measure(); honours.resize(); entrance.resize(); }); new ResizeObserver(measure).observe($('view'));
 }
 window.claude?.hot?.snapshot?.(() => ({ match, foe, phase: tale ? 'start' : phase }));
 addEventListener('DOMContentLoaded', () => window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot()); // after the other scripts

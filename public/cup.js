@@ -123,14 +123,20 @@ const tournament = (() => {
       });
     }
 
+    function cast() { // for the way to the final: the one you beat last comes first
+      const foe = next(), out = id => { const b = of(id, 3); return b[1] === id ? b[2] : b[1]; }, last = [out(YOU), out(foe)];
+      return { two: [YOU, foe].map(kitFor), names: [YOU, foe].map(nameOf), beaten: [...last, ...who.filter(id => id !== YOU && id !== foe && !last.includes(id))].map(kitFor) };
+    }
+
     // ---------- in and out ----------
     function open() {
+      if (stage() === 3 || stage() === 4) entrance.load();
       document.body.dataset.lobby = 'cup'; document.body.classList.add('cup'); picked = true;
       fencers.forEach(f => { f.q = []; f.tw = { from: { ...f.shown || f.pose }, to: POSES.guard, t0: 0, dur: .3 }; }); duel.t = 0; duel.rest = 1; burst = null; bits = [];
       setLooks(); show(); measure(); $('bout').focus({ preventScroll: true });
     }
     function hide() { delete document.body.dataset.lobby; document.body.classList.remove('over'); $('cancel').textContent = 'Cancel'; $('cup').textContent = ''; } // the poster is gone
-    return { habits, table, record, words, open, hide, layout, draw, people, store, next, bouts, get kind() { return kind(); }, get over() { return next() === null; } };
+    return { habits, cast, table, record, words, open, hide, layout, draw, people, store, next, bouts, get kind() { return kind(); }, get over() { return next() === null; } };
   }
 
   const valid = d => d && Array.isArray(d.who) && [...d.who].sort().join() === '-1,0,1,2,3,4' && Array.isArray(d.habits) && d.habits.length === 5 && d.habits.every(h => ['hit', 'scored', 'quiet'].every(s => h[s]?.every(m => MOVES.includes(m)))) && Array.isArray(d.bouts) && [0, 3, 6, 9, 11].includes(d.bouts.length);
@@ -142,11 +148,15 @@ const tournament = (() => {
     stop(); duel.t = 0; duel.by = 1; duel.hit = true; fencers.forEach(f => { f.q = []; f.tw = null; f.pose = { ...POSES.guard }; }); setLooks(); measure();
   }
 
+  function ringside() { // behind the film of the way to the final. They have saluted there, so the clock starts when it is gone
+    poster.on = false; cup.hide(); start(true); say('', '');
+    fencers.forEach(f => { f.q = []; f.pose = { ...POSES.guard }; f.tw = null; }); greeting = [[.9, newRound]];
+  }
   $('tourney').onclick = () => { wake(); turn.cup(); };
   $('bout').onclick = () => {
     if (turn.on) return; wake();
     if (cup.over) { cup = fresh(); cup.open(); return turn.deal(); }
-    foe = cup.next(); start(true);
+    foe = cup.next(); if (cup.kind === 'final' && !calm) return entrance.play(cup.cast(), ringside); start(true);
   };
   $('onward').onclick = () => { wake(); turn.close('cup'); };
   $('leave').addEventListener('click', () => { if (!turn.on) stop(); }, true); // Menu after a bout. The tournament waits on the device
