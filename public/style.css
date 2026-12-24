@@ -128,6 +128,8 @@ body:is(.cut,.lamps) #box i{box-shadow:0 0 0 .13em var(--me)}body:is(.cut,.lamps
 [data-phase=greet] :is(header,#moves,#sound){animation:in .3s .3s backwards}@keyframes in{from{opacity:0}}
 #loader{display:none;position:fixed;inset:0;z-index:9;background:var(--ink);cursor:pointer}
 .loading #loader{display:block}
+#loader button{position:absolute;left:50%;bottom:max(1.5vh,6px,env(safe-area-inset-bottom));translate:-50% 0;min-height:44px;padding:0 1.5em;border-radius:12px;background:var(--bone);color:var(--ink);font:700 clamp(16px,2.4vh,22px)/1 var(--ui);white-space:nowrap;box-shadow:0 0 0 4px var(--ink);animation:in .3s}
+@media(min-aspect-ratio:1/1){#loader button{bottom:max(2vh,6px)}}@media(max-height:479px){#loader button{translate:-22% 0}}@media(max-aspect-ratio:1/1){#loader button{bottom:9vh;min-height:52px}}
 
 #view{position:relative;flex:1;min-height:0}
 #count,#call{position:absolute;inset:0 0 auto;top:clamp(0px,4vh,40px);text-align:center;pointer-events:none}

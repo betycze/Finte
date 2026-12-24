@@ -1,12 +1,14 @@
 // The loading screen, before every menu: an epee pointed straight at you. The rim of its guard fills as the game loads and
 // the point comes closer, then you go through the point and the real page is on the other side.
-// It draws itself without the rest of the game, because it runs while the rest is still on its way. A tap or any key skips the end.
+// It draws itself without the rest of the game, because it runs while the rest is still on its way.
+// Where the browser holds the sound back until the first tap, the point waits in front of your face for that tap, so the music starts with
+// the dive. An invite link, or music switched off, goes straight in. A second tap skips the dive.
 {
-  const root = document.documentElement, box = document.getElementById('loader'), c = box.firstElementChild, x = c.getContext('2d');
+  const root = document.documentElement, box = document.getElementById('loader'), c = box.firstElementChild, enter = box.lastElementChild, x = c.getContext('2d');
   const INK = '#121016', BONE = '#f4f3f8', LIL = '#b9a5ff', DIM = '#3a3643', LEAST = .9, DIVE = .75; // seconds
   const cl = v => Math.max(0, Math.min(1, v)), ease = v => (v = cl(v), v * v * (3 - 2 * v));
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let W, H, D, ready = false, over = false, skipped = false, come = 0, p = 0, q = 0, last = 0;
+  let W, H, D, ready = false, over = false, entered = false, come = 0, p = 0, q = 0, last = 0, held = 0, sway = 0;
 
   // What has really arrived: every script, then the font and the page as a whole.
   const count = e => { if (e.target.src) come++; };
@@ -16,13 +18,18 @@
   Promise.all([font, page]).then(() => { ready = true; });
   const loaded = () => ready ? 1 : .95 * cl(come / Math.max(16, document.scripts.length));
 
+  const invited = /[?&][dt]=/.test(location.search);
+  const silent = () => typeof ac !== 'undefined' && ac?.state !== 'running' && hears.sound && hears.music;
+  enter.textContent = matchMedia('(hover: hover)').matches ? 'Click to enter' : 'Tap to enter';
+
   function size() { W = innerWidth; H = innerHeight; D = Math.min(2, devicePixelRatio || 1); c.width = W * D; c.height = H * D; }
 
   function paint() {
     x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, W, H);
     const P=W<H,cx=W/2,u=Math.min(W*1.06,H*.7),gy=H*(P?.57:.63);
     const e=q*q*q,back=Math.sin(Math.PI*cl(q/.3))*.02,near=calm?.5:ease(p);
-    const g=[cx,gy],t=[cx-u*(.31-.12*near),gy+u*(.4-.14*near)],r=u*(.026+.05*near-back),Z=1+e*7;
+    const s=calm?0:u*.012*Math.min(1,held)*(1-ease(q*5));
+    const g=[cx,gy],t=[cx-u*(.31-.12*near)+s*Math.sin(sway*1.9),gy+u*(.4-.14*near)+s*Math.sin(sway*2.7)],r=u*(.026+.05*near-back),Z=1+e*7;
     // once the dive starts the camera closes on the point
     const C=[cx+(t[0]-cx)*(1-ease(q)),H/2+(t[1]-H/2)*(1-ease(q))];
     const ell=(X,Y,a,b,f)=>{x.beginPath();x.ellipse(X,Y,a,b??a,0,0,7);x.fillStyle=f;x.fill()},poly=(k,f)=>{x.beginPath();k.forEach(a=>x.lineTo(...a));x.closePath();x.fillStyle=f;x.fill()};
@@ -79,20 +86,29 @@
   function done() {
     if (over) return; over = true;
     for (const el of [document.getElementById('stage'), document.querySelector('main')]) if (el) el.style.transform = el.style.transformOrigin = '';
-    root.classList.remove('loading'); c.width = c.height = 0;
+    root.classList.remove('loading', 'entering'); c.width = c.height = 0;
     removeEventListener('keydown', skip, true); removeEventListener('resize', resized); document.removeEventListener('load', count, true);
   }
-  function skip(e) { e.preventDefault(); e.stopPropagation(); skipped = true; }
+  function skip(e) {
+    if (e.type === 'keydown' && (e.ctrlKey || e.metaKey || e.altKey || !(e.key.length === 1 || e.key === 'Enter'))) return; // reloading and the like still work
+    e.preventDefault(); e.stopPropagation();
+    if (q > 0) return done();
+    entered = true; if (typeof wake !== 'undefined') wake();
+  }
   function resized() { q > 0 ? done() : size(); } // the page measures itself on a resize, so it must stand still then
   const fighting = () => typeof phase !== 'undefined' && phase !== 'start'; // back in a running duel after a reload: no time for a show
 
   function frame(now) {
     if (over) return; requestAnimationFrame(frame);
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
-    if (ready && (skipped || fighting())) return done();
+    if (ready && fighting()) return done();
     p = Math.min(loaded(), p + dt / LEAST);
-    if (p === 1) { if (calm) return done(); if (!q) box.style.background = 'none'; q = cl(q + dt / DIVE); }
+    const wait = p === 1 && !q && !entered && !invited && (held > 0 || silent());
+    if (wait && !held) wake(); // some browsers do let it play, and then nobody has to tap
+    if (wait) { held += dt; sway += dt; }
+    if (p === 1 && !(wait && silent())) { if (calm) return done(); if (!q) { box.style.background = 'none'; root.classList.add('entering'); } q = cl(q + dt / DIVE); }
     if (q === 1) return done();
+    enter.hidden = !(wait && held > .3 && !q);
     paint();
   }
   box.onclick = skip; addEventListener('keydown', skip, true); addEventListener('resize', resized);
