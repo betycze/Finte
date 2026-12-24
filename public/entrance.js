@@ -61,9 +61,13 @@ const entrance = (() => {
   }
   const PACE = Math.PI * 1.9, two = f => cast.two.forEach((k, i) => f(k, i ? 1 : -1)); // you on the left, the other one on the right
 
-  function dark() { // out of the dark, towards us
-    const z = mix(2300, 760, (t / T.faces) ** .9), eye = 150, a = ease(part(t, .9, 1.7)), dim = mix(2.15, .1, ease(part(t, .35, 1.9))); corridor(-t * 60, false, eye);
-    if (a) two((_, s) => { const [x, y, k] = at(s * 78, 0, z, eye); shape(mixHex('#0d0b11', '#2a2338', a), [x - 26 * k, U], [x + 26 * k, U], [x + 120 * k, y], [x - 120 * k, y]); });
+  function dark() { // a door opens far behind them, and they come out of its light towards us
+    const eye = 150, z = mix(2300, 760, (t / T.faces) ** .9), door = 2900 + t * 60, open = ease(part(t, .1, 1)), w = 300 * open, near = 60, dim = mix(2.15, .15, ease(part(t, .7, 2.1)));
+    const q = (k, ...p) => shape(k, ...p.map(v => at(...v, eye))), spread = 2.6; // how much wider the light is when it reaches us
+    corridor(-t * 60, false, eye); q('#0d0b11', [-430, 0, door], [430, 0, door], [430, 1400, door], [-430, 1400, door]); q(LILAC, [-w, 0, door], [w, 0, door], [w, 720, door], [-w, 720, door]);
+    c.save(); c.beginPath(); for (const v of [[-w, 0, door], [w, 0, door], [w * spread, 0, near], [-w * spread, 0, near]]) c.lineTo(...at(...v, eye)); c.clip(); // on the floor
+    q('#2b2540', [-430, 0, near], [430, 0, near], [430, 0, door], [-430, 0, door]); q('#4b4170', [-150, 0, near], [150, 0, near], [150, 0, door], [-150, 0, door]); for (const s of [-1, 1]) q('#b5a9d6', [s * 150, 0, near], [s * 158, 0, near], [s * 158, 0, door], [s * 150, 0, door]);
+    for (const s of [-1, 1]) { const from = z + 70, long = (door - near) / (door - from); q('#1a1722', [s * 76 - 33, 0, from], [s * 76 + 33, 0, from], [(s * 76 + 33) * long, 0, near], [(s * 76 - 33) * long, 0, near]); } c.restore(); // their shadows fall away from the door
     two((kit, s) => { const [x, y, k] = at(s * 78, 0, z, eye); facing(kit, x, y, k, t * PACE + (s > 0 ? .9 : 0), { dark: dim, out: s }); });
   }
   function faces() { // face to face, a blade between them
