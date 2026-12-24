@@ -41,7 +41,7 @@ const turn = (() => {
   }
   function deal(back) { // from the box to their places, the far ones first
     const b = $('box').getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
-    [$('kits').lastElementChild, $('rivals'), $('lands')].forEach(grid => { if (!grid.hidden) fly([...grid.children], x, y, back); });
+    [$('kits').querySelector('.grid'), $('mine'), $('rivals'), $('lands')].forEach(grid => { if (!grid.hidden) fly([...grid.children], x, y, back); });
     for (const el of document.querySelectorAll('#kits>.tabs,#foes>.tabs')) tiles.push(el.animate(back ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: back ? 220 : 420, delay: back ? 0 : 200, fill: 'both' }));
   }
   function fly(all, x, y, back, late = 260) {

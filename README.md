@@ -8,6 +8,7 @@ A 2D fencing duel in the browser. The better reader wins, not the faster hand.
 - `src/relay.js` runs online team relays: six seats, a bot in every empty one. A bot fences alone. When two friends share a team, one of them can take the third bout instead. `src/room.js` is what it shares with a duel.
 - `public/online.js` is the browser side of an online duel: the invite link, sending the pick, reconnecting.
 - `public/kits.js` holds the jackets: six colours, twelve countries, up to three versions of each, and the rule that picks the opponent's version when two look alike.
+- `public/own.js` is the jacket you make yourself: a pattern, two colours and a cut, five letters in all, so the server passes it on like the name of any other. The editor is at the end of `public/pick.js`.
 - `public/pick.js` is the screen where you pick a jacket and one of five named opponents, in its own colours or in a country jacket. The team relay picks its one jacket for all three right in the line-up.
 - `public/habits.js` shows after a match what your moves gave away and what theirs did. It calls something a habit only from four same moves and 75 %, so chance does not look like one. Not in the team relay or the lessons.
 - `public/turn.js` moves between the start poster, that screen, the line-up of the team relay and the end of a match.

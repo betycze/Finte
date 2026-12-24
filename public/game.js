@@ -201,7 +201,7 @@ function animate(f, t, dt) {
 let W = 0, H = 0, dpr = 1, floor = 0, base = 1;
 // The start poster. cut runs 0 to 1 after Play: a slash, then the halves fly apart and the arena is behind them.
 const logo = new Image(), poster = { cut: 0, on: true, floor: 0, base: 1, logo: null, box: null, cords: null };
-const posterFloor = () => H * (choosing ? W < H ? .45 : H < 480 ? .56 : .68 : W > H ? .74 : .66);
+const posterFloor = () => H * (choosing ? W < H ? .45 : H < 480 ? .56 : document.body.classList.contains('editing') ? .66 : .68 : W > H ? .74 : .66);
 logo.src = 'finte-ink.svg';
 const habitsShown = () => $('habits').querySelector('section')?.getBoundingClientRect();
 function measure() {

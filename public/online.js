@@ -64,7 +64,7 @@
     if (!team?.men) { team = newTeam(); team.men = {}; }
     const man = m => Object.assign(team.men[m.id] ??= { id: m.id, up: 0, call: null, from: null, pose: null, foe: 0 }, { name: m.you ? 'You' : m.name, bot: m.bot, you: m.you, twice: m.twice });
     team.sides = [r.us.map(man), r.them.map(man)]; team.online = lineup;
-    const [kit, foeKit] = (r.kits || []).map(k => KITS[k] ? k : ''); if (kit !== team.kit || foeKit !== team.foeKit) { Object.assign(team, { kit, foeKit }); if (dressing) showPick(); else setLooks(); }
+    const [kit, foeKit] = (r.kits || []).map(k => kitOf(k) ? k : ''); if (kit !== team.kit || foeKit !== team.foeKit) { Object.assign(team, { kit, foeKit }); if (dressing) showPick(); else setLooks(); }
   }
   const lineup = {
     place: k => send({ t: 'place', k }), cross: () => send({ t: 'cross' }), go: () => { wantGo = !amReady; send({ t: 'go', on: wantGo }); prove(); }, third: id => send({ t: 'third', id }),
@@ -130,7 +130,7 @@
   function on(m) {
     if ('kit' in m && turn.on) turn.skip(); // the way into the lobby ends before the friend's jacket is put on
     if ('nick' in m) net.them = m.nick;
-    if ('kit' in m) { theirKit = KITS[m.kit] ? m.kit : 'green'; setLooks(); }
+    if ('kit' in m) { theirKit = kitOf(m.kit) ? m.kit : 'green'; setLooks(); }
     if (m.t === 'full') return stop(kind === 'relay' ? 'All six places are taken.' : 'This duel already has two fencers.');
     if (kind === 'relay') return onRelay(m);
     if (m.t === 'lobby') { joined = true; lobby('open'); say2(m.met ? 'Waiting for them to come back' : 'Waiting for your friend'); }

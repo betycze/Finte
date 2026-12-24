@@ -51,7 +51,8 @@ try { if (!localStorage.getItem('finte-intro') && !matchMedia('(prefers-reduced-
     <button id="learn"><i></i>Lessons</button>
     <div id="wordmark" role="img" aria-label="Finte"></div>
     <div id="us"></div><div id="them"></div>
-    <div id="kits"><div id="tabs" class="tabs"><button>Classic</button><button>Countries</button></div><div class="grid" role="group" aria-label="Your jacket"></div></div>
+    <div id="kits"><div id="tabs" class="tabs"><button>Classic</button><button>Countries</button></div><div class="grid" role="group" aria-label="Your jacket"></div><div id="mine" hidden></div></div>
+    <div id="editor"></div>
     <div id="foes"><div class="tabs"><div id="foetabs" class="tabs"><button>Classic</button><button>Countries</button></div><button id="own" aria-label="Opponent's own colours">Reset</button></div><div id="rivals" class="grid" role="group" aria-label="Your opponent"></div><div id="lands" class="grid" role="group" aria-label="Your opponent's country"></div></div>
     <div id="third" role="group" aria-label="Third fencer"></div>
     <div id="self"><input id="nick" maxlength="12" placeholder="Your nick" aria-label="Your nick" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button id="jacket" aria-label="Your jacket"><i></i>Your jacket</button></div>
@@ -81,6 +82,7 @@ try { if (!localStorage.getItem('finte-intro') && !matchMedia('(prefers-reduced-
 <script src="bot.js"></script>
 <script src="fencer.js"></script>
 <script src="kits.js"></script>
+<script src="own.js"></script>
 <script src="logo.js"></script>
 <script src="music.js"></script>
 <script src="turn.js"></script>

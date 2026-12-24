@@ -104,7 +104,8 @@ const COLOURS = Object.keys(KITS).filter(k => !KITS[k].flag), COUNTRIES = Object
 // ---------- two kits in one match must never be mistaken for each other ----------
 const apart = (a, b) => { const v = [1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)); return Math.hypot(v[0] * .55, v[1] * .77, v[2] * .33) * 1.7; };
 const partsOf = k => [k.suit, k.front || k.arms || k.suit, k.legs];
-const fromAfar = k => k.thigh ? Array(3).fill(mixHex(k.suit, k.turn ? k.turn(BONE) : BONE, .5)) // diamonds cover the whole kit, half of it is the other colour
+const fromAfar = k => k.own ? partsOf(k).map((x, i) => [2, 3, 5].includes(k.own[0]) && (i < 2 || k.thigh) ? mixHex(k.suit, OWN_COLOURS[k.own[2]][1], .45) : x)
+  : k.thigh ? Array(3).fill(mixHex(k.suit, k.turn ? k.turn(BONE) : BONE, .5)) // diamonds cover the whole kit, half of it is the other colour
   : k.flag === 'it' ? [BONE, k.front, k.legs] : partsOf(k); // the stripes cover the body
 const unlike = (a, b) => { const p = fromAfar(a), q = fromAfar(b); return p.reduce((n, x, i) => n + apart(x, q[i]), 0) / 3; };
 // The kit b as seen by a: its first version when that differs enough, else the version that differs most. The mark takes another colour of the kit when it is too close to a's.
@@ -126,6 +127,7 @@ function dress(k, face, dim = 0) {
 // The same kit at the moment of a hit, when the screen turns lilac: a print in ink, violet and bone, so the cut and the pattern stay and only the colours go.
 const VIOLET = '#6a4fd0';
 function inkPrint(k, face) {
+  if (k.own) { const t = x => (x === INK ? DARK : x) === k.suit ? INK : BONE; return { ...dress(k, face), light: BONE, suit: INK, armB: t(k.arms), armF: t(k.arms), legs: t(k.legs), shin: t(k.shin), shoe: BONE, shade: t }; }
   const rgb = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)), pale = x => { const [r, g, b] = rgb(x); return r * .3 + g * .59 + b * .11 > 160; }, hue = x => { const v = rgb(x); return v.indexOf(Math.max(...v)); };
   const lead = [k.main, k.arms, k.shin, ...k.more].find(x => x && !pale(x)) || INK; // the colour that turns to ink
   const t = k.suit === DARK ? x => x === DARK || x === INK ? INK : BONE : x => x === INK ? (k.flag || k.suit === BONE ? INK : LILAC) : x === BONE ? BONE : !k.flag && x === k.suit ? INK : pale(x) ? BONE : k.flag && hue(x) !== hue(lead) ? VIOLET : INK;
@@ -141,6 +143,7 @@ function picture(id, w, h, paint) {
 const swatch = (k, w, h) => picture([k.name, k.look, w, h], w, h, c => {
   c.translate(w / 2, h / 2);
   if (k.flag) return FLAGS[k.flag](c, w, h);
+  if (k.own) { box(c, k.suit, -w, -h, w * 2, h * 2); const b = k.own[0]; if (b === 1) { const q = inkOf(OWN_COLOURS[k.own[2]][1]); for (let i = -3; i < 3; i++) box(c, q, i * w / 5 + w / 20, -h, w / 11, h * 2); return; } if (b === 6) c.translate(w * .2, h * .35); c.scale(w / 70, -w / 70); return k.pat(c, 'body', k); }
   if (k.turn) { shade = k.turn; k = k.from; }
   box(c, k.suit, -w, -h, w * 2, h * 2); if (!k.pat) return;
   if (k.pat === PATTERNS.bands) for (let i = -3; i < 3; i++) box(c, INK, i * w / 5 + w / 20, -h, w / 11, h * 2);

@@ -17,6 +17,7 @@ async function pair() { const code = id(8), a = join(code); await a.next('lobby'
 const rnd = a => a[Math.random() * a.length | 0];
 
 const tests = {
+  async 'a jacket somebody made reaches the friend'() { const code = id(8), a = join(code, id(24), BASE, 'xeebb'); await a.next('lobby'); a.send({ t: 'kit', kit: 'xcahd' }); await sleep(100); const b = join(code, id(24), BASE, 'xhgha'); assert.equal((await a.next('start')).kit, 'xhgha'); assert.equal((await b.next('start')).kit, 'xcahd'); a.ws.close(); b.ws.close(); },
   async 'each side is told who the other is and what they wear, also after a change and a reload'() {
     const code = id(8), a = join(code, id(24), BASE, 'cz', 'Radek'); await a.next('lobby'); a.send({ t: 'kit', kit: 'jp' }); a.send({ t: 'nick', nick: 'Řád <i>&"' }); await sleep(100);
     const b = join(code, id(24), BASE, '<b>'); assert.equal((await a.next('start')).kit, ''); const st = await b.next('start'); assert.equal(st.kit, 'jp'); assert.equal(st.nick, 'Řád i');

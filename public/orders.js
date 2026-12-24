@@ -10,7 +10,7 @@ const honours = (() => {
   const RIBBON = { red: ['#f23d27'], green: ['#4fe0a0', INK, '#4fe0a0'], yellow: ['#ffc933', INK, '#ffc933'], blue: ['#2d74ff', BONE, '#2d74ff'], pink: ['#ff74b8', BONE, '#ff74b8'], white: [BONE, INK, BONE],
     cz: ['#e0232e', BONE, '#1f4fa3'], sk: [BONE, '#1f55b0', '#e8202a'], pl: [BONE, '#e0243f'], hu: ['#d8323f', BONE, '#3f8657'], de: ['#3f394c', '#e3222c', '#ffcb1f'], ua: ['#1f63c4', '#ffd91f'],
     fr: ['#2447b2', BONE, '#ec2f3c'], it: ['#0f9a50', BONE, '#dc2f3c'], se: ['#1467ae', '#ffd01f', '#1467ae'], us: ['#c8233a', BONE, '#2b3f7f', BONE, '#c8233a'], br: ['#12a04a', '#ffdc1f', '#22388f', '#ffdc1f', '#12a04a'], jp: [BONE, '#c8102e', BONE] };
-  const stripes = k => RIBBON[Object.keys(KITS).find(id => KITS[id] === k)];
+  const stripes = k => k.own ? [k.suit, OWN_COLOURS[k.own[2]][1], k.suit].map(inkOf) : RIBBON[Object.keys(KITS).find(id => KITS[id] === k)];
   const SILVER = [BONE, '#bcb4d2'], GOLD = ['#ffc933', '#d9930f'], ENAMEL = [LILAC, '#8a70e2'];
   let letter = null; fetch('favicon.svg').then(r => r.text()).then(t => { letter = new Path2D(t.match(/ d="([^"]+)"/)[1]); chip(); }).catch(() => { }); // the F of the logo
 
