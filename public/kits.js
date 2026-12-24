@@ -69,6 +69,8 @@ const KITS = {
 };
 const MYSTERY = kit('?', '#4a4458', { main: '#a9a3b8', shoe: '#6d6485', light: '#8a80a6' }); // an opponent not yet known
 
+const SHADOW = kit('Friend', INK, { main: '#a9a3b8', arms: INK, legs: INK, shin: INK, shoe: INK, light: INK }); // somebody who has not come yet: only an outline on the poster
+
 // The other versions of each kit, for a match where the first one looks too much like yours. The cut and the flag stay, the colours trade places.
 // swap: which colour turns into which, in the kit and in its pattern. The rest is set by hand.
 const DARK = '#4a4459';
@@ -141,7 +143,7 @@ function picture(id, w, h, paint) {
   return pictures[id];
 }
 const swatch = (k, w, h) => picture([k.name, k.look, w, h], w, h, c => {
-  c.translate(w / 2, h / 2);
+  c.translate(w / 2, h / 2); if (k === SHADOW) return box(c, k.main, -w, -h, w * 2, h * 2);
   if (k.flag) return FLAGS[k.flag](c, w, h);
   if (k.own) { box(c, k.suit, -w, -h, w * 2, h * 2); const b = k.own[0]; if (b === 1) { const q = inkOf(OWN_COLOURS[k.own[2]][1]); for (let i = -3; i < 3; i++) box(c, q, i * w / 5 + w / 20, -h, w / 11, h * 2); return; } if (b === 6) c.translate(w * .2, h * .35); c.scale(w / 70, -w / 70); return k.pat(c, 'body', k); }
   if (k.turn) { shade = k.turn; k = k.from; }

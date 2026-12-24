@@ -355,16 +355,16 @@ function draw() {
     const tip = tipOf(p), h = handOf(p); f.trail.unshift([tip[0], tip[1], p.x + h[0], h[1]]); f.trail.length = Math.min(f.trail.length, 5);
     const l = f.trail[f.trail.length - 1];
     if (!f.pin && Math.hypot(l[0] - tip[0], l[1] - tip[1]) > 45) {
-      ctx.globalAlpha = .4; ctx.fillStyle = cols[i].suit; ctx.beginPath(); ctx.moveTo(h[0], h[1]);
+      ctx.globalAlpha = looks[i] === SHADOW ? .15 : .4; ctx.fillStyle = cols[i].suit; ctx.beginPath(); ctx.moveTo(h[0], h[1]);
       f.trail.forEach(q => ctx.lineTo(q[0] - p.x, q[1])); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
     }
     let pin = null;
     if (f.pin) { const o = chestOf(fencers[1 - i].pose); pin = [GAP - o[0] - p.x, o[1]]; }
-    if (poster.on) { // an ink edge, or a white blade is lost on lilac
+    if (poster.on && looks[i] !== SHADOW) { // an ink edge, or a white blade is lost on lilac
       ctx.lineCap = 'round'; ctx.lineWidth = 15; ctx.strokeStyle = ink; ctx.beginPath(); ctx.moveTo(h[0], h[1]);
       ctx.quadraticCurveTo((h[0] + tip[0] - p.x) / 2, (h[1] + tip[1]) / 2 + (p.flex || 0), tip[0] - p.x, tip[1]); ctx.stroke();
     }
-    drawFencer(ctx, p, { ...cols[i], gap: bg, blade: flip ? ink : bone }, pin);
+    drawFencer(ctx, p, looks[i] === SHADOW ? { ...cols[i], gap: '#b9a5ff', blade: ink } : { ...cols[i], gap: bg, blade: flip ? ink : bone }, pin);
     ctx.restore();
   }
   for (const b of bits) {

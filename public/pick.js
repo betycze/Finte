@@ -19,12 +19,13 @@ let looks = [KITS.red, KITS.green], pickFrom, tab = 0, foeTab = 0, tellKit = () 
 const worn = () => team?.kit || myKit; // online a teammate may have picked it
 // Who wears what right now. Scores, lamps and marks take their colours from here too.
 function foeKit(inTeam = !!team) {
+  if (!inTeam && !net && phase === 'start' && (choosing ? pickFrom : document.body.dataset.lobby) === 'open') return SHADOW; // your friend is still on the way
   const solo = !inTeam && !pickFrom && document.body.dataset.lobby !== 'open' && document.body.dataset.lobby !== 'guest' && !net;
   return !solo ? KITS[inTeam ? team?.foeKit || 'green' : theirKit] : phase === 'start' && !choosing && !picked ? KITS.green : rivalKit ? KITS[rivalKit] : phase === 'start' && rival === '?' ? MYSTERY : KITS[FENCERS[phase === 'start' ? rival : foe].kit];
 }
 function setLooks() {
   const me = KITS[worn()];
-  looks = [me, tale ? tale.kit : against(me, foeKit())];
+  looks = [me, tale ? tale.kit : foeKit() === SHADOW ? SHADOW : against(me, foeKit())];
   const css = document.documentElement.style;
   ['me', 'foe'].forEach((n, i) => { css.setProperty('--' + n, looks[i].main); css.setProperty('--on-' + n, textOn(looks[i].main)); css.setProperty('--lamp-' + n, swatch(looks[i], 90, 96)); css.setProperty('--wide-' + n, swatch(looks[i], 120, 80)); css.setProperty('--flag-' + n, looks[i].flag ? swatch(looks[i], 42, 30) : 'none'); $('score' + i).classList.toggle('flag', !!looks[i].flag); });
   honours.chip();
@@ -77,8 +78,8 @@ $('foetabs').onclick = e => { const i = [...$('foetabs').children].indexOf(e.tar
 const dressRival = k => { rivalKit = k; keep('finte-foe-kit', k); nudge(1); showPick(); };
 $('lands').onclick = e => { const k = e.target.dataset.k; if (k) dressRival(k); };
 $('own').onclick = () => { dressRival(''); $('foetabs').lastElementChild.focus({ preventScroll: true }); };
-$('go').onclick = () => { wake(); if (editing) return closeOwn(); if (dressing) return closeDress(); if (pickFrom) return closePick(); start(false); };
-$('jacket').onclick = () => { wake(); team ? openDress() : openPick(); };
+$('go').onclick = () => { wake(); if (editing) return closeOwn(); if (dressing) return closeDress(); if (pickFrom) return turn.back(); start(false); };
+$('jacket').onclick = () => { wake(); team ? openDress() : turn.jacket(); };
 
 function showKits(dt) { duel.t += dt; fencers.forEach(f => animate(f, duel.t, dt)); if (editing) { fencers[0].pose.x = GAP / 2 - 26; fencers[1].pose.x = -4000; fencers.forEach(f => { f.trail = []; }); } }
 function drawPickPoster() { // instead of the logo: a bill for the fight

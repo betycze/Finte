@@ -1,5 +1,6 @@
 // The ways between the screens, all of them made by a blade.
 // Play: the blade of the logo runs on and takes the whole word with it, a second one uncovers the names, and the box deals the jackets.
+// Play a friend: the box claps shut and opens as the lobby, the opponent leaves and the shadow of a friend comes. Your jacket, from there: like Play.
 // Team relay: the same blade, but the rest of both teams run in and the box deals the numbers.
 // Menu, from those screens: the same backwards. Menu, from a match: the two halves of the poster close again, which is the slash after Fight backwards.
 // New order: the halves close, all six run to their places, and the opponents change theirs before your eyes.
@@ -36,7 +37,7 @@ const turn = (() => {
     if (way > 0) { if (relay) { join(); march.open ? march.open() : openTeam(march.crew); } else openPick(); last = place(); sfx.whoosh(); relay ? dealTeam() : deal(); }
     else { if (relay) { closeTeam(); march.stranger.forEach((s, i) => { if (s) enterStranger(i); }); } else closePick(); home = place(); word = sprite(home.logo); } // the window may have changed since
     const now = $('box').getBoundingClientRect(), css = getComputedStyle($('box')), size = r => ({ width: r.width + 'px', height: r.height + 'px', minWidth: 0, top: `${parseFloat(css.top) + (r.top + r.height / 2) - (now.top + now.height / 2)}px` });
-    tiles.push($('box').animate([size(was), size(now)], { duration: 380, easing: 'cubic-bezier(.45,0,.2,1)' }), $('buttons').animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }], 460));
+    tiles.push($('box').animate([size(was), size(now)], { duration: 380, easing: 'cubic-bezier(.45,0,.2,1)' }), ...['buttons', 'status'].map(id => $(id).animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }], 460)));
     if (way > 0) { poster.floor = from.floor; poster.base = from.base; if (!relay) fencers.forEach(f => { f.tw.dur = .6; }); }
   }
   function deal(back) { // from the box to their places, the far ones first
@@ -55,7 +56,7 @@ const turn = (() => {
   }
   function done() {
     const far = way > 0; way = 0; march = null; tiles.forEach(a => a.cancel()); tiles = []; word = null; document.body.classList.remove('turning'); measure();
-    if (!far) { if (relay) fencers.forEach(f => { f.tw = null; f.pose = { ...POSES.guard }; }); $('play').focus({ preventScroll: true }); logoArt.seek(9); sfx.clink(); shake = 4; }
+    if (!far) { if (relay) fencers.forEach(f => { f.tw = null; f.pose = { ...POSES.guard }; }); $(document.body.dataset.lobby ? 'jacket' : 'play').focus({ preventScroll: true }); logoArt.seek(9); sfx.clink(); shake = 4; }
     else if (relay) $('ready').focus({ preventScroll: true });
   }
 
@@ -121,22 +122,40 @@ const turn = (() => {
   function settle() { march = null; tiles.forEach(a => a.cancel()); tiles = []; measure(); $('ready').focus({ preventScroll: true }); }
 
   // ---------- the lobby of a duel, and back ----------
-  // The poster stays, only the box changes its size and buttons. If that brings another opponent, the first one leaves before he comes.
-  function fold(change) {
-    const was = $('box').getBoundingClientRect(), old = looks[1]; change(); setLooks(); measure();
+  // The box claps shut until its two lamps touch, and opens again as another one. The opponent leaves meanwhile and somebody else comes:
+  // the shadow of a friend, or on the way back the opponent from before. to: the lobby, or nothing for the menu.
+  const NARROW = .34, WIDE = .46, EDGES = ['self', 'orders', 'learn'];
+  function relabel(to) { if (to) document.body.dataset.lobby = to; else delete document.body.dataset.lobby; }
+  function fold(to) {
+    const change = () => { relabel(to); setLooks(); measure(); (to ? $('copy') : $('play')).focus({ preventScroll: true }); };
+    if (calm) return change();
+    const was = document.body.dataset.lobby, old = looks; relabel(to); setLooks(); const next = looks; relabel(was); setLooks();
+    if (unlikeKit(old[1], next[1])) swapFoe(next); else folding = { t: 0, next: null };
+    Object.assign(folding, { change, to, till: NARROW + WIDE + .1 }); looks = old;
+    const c = clap(); tiles.push($('box').animate([c.open, c.shut], { duration: NARROW * 1000, easing: 'cubic-bezier(.55,0,.8,.45)', fill: 'forwards' }), $('buttons').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, fill: 'forwards' }));
+    for (const el of [$('status'), ...EDGES.map($), document.querySelector('#poster>p')]) tiles.push(el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }));
+    document.body.classList.add('folding'); sfx.whoosh();
+  }
+  function clap() { // the box as it is now, and shut
+    const r = $('box').getBoundingClientRect(), lamp = $('box').firstElementChild.getBoundingClientRect(), pad = lamp.left - r.left, top = parseFloat(getComputedStyle($('box')).top);
+    const h = lamp.height + 2 * pad, size = (w, h, y) => ({ width: w + 'px', minWidth: 0, height: h + 'px', top: y + 'px' });
+    return { open: size(r.width, r.height, top), shut: size(2 * lamp.width + 2.6 * pad, h, top - (r.height - h) / 2) };
+  }
+  function reopen() {
+    const { change, to } = folding, keepLooks = folding.next && looks; folding.change = null; tiles.forEach(a => a.cancel()); tiles = []; change(); if (keepLooks) looks = keepLooks; // the one who is leaving keeps his jacket on
     if (calm) return;
-    const now = $('box').getBoundingClientRect(), top = parseFloat(getComputedStyle($('box')).top), size = r => ({ width: r.width + 'px', height: r.height + 'px', minWidth: 0, top: top + r.top + r.height / 2 - now.top - now.height / 2 + 'px' });
-    $('box').animate([size(was), size(now)], { duration: FOLD * 1000, easing: 'cubic-bezier(.45,0,.2,1)' });
-    for (const id of ['buttons', 'status', 'self']) $(id).animate([{ opacity: 0 }, { opacity: 0, offset: .4 }, { opacity: 1 }], FOLD * 1000 + 80);
-    folding = { t: 0, next: null }; sfx.whoosh(); logoArt.play();
-    if (unlikeKit(old, looks[1])) { const next = looks; looks = [looks[0], old]; swapFoe(next); }
+    const c = clap(), up = W < H || H < 480 ? -1 : 1; sfx.clink(); shake = 4;
+    tiles.push($('box').animate([c.shut, c.open], { duration: WIDE * 1000, easing: 'cubic-bezier(.2,.75,.25,1)' }), $('buttons').animate([{ opacity: 0 }, { opacity: 0, offset: .4 }, { opacity: 1 }], WIDE * 1000 + 80), $('status').animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1 }], WIDE * 1000 + 160));
+    if (to) [...$('self').children].forEach((el, i) => tiles.push(el.animate([{ transform: `translateY(${up * 90}px)` }, { transform: 'none' }], { duration: 420, delay: 80 + i * 80, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' })));
+    for (const el of [$('orders'), $('learn'), document.querySelector('#poster>p')]) tiles.push(el.animate([{ opacity: 0 }, { opacity: 1 }], 300));
+    logoArt.play();
   }
   function swapFoe(next) {
     folding = { t: 0, next }; Object.assign(duel, { t: 0, by: 1, hit: true });
     fencers.forEach(f => { f.q = []; if (f.shown) f.pose = { ...f.shown }; f.tw = { from: { ...f.pose }, to: POSES.guard, t0: 0, dur: .4 }; }); sendAway(1);
   }
-  function comeIn() { looks = folding.next; folding.next = null; enterStranger(1); Object.assign(duel, { t: 0, by: 1, hit: true }); }
-  function folded() { if (folding.next) comeIn(); folding = null; measure(); sfx.clink(); }
+  function comeIn() { folding.next = null; setLooks(); enterStranger(1); Object.assign(duel, { t: 0, by: 1, hit: true }); }
+  function folded() { if (folding.change) reopen(); if (folding.next) comeIn(); folding = null; tiles.forEach(a => a.cancel()); tiles = []; document.body.classList.remove('folding'); measure(); }
 
   // ---------- Menu after a match ----------
   function close(pick) { // pick: straight to the next opponent
@@ -166,7 +185,9 @@ const turn = (() => {
     team() { if (calm) return openTeam(); if (!this.on) begin(1, true); },
     join(crew, open) { begin(1, true, crew, open); },
     back() { if (calm) return choosing ? closePick() : closeTeam(); if (!this.on) begin(-1, !choosing); },
-    fold(change) { if (!this.on) fold(change); },
+    fold(to) { if (!this.on) fold(to); },
+    get shutting() { return !!folding?.change; },
+    jacket() { if (calm) return openPick(); if (!this.on) begin(1); }, // in the lobby of a duel
     order() {
       if (this.on) return;
       const from = new Map(); standing().forEach((side, t) => side.forEach(({ at, pose }, k) => {
@@ -202,7 +223,8 @@ const turn = (() => {
       }
       if (folding) {
         fencers[1].trail = []; folding.t += dt; poster.box = $('box').getBoundingClientRect(); // the cords hold on to it
-        if (folding.next && folding.t >= .6) comeIn(); else if (!folding.next && folding.t >= FOLD) folded();
+        if (folding.change && folding.t >= NARROW) reopen();
+        if (folding.next && folding.t >= .6) comeIn(); else if (!folding.next && !folding.change && folding.t >= (folding.till || FOLD)) folded();
       }
       if (!way) return;
       if (relay) fencers.forEach(f => { f.trail = []; });

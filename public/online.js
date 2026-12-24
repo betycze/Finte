@@ -162,12 +162,12 @@
     if (turn.on) turn.skip();
     if (dressing) closeDress();
     if (choosing && phase === 'start') closePick(); // the friend came while a jacket was being picked
-    window.net = net; document.body.classList.add('online'); document.body.classList.remove('gone');
+    window.net = net; document.body.classList.add('online'); document.body.classList.remove('gone'); setLooks(); // no shadow any more
     if (now && poster.on) { poster.on = false; document.body.classList.remove('cut'); if (phase === 'start') toGuard(); }
   }
 
   // ---------- the scoring box on the poster is the lobby ----------
-  function lobby(state) { if (choosing) { pickFrom = state; return state === 'dead' && closePick(); } document.body.dataset.lobby = state; measure(); }
+  function lobby(state) { if (state === 'open' && turn.shutting) return; /* the box opens as the lobby in a moment */ if (choosing) { pickFrom = state; return state === 'dead' && closePick(); } document.body.dataset.lobby = state; if (typeof honours !== 'undefined') setLooks(); /* on an invite link this runs before the last scripts, which do it themselves */ measure(); }
   const link = () => `${location.origin}${location.pathname}?${kind === 'relay' ? 't' : 'd'}=${code}`;
   function sit() {
     try { key = sessionStorage.getItem('finte-' + code) || ''; } catch { }
@@ -176,7 +176,7 @@
   }
   $('friend').onclick = () => {
     wake(); code = rand(8); history.replaceState(null, '', '?d=' + code);
-    turn.fold(() => { lobby('open'); say2('Waiting for your friend'); }); sit();
+    say2('Waiting for your friend'); turn.fold('open'); sit();
   };
   $('invite').onclick = () => { wake(); kind = 'relay'; code = rand(8); history.replaceState(null, '', '?t=' + code); team.note = 'Connecting…'; draw(); sit(); };
   $('copy').onclick = async () => {
@@ -204,9 +204,9 @@
     turn.close();
   };
   $('cancel').onclick = () => {
-    if (choosing && pickFrom) return closePick();
     if (turn.on) return;
-    forget(); if (choosing || team) turn.back(); else turn.fold(() => { delete document.body.dataset.lobby; $('play').focus({ preventScroll: true }); });
+    if (choosing && pickFrom) return turn.back();
+    forget(); if (choosing || team) turn.back(); else turn.fold();
   };
   $('third').onclick = e => { const b = e.target.closest('button'); if (b) { wake(); sfx.pick(); lineup.third(b.dataset.id === '' ? null : +b.dataset.id); } };
   const tellNick = () => { clearTimeout(typing); if (joined && phase === 'start') send({ t: 'nick', nick: myNick }); };
