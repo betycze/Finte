@@ -5,6 +5,7 @@ import rules from '../public/rules.js';
 const { RULES, MOVES, newMatch, legal, resolve, cleanNick } = rules;
 
 const RETURN = 30000; // time to come back after a lost connection
+const LOG = 100;      // exchanges to remember. The habits after the match are counted from them, so this is more than any normal match has
 
 export { Relay } from './relay.js';
 
@@ -83,7 +84,7 @@ export class Duel extends Room {
   }
   async reveal() {
     const s = this.s, r = resolve(s.match, s.picks.map(p => p || 'none'));
-    s.match = r.state; s.match.log = s.match.log.slice(-8);
+    s.match = r.state; s.match.log = s.match.log.slice(-LOG);
     s.phase = s.match.winner < 0 ? 'wait' : 'over';
     await this.save(s.phase === 'wait' ? this.after('round', SETTLE) : null);
     for (const i of [0, 1]) this.send(i, { t: 'reveal', n: s.n, moves: i ? swap(r.moves) : r.moves, state: viewFor(i, s.match) });

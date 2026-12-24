@@ -56,7 +56,7 @@ function teamPlaces() {
   }));
 }
 function drawTeamPoster() { // instead of the logo
-  const wide = W > H, s = wide ? Math.min(H * .15, W * .085) : Math.min(W * .13, H * .075), y = wide ? H * .1 : Math.max(66, H * .095);
+  const wide = W > H, low = !wide && H < 720, s = wide ? Math.min(H * .15, W * .085) : low ? Math.min(W * .115, H * .065) : Math.min(W * .13, H * .075), y = wide ? H * .1 : Math.max(low ? 76 : 66, H * .095); // low: under the jacket button
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#121016';
   ctx.font = `400 ${s}px "Ehmcke Federfraktur"`; ctx.fillText(dressing ? 'Dress your team' : 'Set your order', W / 2, y);
   ctx.font = `700 ${Math.max(14, s * .24)}px Archivo, sans-serif`; ctx.fillText(dressing ? (team.online ? 'One jacket for all. Anyone can change it.' : 'All three wear the same.') : team.note || (wide ? 'Take a place. They won’t see it until the salute.' : 'Take a place. They won’t see it.'), W / 2, y + s * .8);
@@ -64,7 +64,7 @@ function drawTeamPoster() { // instead of the logo
 
 // ---------- places in the arena ----------
 const benchPlace = (t, j) => {
-  const z = base * .6, d = (100 + 200 * j) * z, off = W < 700 ? -120 : 0; // no room for a bench on a phone: they wait outside
+  const z = base * .6, d = (100 + 200 * j) * z, off = W < 700 || W / base < 1150 ? -Math.max(120, 520 * z) : 0; // no room for a bench on a phone or an upright tablet: they wait outside
   return { x: t ? W - d - off : d + off, y: floor, z, dim: 1 };
 };
 const ringPlace = i => ({ x: W / 2 + worldX(i, 0) * base, y: floor, z: base, dim: 0 });

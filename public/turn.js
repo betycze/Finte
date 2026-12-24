@@ -150,9 +150,9 @@ const turn = (() => {
   function reopen() {
     const { change, to } = folding, keepLooks = folding.next && looks; folding.change = null; tiles.forEach(a => a.cancel()); tiles = []; change(); if (keepLooks) looks = keepLooks; // the one who is leaving keeps his jacket on
     if (calm) return;
-    const c = clap(), up = W < H || H < 480 ? -1 : 1; sfx.clink(); shake = 4;
+    const c = clap(); sfx.clink(); shake = 4;
     tiles.push($('box').animate([c.shut, c.open], { duration: WIDE * 1000, easing: 'cubic-bezier(.2,.75,.25,1)' }), $('buttons').animate([{ opacity: 0 }, { opacity: 0, offset: .4 }, { opacity: 1 }], WIDE * 1000 + 80), $('status').animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1 }], WIDE * 1000 + 160));
-    if (to) [...$('self').children].forEach((el, i) => tiles.push(el.animate([{ transform: `translateY(${up * 90}px)` }, { transform: 'none' }], { duration: 420, delay: 80 + i * 80, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' })));
+    if (to) [...$('self').children].forEach((el, i) => tiles.push(el.animate([{ transform: `translateY(-90px)` }, { transform: 'none' }], { duration: 420, delay: 80 + i * 80, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' })));
     for (const el of [$('orders'), $('learn'), document.querySelector('#poster>p')]) tiles.push(el.animate([{ opacity: 0 }, { opacity: 1 }], 300));
     logoArt.play();
   }

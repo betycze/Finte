@@ -81,7 +81,7 @@ const honours = (() => {
   const MASTER = { suit: '#2b2733', legs: '#2b2733', shin: BONE, shoe: '#17141d', pat: (c, part) => { if (part === 'body') { c.fillStyle = LILAC; c.fillRect(-3, -60, 5, 220); } } };
   const TALL = { ...POSES.none, hy: 187, ff: 44, bf: -42, bh: -90, bx: -38 };
   const P = {
-    salute: POSES.salute, knee: { ...POSES.kneel, hy: 116, lean: 14, look: 10, bl: -47 }, bow: { ...POSES.none, hx: -2, hy: 170, lean: 9, look: 16 }, rest: { ...POSES.none, hy: 184, ff: 48, bf: -46, bl: -68 },
+    salute: { ...POSES.salute }, knee: { ...POSES.kneel, hy: 116, lean: 14, look: 10, bl: -47 }, bow: { ...POSES.none, hx: -2, hy: 170, lean: 9, look: 16 }, rest: { ...POSES.none, hy: 184, ff: 48, bf: -46, bl: -68 },
     up: { ...TALL, ax: 62, ay: -24, bl: 84, lean: 1 }, over: { ...TALL, hx: 4, lean: 2, ax: 78, ay: 12, bl: 46, look: 6 },
     right: { ...TALL, hx: 6, lean: 5, ax: 100, ay: -69, bl: -1, look: 8 }, left: { ...TALL, hx: 12, lean: 6, ax: 104, ay: -66, bl: -1, look: 8 },
     high: { ...POSES.none, hy: 190, ff: 38, bf: -36, ax: 94, ay: 42, bl: 20, bh: -62, bx: -66, lean: -3, look: -6 },

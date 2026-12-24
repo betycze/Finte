@@ -34,7 +34,7 @@ const tests = {
       b.send({ t: 'pick', n, move: mb });
       const va = await a.next('reveal'), vb = await b.next('reveal');
       assert.deepEqual(va.moves, [ma, mb]); assert.deepEqual(vb.moves, [mb, ma]);
-      for (const [r, v] of [[ra, va], [rb, vb]]) { const e = resolve(r.state, v.moves).state; e.log = e.log.slice(-8); assert.deepEqual(v.state, e); }
+      for (const [r, v] of [[ra, va], [rb, vb]]) { const e = resolve(r.state, v.moves).state; assert.deepEqual(v.state, e); }
       if (va.state.winner >= 0) { assert.equal(va.state.winner, 1 - vb.state.winner); break; }
       a.send({ t: 'ready', n }); b.send({ t: 'ready', n });
     }

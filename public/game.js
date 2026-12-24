@@ -29,7 +29,7 @@ $('moves').innerHTML = MOVES.map(m => `<button id="m-${m}" data-m="${m}">${icon(
 let ac;
 const hears = { sound: true, music: true, voice: true }; // what the player wants to hear. sound is all of it, the other two are parts of it
 try { for (const k in hears) hears[k] = localStorage.getItem('finte-' + k) !== 'off'; } catch { }
-function wake() { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch { } }
+function wake() { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume()?.catch(() => { }); /* an iPhone calls it 'interrupted' after a call or a locked screen */ } catch { } }
 // Before the first tap the browser keeps sounds back, and they would all come at once with it.
 const audible = () => ac && hears.sound && (ac.state === 'running' || navigator.userActivation?.hasBeenActive !== false);
 function tone(f, dur, vol, type = 'sine', to = f, delay = 0) {
@@ -202,13 +202,14 @@ function animate(f, t, dt) {
 let W = 0, H = 0, dpr = 1, floor = 0, base = 1;
 // The start poster. cut runs 0 to 1 after Play: a slash, then the halves fly apart and the arena is behind them.
 const logo = new Image(), poster = { cut: 0, on: true, x: 0, floor: 0, base: 1, logo: null, box: null, cords: null };
-const posterFloor = () => H * (choosing ? W < H ? .45 : H < 480 ? .56 : document.body.classList.contains('editing') ? .66 : .68 : W > H || cup ? .74 : team ? .66 : .62);
+const posterFloor = () => H * (choosing ? W < H ? (H < 600 ? .4 : .45) : H < 480 ? .56 : document.body.classList.contains('editing') ? .66 : .68 : W > H || cup ? .74 : team ? .66 : .62);
 logo.src = 'finte-ink.svg';
 const habitsShown = () => $('habits').querySelector('section')?.getBoundingClientRect();
 function measure() {
   const d = dpr = Math.min(2, devicePixelRatio || 1);
   W = innerWidth; H = innerHeight;
-  canvas.width = W * d; canvas.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+  const w = Math.floor(W * d), h = Math.floor(H * d); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } // a new canvas costs a moment, and this runs before every exchange
+  ctx.setTransform(d, 0, 0, d, 0, 0);
   if (phase === 'start') {
     poster.floor = floor = posterFloor(); poster.box = $('box').getBoundingClientRect(); poster.logo = $('wordmark').getBoundingClientRect();
     poster.base = base = choosing ? Math.min(W > H ? H * (H < 480 ? .37 : .43) / 380 : H * (H < 620 ? .21 : .25) / 380, W / (W > H ? 1050 : 860), (floor - 12) / 390) : W > H ? Math.min(H * .44 / 380, W / 1000) : Math.min(H * .34 / 380, W / 890);
@@ -217,8 +218,8 @@ function measure() {
   }
   const v = $('view').getBoundingClientRect();
   floor = v.bottom - Math.min(46, v.height * .1);
-  const air = H < 480 ? 6 : W > 600 ? (team && phase !== 'end' || tale ? 130 : 70) : team && H < 640 ? 64 : habitsShown() ? 78 : 150; // room for the call above the masks
-  base = Math.min(W / 800, (floor - v.top - air) / 440, 1.25);
+  const air = H < 480 ? 6 : W > 600 ? (team && phase !== 'end' || tale ? 130 : 70) : team && H < 640 ? 64 : habitsShown() ? 78 : H < 720 ? 104 : 150; // room for the call above the masks
+  base = Math.max(.25, Math.min(W / 800, (floor - v.top - air) / 440, 1.25));
   const panel = W >= H && habitsShown(); if (panel) base = Math.min(base, (W - 2 * panel.right - 16) / 750); // both fencers between the habit panels
   tale?.fit(v);
   draw();
@@ -357,7 +358,8 @@ function draw() {
       if (off.walk) { p.fy += 16 * Math.max(0, Math.sin(clock * 15)); p.by += 16 * Math.max(0, -Math.sin(clock * 15)); }
     }
     // blade smear
-    const tip = tipOf(p), h = handOf(p); f.trail.unshift([tip[0], tip[1], p.x + h[0], h[1]]); f.trail.length = Math.min(f.trail.length, 5);
+    const tip = tipOf(p), h = handOf(p); f.trail.unshift([tip[0], tip[1], p.x + h[0], h[1], clock]);
+    while (f.trail.length > 2 && clock - f.trail.at(-1)[4] > .07 || f.trail.length > 1 && clock - f.trail.at(-1)[4] > .12) f.trail.pop(); // by time and not by frames, or a slow phone smears a big triangle
     const l = f.trail[f.trail.length - 1];
     if (!f.pin && Math.hypot(l[0] - tip[0], l[1] - tip[1]) > 45) {
       ctx.globalAlpha = looks[i] === SHADOW ? .15 : .4; ctx.fillStyle = cols[i].suit; ctx.beginPath(); ctx.moveTo(h[0], h[1]);
@@ -592,7 +594,9 @@ function frame(dt) {
 
 // ---------- input ----------
 // pointerdown reacts on press, not on release; click stays for keyboard focus + Enter
-for (const type of ['pointerdown', 'click']) $('moves').addEventListener(type, e => { const b = e.target.closest('button'); if (b) choose(b.dataset.m); });
+let held = false; // this press has had its say, so letting go of it in the next exchange must not pick again
+$('moves').addEventListener('pointerdown', e => { held = phase === 'pick'; const b = e.target.closest('button'); if (b && !e.button) choose(b.dataset.m); });
+$('moves').addEventListener('click', e => { if (held) { held = false; return; } const b = e.target.closest('button'); if (b) choose(b.dataset.m); });
 addEventListener('pointerdown', e => { // a tap beside the sound menu closes it. Only a pick under the clock goes through at once
   if ($('mix').hidden || e.target.closest('#sound,#mix')) return;
   openMix(false); if (phase === 'talk' || phase === 'greet' || phase === 'hand') e.stopImmediatePropagation();
@@ -600,7 +604,7 @@ addEventListener('pointerdown', e => { // a tap beside the sound menu closes it.
 let skipping = false; // the tap that skips the salute must not also pick a move
 addEventListener('pointerdown', e => { if (entrance.on) { skipping = true; return entrance.skip(); } if (turn.on && !e.target.closest('#sound,#mix')) return turn.skip(); skipping = (phase === 'greet' || phase === 'hand' || phase === 'talk') && !net && !e.target.closest('#sound,#mix,#quit'); if (skipping) tale ? tale.next() : newRound(); }, true);
 addEventListener('keydown', e => {
-  skipping = false;
+  skipping = held = false;
   if (entrance.on) { if (e.ctrlKey || e.metaKey) return; e.preventDefault(); if (!e.repeat && e.key !== 'Tab') entrance.skip(); return; }
   if (e.key === 'Escape' && !$('mix').hidden) { e.preventDefault(); openMix(false); return $('sound').focus(); }
   if (turn.on && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab') { e.preventDefault(); return turn.skip(); }

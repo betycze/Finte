@@ -21,7 +21,7 @@ const music = (() => {
   addEventListener('load', async () => {
     try { const file = await (await fetch('menu.mp3')).arrayBuffer(); tune = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(file); wake(); } catch { } // no music is no reason to stop the game
   });
-  for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, () => { if (phase === 'start') wake(); }, true);
+  for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, () => { if (phase === 'start' || ac && ac.state !== 'running') wake(); }, true);
   document.addEventListener('visibilitychange', update);
   return { update };
 })();
