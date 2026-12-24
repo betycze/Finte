@@ -26,7 +26,7 @@ function setLooks() {
   const me = KITS[worn()];
   looks = [me, tale ? tale.kit : against(me, foeKit())];
   const css = document.documentElement.style;
-  ['me', 'foe'].forEach((n, i) => { css.setProperty('--' + n, looks[i].main); css.setProperty('--on-' + n, textOn(looks[i].main)); css.setProperty('--lamp-' + n, swatch(looks[i], 60, 64)); css.setProperty('--flag-' + n, looks[i].flag ? swatch(looks[i], 42, 30) : 'none'); $('score' + i).classList.toggle('flag', !!looks[i].flag); });
+  ['me', 'foe'].forEach((n, i) => { css.setProperty('--' + n, looks[i].main); css.setProperty('--on-' + n, textOn(looks[i].main)); css.setProperty('--lamp-' + n, swatch(looks[i], 90, 96)); css.setProperty('--wide-' + n, swatch(looks[i], 120, 80)); css.setProperty('--flag-' + n, looks[i].flag ? swatch(looks[i], 42, 30) : 'none'); $('score' + i).classList.toggle('flag', !!looks[i].flag); });
   honours.chip();
 }
 
