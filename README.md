@@ -21,6 +21,8 @@ A 2D fencing duel in the browser. The better reader wins, not the faster hand.
 - `public/entrance.js` is the film before the final of the tournament. Its sound is `entrance.mp3`, made by `tools/entrance.cjs`.
 - `public/team.js` is the team relay: you and two bots against three bots, score handed on at 5, 10 and 15.
 
+Screens above 1080p get the match enlarged by `--big`, set in `measure()` in `public/game.js`. The numbers for the floor line stand both there (`posterFloor`) and in `style.css` (`--floor`) and must match.
+
 Run it with `npx wrangler dev --port 8799`, then test the server with `node test/online.mjs` and `node test/relay.mjs`. A push to `main` deploys to Cloudflare.
 
 The font Ehmcke Federfraktur by Peter Wiegel is under the license in `public/font/OFL.txt`.

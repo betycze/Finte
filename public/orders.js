@@ -204,7 +204,7 @@ const honours = (() => {
   const plate = (c, x, y, w, h, r, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
   // u: seconds since it opened. fresh: the order that is being laid in, or -1.
   function theCase(c, u, fresh) {
-    const cols = W > H ? 6 : 3, rows = 6 / cols, cell = 207, w = cols * cell + 16, lid = W > H ? 200 : 170, h = lid + 12 + rows * 344 + 16, foot = Math.max(84, H * .13), k = Math.min(W * .94 / w, (H - foot - H * .04) / h, 1.5);
+    const cols = W > H ? 6 : 3, rows = 6 / cols, cell = 207, w = cols * cell + 16, lid = W > H ? 200 : 170, h = lid + 12 + rows * 344 + 16, foot = Math.max(H < 480 ? 84 : 108, H * .13), k = Math.min(W * .94 / w, (H - foot - H * .04) / h, 1.5);
     const won = earned(), kit = mine(), S = .49; c.fillStyle = INK; c.fillRect(0, 0, W, H);
     c.save(); c.translate((W - w * k) / 2, Math.max(H * .04, (H - foot - h * k) / 2)); c.scale(k, k);
     plate(c, 0, 0, w, lid, 18, '#2b2535'); plate(c, 14, 14, w - 28, lid - 28, 10, BONE); print(c, 'Orders', w / 2, lid * .62, 96, INK, 'center', 1); const count = wins(); print(c, `${count} win${count === 1 ? '' : 's'}`, w / 2, lid * .62 + 40, 28, INK, 'center');

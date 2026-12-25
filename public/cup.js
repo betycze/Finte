@@ -113,7 +113,7 @@ const tournament = (() => {
       if (kind() === 'out') return figure(YOU, W / 2 + poster.x, floor, Math.min(poster.base * 1.1, (floor - 20) / 420), 1, POSES.kneel);
       if (kind() !== 'podium' || !bill) return;
       const final = at(4)[0], first = winner(final), second = first === final[1] ? final[2] : final[1], thirds = at(3).map(b => winner(b) === b[1] ? b[2] : b[1]).sort((a, b) => (b === YOU) - (a === YOU));
-      const bw = Math.min((W - 24) / 4.1, H * .3), free = floor - bill.top, z = Math.min(free * .72 / 551, bw / 270), h1 = Math.min(free - z * 551, bw * .72), n = Math.min(bw * .3, h1 * .5), u = Math.max(11, Math.min(bw * .105, 20));
+      const bw = Math.min((W - 24) / 4.1, H * .3), free = floor - bill.top, z = Math.min(free * .72 / 590, bw / 270), h1 = Math.min(free - z * 590, bw * .72), n = Math.min(bw * .3, h1 * .5), u = Math.max(11, Math.min(bw * .105, 20));
       [[thirds[0], 3], [first, 1], [second, 2], [thirds[1], 3]].forEach(([id, place], i) => {
         const x = W / 2 + (i - 1.5) * bw * 1.03, h = h1 * [0, 1, .86, .74][place], me = id === YOU;
         ctx.fillStyle = INK; ctx.fillRect(x - bw / 2, floor - h, bw, h + 1); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = me ? LILAC : place === 1 ? BONE : '#a9a3b8';

@@ -51,7 +51,7 @@ $('them').onclick = e => { if (team.online && e.target.closest('button')) { wake
 function teamPlaces() {
   const wide = W > H;
   team.poster = [$('us'), $('them')].map((row, t) => [...row.children].map(el => {
-    const r = el.getBoundingClientRect(), z = Math.min(r.width / (wide ? 215 : 250), H * (wide ? .5 : .185) / 520);
+    const r = el.getBoundingClientRect(), z = Math.min(r.width / (wide ? 215 : 250), H * (wide ? .5 : H < 600 ? .165 : .185) / 520);
     return { x: r.x + r.width / 2 - (t ? -14 : 14) * z, y: r.top - (wide ? 14 : 8), z, dim: 0 };
   }));
 }
@@ -59,7 +59,8 @@ function drawTeamPoster() { // instead of the logo
   const wide = W > H, low = !wide && H < 720, s = wide ? Math.min(H * .15, W * .085) : low ? Math.min(W * .115, H * .065) : Math.min(W * .13, H * .075), y = wide ? H * .1 : Math.max(low ? 76 : 66, H * .095); // low: under the jacket button
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#121016';
   ctx.font = `400 ${s}px "Ehmcke Federfraktur"`; ctx.fillText(dressing ? 'Dress your team' : 'Set your order', W / 2, y);
-  ctx.font = `700 ${Math.max(14, s * .24)}px Archivo, sans-serif`; ctx.fillText(dressing ? (team.online ? 'One jacket for all. Anyone can change it.' : 'All three wear the same.') : team.note || (wide ? 'Take a place. They won’t see it until the salute.' : 'Take a place. They won’t see it.'), W / 2, y + s * .8);
+  const note = dressing ? (team.online ? 'One jacket for all. Anyone can change it.' : 'All three wear the same.') : team.note || (wide ? 'Take a place. They won’t see it until the salute.' : 'Take a place. They won’t see it.'), small = Math.max(14, s * .24), set = u => { ctx.font = `700 ${u}px Archivo, sans-serif`; };
+  set(small); set(small * Math.min(1, (W - 24) / ctx.measureText(note).width)); ctx.fillText(note, W / 2, y + s * .8);
 }
 
 // ---------- places in the arena ----------

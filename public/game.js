@@ -211,7 +211,7 @@ function animate(f, t, dt) {
 let W = 0, H = 0, dpr = 1, floor = 0, base = 1;
 // The start poster. cut runs 0 to 1 after Play: a slash, then the halves fly apart and the arena is behind them.
 const logo = new Image(), poster = { cut: 0, on: true, x: 0, floor: 0, base: 1, logo: null, box: null, cords: null };
-const posterFloor = () => H * (choosing ? W < H ? (H < 600 ? .4 : .45) : H < 480 ? .56 : document.body.classList.contains('editing') ? .66 : .68 : W > H || cup ? .74 : team ? .66 : .62);
+const posterFloor = () => H * (choosing ? W < H ? (H < 600 ? .4 : H < 700 ? .42 : .45) : H < 480 ? .56 : document.body.classList.contains('editing') ? .66 : .68 : W > H || cup ? .74 : team ? .66 : .62);
 logo.src = 'finte-ink.svg';
 const habitsShown = () => $('habits').querySelector('section')?.getBoundingClientRect();
 function measure() {
@@ -219,16 +219,18 @@ function measure() {
   W = innerWidth; H = innerHeight;
   const w = Math.floor(W * d), h = Math.floor(H * d); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } // a new canvas costs a moment, and this runs before every exchange
   ctx.setTransform(d, 0, 0, d, 0, 0);
+  const big = Math.max(1, Math.min(H / 1080, W / 1500)); document.documentElement.style.setProperty('--big', big); // on a screen above 1080p the match grows with it, buttons and all
   if (phase === 'start') {
     poster.floor = floor = posterFloor(); poster.box = $('box').getBoundingClientRect(); poster.logo = $('wordmark').getBoundingClientRect();
-    poster.base = base = choosing ? Math.min(W > H ? H * (H < 480 ? .37 : .43) / 380 : H * (H < 620 ? .21 : .25) / 380, W / (W > H ? 1050 : 860), (floor - 12) / 390) : W > H ? Math.min(H * .44 / 380, W / 1000) : Math.min(H * .34 / 380, W / 890);
+    poster.base = base = choosing ? Math.min(W > H ? H * (H < 480 ? .37 : .43) / 380 : H * (H < 600 ? .19 : H < 700 ? .22 : .25) / 380, W / (W > H ? 1050 : 860), (floor - 12) / 390) : W > H ? Math.min(H * .44 / 380, W / 1000) : Math.min(H * .34 / 380, W / 890);
     if (team) teamPlaces(); poster.x = 0; if (cup) cup.layout();
     return draw();
   }
   const v = $('view').getBoundingClientRect();
-  floor = v.bottom - Math.min(46, v.height * .1);
-  const air = H < 480 ? 6 : W > 600 ? (team && phase !== 'end' || tale ? 130 : 70) : team && H < 640 ? 64 : habitsShown() ? 78 : H < 720 ? 104 : 150; // room for the call above the masks
-  base = Math.max(.25, Math.min(W / 800, (floor - v.top - air) / 440, 1.25));
+  floor = v.bottom - Math.min(46 * big, v.height * .1);
+  const low = W < H && H < 600 && habitsShown();
+  const air = H < 480 ? 6 : W > 600 ? (team && phase !== 'end' || tale ? 130 : 70) : team && H < 640 ? 64 : habitsShown() ? low ? 18 : 78 : H < 720 ? 104 : 150; // room for the call above the masks
+  base = Math.max(low ? .2 : .25, Math.min(W / 800, (floor - v.top - air * big) / 440, 1.25 * big));
   const panel = W >= H && habitsShown(); if (panel) base = Math.min(base, (W - 2 * panel.right - 16) / 750); // both fencers between the habit panels
   tale?.fit(v);
   draw();
