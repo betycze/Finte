@@ -1,13 +1,14 @@
 // Online team relay, three against three. Six seats, and a bot fences for every seat without a person in it,
 // so nobody waits for a full team or for a lost connection.
 // Secrets kept here: the other team's order until the start, and every pick and call until the reveal.
-import { Room, swap, kitName, EMPTY, GRACE, SETTLE } from './room.js';
+import { Room, swap, kitName, EMPTY, GRACE, SETTLE, LAG } from './room.js';
 import rules from '../public/rules.js';
 import bots from '../public/bot.js';
 const { RULES, MOVES, TEAM_GATES, newMatch, legal, resolve, cleanNick } = rules, { FOES, botMove, advise } = bots;
 
 const HANDOVER = 16000; // like SETTLE, with the walk and the next salute
 const WATCH = .5;       // seconds before an exchange between two bots, nobody has to think
+const WATCHER = 700;    // a screen that only watches holds the fencers up no longer than this
 const AWAY = 8000;      // a lobby where everyone else is ready waits this long for someone who lost the connection
 const NAMES = ['Ada', 'Max', 'Leo', 'Nia', 'Tom', 'Zoe'];
 const SPARE = ['Eva', 'Kai', 'Rex', 'Ivo', 'Lea', 'Sam']; // for a bot whose name a person has taken
@@ -85,6 +86,8 @@ export class Relay extends Room {
     else if (s.phase === 'idle') return this.round();
     else {
       await this.save();
+      // Back while a bot was fencing in their place: the turn is theirs again.
+      if (s.phase === 'pick' && !s.picks[t] && this.hand(this.fencer(t)) === i) { s.live[t] = i; s.span = RULES.seconds; s.ms = s.span * 1000; }
       if (s.phase === 'pick' && this.live().includes(i)) await this.restart(i);
       if (s.phase === 'pick') this.send(i, this.roundFor(i, Math.max(0, s.due.at - Date.now() - GRACE)));
       else this.send(i, { t: 'wait', n: s.n, r: this.roster(i), state: this.view(t) });
@@ -128,10 +131,12 @@ export class Relay extends Room {
     this.tell((i, t) => ({ t: 'reveal', n: s.n, moves: t ? swap(r.moves) : r.moves, state: this.view(t, shown) }));
   }
 
-  // The next exchange starts when every screen is done. Someone whose screen sleeps is waited for only once.
-  async proceed() {
-    const s = this.s, p = this.people();
-    if (s.phase === 'wait' && p.length && p.every(i => s.seats[i].ready || s.seats[i].late)) return this.round();
+  // The next exchange starts when every screen is done. Someone whose screen sleeps is waited for only once,
+  // and someone who only watches never holds up the two who fence.
+  async proceed(now) {
+    const s = this.s, p = this.people(), done = i => s.seats[i].ready || s.seats[i].late;
+    if (s.phase === 'wait' && p.length && p.every(done)) return this.round();
+    if (s.phase === 'wait' && now) return this.within([0, 1].map(t => this.hand(this.fencer(t))).every(i => !this.person(i) || done(i)) ? WATCHER : LAG);
     await this.save();
   }
 
@@ -151,7 +156,7 @@ export class Relay extends Room {
       if (this.settled(1 - t)) return this.reveal();
       await this.save(); this.tell((k, side) => ({ t: 'locked', n: s.n, side: side === t ? 0 : 1 })); // that they chose, never what
     } else if (m.t === 'ready' && s.phase === 'wait' && m.n === s.n && !me.ready) {
-      me.ready = true; me.late = false; await this.proceed();
+      me.ready = true; await this.proceed(!m.back);
     } else if (s.phase === 'lobby' && m.t === 'place' && [0, 1, 2].includes(m.k)) { // whoever stood there takes yours
       const o = s.order[t], mine = this.hand(o[m.k]) === i, twice = o.filter(k => this.hand(k) === i).length > 1;
       // With two places of your own the teammate moves on by one place, so every order is a tap or two away.
@@ -210,7 +215,7 @@ export class Relay extends Room {
     const s = this.s, due = s.due;
     if (!due) return;
     if (due.at > Date.now() + 20) return this.ctx.storage.setAlarm(due.at);
-    if (due.kind === 'round' && s.phase === 'wait') { for (const i of this.people()) if (!s.seats[i].ready) s.seats[i].late = true; return this.round(); }
+    if (due.kind === 'round' && s.phase === 'wait') { const f = [0, 1].map(t => this.hand(this.fencer(t))); for (const i of this.people()) if (!s.seats[i].ready && !f.includes(i)) s.seats[i].late = true; return this.round(); }
     if (due.kind === 'reveal' && s.phase === 'pick') return await this.overtime() || this.reveal();
     if (due.kind === 'begin' && s.phase === 'lobby') { s.due = null; return this.lobbyChanged(); }
     if (due.kind === 'cleanup' && !this.people().length) { await this.ctx.storage.deleteAll(); this.s = fresh(); }

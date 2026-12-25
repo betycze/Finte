@@ -7,6 +7,7 @@
   // public/ is served as is, with no build step. Only /api/ runs the Worker, everything else is free static files.
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   // One Durable Object per duel or team relay. The SQLite kind is the one in the free plan.
-  "durable_objects": { "bindings": [{ "name": "DUEL", "class_name": "Duel" }, { "name": "RELAY", "class_name": "Relay" }] },
+  // A new version waits until a room is quiet. Otherwise everyone in a match loses the connection five minutes after a push.
+  "durable_objects": { "code_update_strategy": { "mode": "deferred", "max_delay": 7200 }, "bindings": [{ "name": "DUEL", "class_name": "Duel" }, { "name": "RELAY", "class_name": "Relay" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Duel"] }, { "tag": "v2", "new_sqlite_classes": ["Relay"] }]
 }

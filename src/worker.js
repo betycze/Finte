@@ -1,6 +1,6 @@
 // Online duels. Each duel is one Durable Object that owns the clock, the rules and both secret picks.
 // A pick never leaves this file before both are in or the time is up.
-import { Room, swap, kitName, EMPTY, GRACE, SETTLE } from './room.js';
+import { Room, swap, kitName, EMPTY, GRACE, SETTLE, LAG } from './room.js';
 import rules from '../public/rules.js';
 const { RULES, MOVES, newMatch, legal, resolve, cleanNick } = rules;
 
@@ -88,9 +88,9 @@ export class Duel extends Room {
     for (const i of [0, 1]) this.send(i, { t: 'round', n: s.n, state: viewFor(i, s.match), ms });
   }
   // The next exchange starts when both screens are done. One that sleeps is waited for only once.
-  async proceed() {
-    if (this.s.ready.some(Boolean) && [0, 1].every(i => this.s.ready[i] || this.late(i))) return this.round();
-    await this.save();
+  async proceed(back) {
+    if ([0, 1].every(i => this.s.ready[i] || this.late(i))) return this.round();
+    await (back ? this.save() : this.within(LAG)); // back: just reconnected and saw no exchange, so it says nothing about the other screen
   }
   async reveal() {
     const s = this.s, r = resolve(s.match, s.picks.map(p => p || 'none'));
@@ -115,7 +115,7 @@ export class Duel extends Room {
       await this.save(); this.send(1 - i, { t: 'locked', n: s.n }); // that they chose, never what
     } else if (m.t === 'ready' && s.phase === 'wait' && m.n === s.n && !s.ready[i]) {
       s.ready[i] = true;
-      await this.proceed();
+      await this.proceed(m.back);
     } else if (m.t === 'again' && s.phase === 'over' && !s.again[i] && this.here(1 - i)) {
       s.again[i] = true;
       if (s.again[1 - i]) return this.begin();
@@ -155,7 +155,7 @@ export class Duel extends Room {
     const s = this.s, due = s.due;
     if (!due) return;
     if (due.at > Date.now() + 20) return this.ctx.storage.setAlarm(due.at);
-    if (due.kind === 'round') { for (const i of [0, 1]) if (!s.ready[i]) this.late(i, true); return this.round(); }
+    if (due.kind === 'round') return this.round();
     if (due.kind === 'reveal') return await this.overtime() || this.reveal();
     if (due.kind === 'forfeit') { const loser = [0, 1].find(i => !this.here(i)); return loser === undefined ? this.round() : this.forfeit(loser); }
     if (due.kind === 'cleanup' && !this.here(0) && !this.here(1)) {

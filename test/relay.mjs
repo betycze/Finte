@@ -124,9 +124,21 @@ const tests = {
     const t = await b.until(m => m.t === 'time'), u = await a.until(m => m.t === 'time'); assert.deepEqual([t.ms, t.picked, t.locked, u.picked], [3000, null, true, 'lunge']); assert.ok(!JSON.stringify(t).includes('lunge'));
     await sleep(2800); b.send({ t: 'pick', n: r.n, move: 'parry' }); assert.deepEqual((await a.until(m => m.t === 'reveal')).moves, ['lunge', 'parry']); bye(a, b);
   },
+  async 'someone who only watches does not hold up the fencers'() {
+    const code = id(8), a = auto(join(code)); await a.when(() => a.room); const b = join(code); await b.when(() => b.room);
+    a.send({ t: 'place', k: 0 }); await a.when(() => a.me() === 0); b.on = m => { if (m.t === 'start') b.send({ t: 'ready', n: m.n }); }; a.send({ t: 'go', on: true }); b.send({ t: 'go', on: true });
+    const v = await a.until(m => m.t === 'reveal', 11000), r = await a.until(m => m.t === 'round' && m.n > v.n); assert.ok(r.at - v.at < 1000, r.at - v.at); bye(a, b);
+  },
+  async 'back on their own turn after a bot stepped in, they fence it themselves'() {
+    const code = id(8), a = auto(join(code)); await a.when(() => a.room); const b = join(code); await b.when(() => b.room); b.room = null; b.send({ t: 'cross' }); await b.when(() => b.room);
+    for (const c of [a, b]) { c.send({ t: 'place', k: 0 }); await c.when(() => c.me() === 0); } b.on = m => { if (m.t === 'start') setTimeout(() => b.ws.close(), 200); }; a.on = m => { if (m.t === 'start') setTimeout(() => a.send({ t: 'ready', n: m.n }), 600); };
+    a.send({ t: 'go', on: true }); b.send({ t: 'go', on: true }); const r = await a.until(m => m.t === 'round', 11000); assert.ok(r.r.them[0].bot); b.on = null; b.connect();
+    const q = await b.until(m => m.t === 'round'); assert.deepEqual([q.n, q.ms, q.r.us[0].you], [r.n, 3000, true]); a.send({ t: 'pick', n: r.n, move: 'lunge' }); await sleep(800); b.send({ t: 'pick', n: r.n, move: 'parry' });
+    assert.deepEqual((await a.until(m => m.t === 'reveal')).moves, ['lunge', 'parry']); bye(a, b);
+  },
   async 'a sleeping screen is waited for once'() {
     const code = id(8), a = auto(join(code)); await a.when(() => a.room); const b = join(code); await b.when(() => b.room); a.send({ t: 'go', on: true }); b.send({ t: 'go', on: true });
-    const r = await a.until(m => m.t === 'round', 11000), v = await a.until(m => m.t === 'reveal' && m.n === r.n), r2 = await a.until(m => m.t === 'round' && m.n > r.n); assert.ok(r2.at - v.at < 1000); bye(a, b);
+    const r = await a.until(m => m.t === 'round', 11000), v = await a.until(m => m.t === 'reveal' && m.n === r.n, 9000), r2 = await a.until(m => m.t === 'round' && m.n > r.n); assert.ok(r2.at - v.at < 1000); bye(a, b);
   },
   async 'the seventh person is told it is full'() {
     const code = id(8), p = []; for (let i = 0; i < 6; i++) { p.push(join(code)); await p[i].when(() => p[i].room); }

@@ -4,6 +4,7 @@ import { DurableObject } from 'cloudflare:workers';
 export const GRACE = 800;            // extra time on the server, so a pick made at the last moment still arrives
 export const SETTLE = 8000;          // longest wait for all screens to finish showing an exchange
 export const WAKE = 4000;            // a fencer whose screen has not shown the exchange yet gets this much longer, once
+export const LAG = 2500;             // once one side is ready, the other fencer's screen is waited for this long. Its clock starts when it shows the exchange anyway
 export const EMPTY = 15 * 60 * 1000; // an empty room is deleted after this
 export const swap = a => [a[1], a[0]];
 export const kitName = k => /^[a-z]{2,8}$/.test(k || '') ? k : ''; // only a name, the browsers know what it looks like
@@ -43,5 +44,7 @@ export class Room extends DurableObject {
     if (blind.length && Date.now() < s.until - 100) { await this.save({ kind: 'reveal', at: s.until }); return true; }
     blind.forEach(i => this.late(i, true)); return false;
   }
+  // The next exchange comes in ms at the latest.
+  async within(ms) { await this.save(this.s.due.at > Date.now() + ms ? this.after('round', ms) : undefined); }
   after(kind, ms) { return { kind, at: Date.now() + ms }; }
 }

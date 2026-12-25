@@ -63,7 +63,7 @@
     left: () => (due - performance.now()) / 1000,
     pick(m) { if (m === 'none' && team && !team.mine) return; if (m !== 'none' && (!team || team.mine)) mine = { n, m }; send({ t: 'pick', n, move: m }); prove(); },
     // this screen is done with the exchange; the next one starts when both are
-    ready() { wait(net.note); send({ t: 'ready', n }); prove(); },
+    ready(back) { wait(net.note); send({ t: 'ready', n, back }); prove(); },
     again() { if (team) { if (latest) return toLobby(); wantsAgain = true; return send({ t: 'again' }); } send({ t: 'again' }); $('again').disabled = true; $('again').textContent = 'Waiting for them'; },
   };
 
@@ -127,7 +127,7 @@
       n = m.n; match = m.state; net.note = ''; net.locked = net.mates = false; net.hints = m.hints; team.span = () => m.span; due = performance.now() + m.ms;
       begin(m);
     }
-    if (m.t === 'wait') { n = m.n; match = m.state; net.ready(); }
+    if (m.t === 'wait') { n = m.n; match = m.state; net.ready(true); }
     if (m.t === 'reveal') { ended = m.state.winner >= 0 && team.bout === TEAM_GATES.length - 1; showReveal(m.moves, m.state); }
     if (m.t === 'over') { match = m.state; if (phase !== 'end') { if (phase !== 'wait') wait(''); ended = true; finish(); } }
   }
@@ -162,7 +162,7 @@
       begin(m);
     }
     if (m.t === 'time') retime(m);
-    if (m.t === 'wait') { enter(true); n = m.n; match = m.state; net.ready(); }
+    if (m.t === 'wait') { enter(true); n = m.n; match = m.state; net.ready(true); }
     if (m.t === 'locked' && m.n === n) { net.locked = true; hud(); }
     if (m.t === 'reveal') { ended = m.state.winner >= 0; showReveal(m.moves, m.state); }
     if (m.t === 'away') { enter(true); hold('They lost connection. Waiting 30 seconds…'); }
