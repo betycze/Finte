@@ -67,7 +67,7 @@ body:not([data-lobby=cup]) :is(#bout,#cup),[data-lobby=cup] :is(#status,#copy,#f
 #honour>*{position:relative}#honour canvas{position:absolute}#honour p{margin:0;text-wrap:balance;min-height:1.4em;font-weight:700;color:#a9a3b8;text-align:center}#honour .main{min-width:150px}
 #film{position:fixed;inset:0;width:100%;height:100%;z-index:9;cursor:pointer}#film[hidden]{display:none}
 body:not([data-honour=case]) #honour-close{visibility:hidden}[data-honour=hero] footer{position:relative;z-index:8}
-[data-honour]:not([data-honour=hero],[data-honour=shut]) #menu,[data-honour]:not([data-honour=shut]) :is(#log,#habits),[data-honour=shut] #log{visibility:hidden}[data-honour=hero] #habits{display:none}
+[data-honour]:not([data-honour=hero],[data-honour=shut]) #menu,[data-honour]:not([data-honour=shut])  #log,[data-honour=shut] #log{visibility:hidden}
 @media(max-height:479px){#honour{grid-auto-flow:column;align-items:center;justify-content:center;gap:20px}}
 /* pick a kit and an opponent */
 [data-lobby=pick] #poster{--floor:68%;--box:.72;--s:clamp(44px,min(4vw,7.2vh),84px)}[data-lobby=pick] #box{font-size:clamp(48px,9.8vh,120px);min-width:0;max-width:30vw}
@@ -219,36 +219,14 @@ body:not(.tale) :is(#chapter,#bubble,#goon,#quit,#hall,#retake),.tale :is(#again
 @media(max-aspect-ratio:1/1) and (max-height:760px){#learn{top:max(8px,env(safe-area-inset-top))}#poster>p{display:none}}
 @media(max-aspect-ratio:1/1){.near[data-phase=talk] #sound{visibility:hidden}}
 
-/* the habits after a match: a panel beside each fencer, on a phone held upright one at a time under them */
-#habits:empty{display:none}#habits{font-size:clamp(12px,min(1.17vw,2.08vh),22px)}
-#habits section{background:var(--key);color:var(--bone);border-radius:.8em;padding:1em 1.2em 1.2em;border-top:.5em solid var(--me)}#habits .p1{border-color:var(--foe)}
-#habits h2{font:700 1em/1.2 var(--ui);margin:0 0 .7em;color:var(--soft)}
-#habits p{margin:.6em 0 0;font-size:1em;line-height:1.35;color:#d9d4e6}#habits .big{margin:0;font-size:1.45em;line-height:1.25;font-weight:700;color:var(--bone);text-wrap:balance}#habits em{font-style:normal;color:var(--lilac)}
-#habits span{display:block;line-height:1.3;color:#d9d4e6}#habits b{color:var(--bone)}#habits small{color:var(--soft)}
-.chips{display:flex;gap:.27em;margin-top:.45em;height:2em;align-items:center}.big+.chips{margin-top:.8em}
-.chips i{flex:0 1 2em;width:2em;height:2em;padding:.33em;border-radius:.4em;background:#3a3448;color:var(--soft)}.p0 .chips .on{background:var(--me);color:var(--on-me)}.p1 .chips .on{background:var(--foe);color:var(--on-foe)}
-#habits .rest{border-top:2px solid #3a3448;margin-top:.9em;padding-top:.8em;display:grid;gap:.65em}#habits .row+.row{margin-top:.8em}
-@media(min-aspect-ratio:1/1){
-  #habits nav{display:none}#habits section{position:absolute;top:max(132px,18vh);width:20em}
-  #habits .p0{left:max(16px,env(safe-area-inset-left))}#habits .p1{right:max(16px,env(safe-area-inset-right))}
-}
-@media(min-aspect-ratio:1/1) and (max-height:560px){
-  #habits section{top:62px;width:min(17.6em,27vw);padding:.6em .9em .8em}#habits h2{margin-bottom:.4em}#habits .big{font-size:1.2em}#habits p{margin-top:.4em}
-  .chips{height:1.7em;margin-top:.25em}.big+.chips{margin-top:.4em}.chips i{width:1.7em;height:1.7em;padding:.25em}#habits .rest{margin-top:.6em;padding-top:.5em;gap:.4em}#habits .row+.row{margin-top:.45em}
-  [data-phase=end] #habits:not(:empty)~#log{display:none}body[data-phase=end]:has(#habits section) #sound{top:auto;bottom:8px}
-}
-@media(max-aspect-ratio:1/1){
-  #habits{font-size:15px}#habits:not(:empty)~#log,#habits h2,#habits[data-side="0"] .p1,#habits[data-side="1"] .p0{display:none}
-  #habits nav{display:flex;gap:4px;margin-bottom:8px}#habits nav button{flex:1;min-height:44px;padding:0;font-size:15px;background:none;color:var(--soft)}#habits nav .on{background:var(--key);color:var(--bone)}
-  #habits section{height:17.8em;padding:.9em 1em}#habits .big{font-size:1.33em}
-  #habits .rest>div{display:flex;align-items:center;justify-content:space-between;gap:8px}#habits .rest .chips{margin:0;height:1.75em}#habits .rest i{width:1.75em;height:1.75em;padding:.27em}
-  #habits:not(:empty)~#menu .main{flex:1 0 100%}#habits:not(:empty)~#menu :is(#next,#leave){flex:1}
-  body[data-phase=end]:has(#habits section) #call{top:-30px}body[data-phase=end]:has(#habits section) #call strong{font-size:76px}body[data-phase=end]:has(#habits section) #call span{margin-top:0}
-}
-@media(max-aspect-ratio:1/1) and (max-height:760px){
-  #habits nav{margin-bottom:4px}#habits{font-size:14px}#habits section{height:16.8em;padding-block:.6em}#habits:not(:empty)~#menu button{flex:1 1 auto!important;min-width:0;padding:0 8px;font-size:15px}
-  body[data-phase=end]:has(#habits section) #call{top:-14px}body[data-phase=end]:has(#habits section) #call strong{font-size:56px}
-}
+/* after a match only the result, one sentence about your habit and the buttons */
+#call .habit{display:none}[data-phase=end] #call:has(.habit:not(:empty)){display:flex;flex-direction:column;align-items:center}
+[data-phase=end] #call .habit:not(:empty){display:block;order:1;max-width:600px;margin-top:8px;padding:0 12px;font-size:17px;line-height:1.3;color:var(--soft);text-wrap:balance}#call .habit b{color:var(--fg)}
+body[data-phase=end]:not(.team,.tale) #log{display:none}body[data-phase=end]:not(.team,.tale) footer{min-height:0}
+@media(max-aspect-ratio:1/1){[data-phase=end] #call .habit:not(:empty){max-width:270px;font-size:16px}
+  body[data-phase=end]:not(.team,.tale) #menu .main{flex:1 0 100%}body[data-phase=end]:not(.team,.tale) #menu :is(#next,#leave){flex:1}body[data-phase=end]:not(.team,.tale) #call{top:14px}}
+/* a phone on its side has room for one of the two: news comes first, the plain result is in the score anyway */
+@media(max-height:480px){[data-phase=end] #call .habit:not(:empty){max-width:235px;margin-top:0;font-size:15px}[data-phase=end] #call.plain:has(.habit:not(:empty)) span,[data-phase=end] #call:not(.plain) .habit:not(:empty){display:none}}
 
 /* your own jacket */
 #mine{display:flex;gap:calc(var(--s)*.18);margin-top:calc(var(--s)*.18)}#mine[hidden],body:not(.editing) #editor,.editing :is(#kits,#foes,#cancel),.dressing [data-edit]{display:none!important}
@@ -296,19 +274,15 @@ body.editing #box>i:last-of-type{display:none!important}
 @media(max-aspect-ratio:1/1) and (max-height:599px){[data-lobby=pick] #poster{--floor:40%}}
 /* low phones, upright: every row above the box, and Won in the gap over the one who kneels. The floor must match posterFloor() */
 @media(max-aspect-ratio:1/1) and (max-height:699px){[data-lobby=pick] #poster,[data-lobby=pick].editing #poster{--floor:42%}#editor{inset:calc(var(--floor) + 1.2vh) 0 auto;gap:1.1vh}:where(#editor) .row>span{margin-bottom:.2em}}
-@media(max-aspect-ratio:1/1) and (max-height:599px){[data-lobby=pick] #poster,[data-lobby=pick].editing #poster{--floor:40%}#editor{--t:min((100vw - 32px)/9.4,4.7vh);gap:.8vh}.dressing #poster{--box:.8!important}
-  body[data-phase=end]:has(#habits section) #call{top:0}body[data-phase=end]:has(#habits section) #call strong{font-size:38px}body[data-phase=end]:has(#habits section) #call span{display:none}}
+@media(max-aspect-ratio:1/1) and (max-height:599px){[data-lobby=pick] #poster,[data-lobby=pick].editing #poster{--floor:40%}#editor{--t:min((100vw - 32px)/9.4,4.7vh);gap:.8vh}.dressing #poster{--box:.8!important}}
 @media(max-width:600px) and (max-height:640px) and (min-height:481px){[data-phase=hand] #call strong{font-size:min(14vw,44px)!important}[data-phase=hand] #call span{margin-top:2px}}
 @media(max-width:340px) and (max-height:600px){[data-phase=hand] #call{top:-12px!important}[data-phase=hand] #call span{font-size:14px;line-height:1.3}}
 /* low phones on their side */
 @media(max-height:480px){.team:not([data-phase=start]) #sound{top:68px}}
 @media(max-height:479px) and (min-aspect-ratio:1/1) and (max-width:720px){#editor{--t:min(34px,4.1vw)}#rivals button{font-size:min(11px,1.6vw)}[data-lobby=pick] #box button{padding:0 .55em}
   header{grid-template-columns:1fr minmax(60px,32vw) 1fr}}
-/* screens above 1080p: --big from measure() in game.js. The panels with the habits have their own size */
-body:not([data-phase=start]) :is(header,footer,#count,#call,#sound,#quit,#chapter,#goon){zoom:var(--big)}#habits{zoom:calc(1/var(--big))}
+/* screens above 1080p: --big from measure() in game.js. */
+body:not([data-phase=start]) :is(header,footer,#count,#call,#sound,#quit,#chapter,#goon){zoom:var(--big)}
 .tag{font-size:calc(17px*var(--big))}#bubble{font-size:calc(18px*var(--big));max-width:min(330px*var(--big),100vw - 32px)}
 @media(max-height:480px){#bubble{font-size:15px;max-width:min(300px,42vw)}}
-/* the habits on a phone on its side: two panels of one height, clear of the score above and of the buttons below. The colour says whose they are */
-@media(min-aspect-ratio:1/1) and (max-height:479px){#habits{font-size:clamp(11px,3.1vh,13px)}#habits h2,#habits section>p:not(.big){display:none}
-  #habits section{top:72px;height:min(100vh - 140px,15.5em);width:clamp(165px,27vw,17.6em);padding:.6em .9em .7em;display:flex;flex-direction:column;justify-content:space-between}#habits .rest{margin-top:0}#habits .row+.row{margin-top:0}
-  [data-phase=end] #menu .main{min-width:min(190px,20vw)}body[data-phase=end]:has(#habits section) #sound{color:#a9a3b8}}
+@media(min-aspect-ratio:1/1) and (max-height:479px){[data-phase=end] #menu .main{min-width:min(190px,20vw)}}

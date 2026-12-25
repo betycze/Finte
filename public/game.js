@@ -213,7 +213,6 @@ let W = 0, H = 0, dpr = 1, floor = 0, base = 1;
 const logo = new Image(), poster = { cut: 0, on: true, x: 0, floor: 0, base: 1, logo: null, box: null, cords: null };
 const posterFloor = () => H * (choosing ? W < H ? (H < 600 ? .4 : H < 700 ? .42 : .45) : H < 480 ? .56 : document.body.classList.contains('editing') ? .66 : .68 : W > H || cup ? .74 : team ? .66 : .62);
 logo.src = 'finte-ink.svg';
-const habitsShown = () => $('habits').querySelector('section')?.getBoundingClientRect();
 function measure() {
   const d = dpr = Math.min(2, devicePixelRatio || 1);
   W = innerWidth; H = innerHeight;
@@ -228,10 +227,9 @@ function measure() {
   }
   const v = $('view').getBoundingClientRect();
   floor = v.bottom - Math.min(46 * big, v.height * .1);
-  const low = W < H && H < 600 && habitsShown();
-  const air = H < 480 ? 6 : W > 600 ? (team && phase !== 'end' || tale ? 130 : 70) : team && H < 640 ? 64 : habitsShown() ? low ? 18 : 78 : H < 720 ? 104 : 150; // room for the call above the masks
-  base = Math.max(low ? .2 : .25, Math.min(W / 800, (floor - v.top - air * big) / 440, 1.25 * big));
-  const panel = W >= H && habitsShown(); if (panel) base = Math.min(base, (W - 2 * panel.right - 16) / 750); // both fencers between the habit panels
+  const air = H < 480 ? 6 : W > 600 ? (team && phase !== 'end' || tale ? 130 : 70) : team && H < 640 ? 64 : H < 720 ? 104 : 150; // room for the call above the masks
+  const told = phase === 'end' && $('habit').textContent ? $('call').getBoundingClientRect().bottom - v.top + (W < H ? 32 : 0) : 0; // the sentence about a habit needs more
+  base = Math.max(.25, Math.min(W / 800, (floor - v.top - Math.max(air * big, told)) / 440, 1.25 * big));
   tale?.fit(v);
   draw();
 }
@@ -420,11 +418,11 @@ function draw() {
 }
 
 // ---------- match flow ----------
-const setPhase = p => { document.body.dataset.phase = phase = p; if (p !== 'end') { honours.clear(); clearHabits(); } };
+const setPhase = p => { document.body.dataset.phase = phase = p; if (p !== 'end') { honours.clear(); $('habit').textContent = ''; } };
 const pop = (el, from, ms) => { if (!calm) el.animate?.([{ transform: `scale(${from})` }, { transform: 'scale(1)' }], { duration: ms, easing: 'cubic-bezier(.2,1.4,.4,1)' }); };
 function say(big, small) {
   if (big) pop($('call').children[0], 1.7, 200);
-  $('call').children[0].textContent = big; $('call').children[1].textContent = small; }
+  $('call').children[0].textContent = big; $('call').lastChild.textContent = small; }
 
 // Time left. Clipped from both ends, so the round corners keep their shape.
 function bar() { $('clock').firstChild.style.clipPath = `inset(0 ${50 * (1 - Math.max(0, left / (team ? team.span() : RULES.seconds)))}% round 4px)`; }
@@ -505,7 +503,7 @@ function finish() {
   say(won ? 'Won' : 'Lost', won ? `You read them ${match.score.join('–')}.` : `They read you ${match.score[1]}–${match.score[0]}.`);
   if (team) { say(won ? 'Won' : 'Lost', `${won ? 'Your' : 'Their'} team won ${Math.max(...match.score)}–${Math.min(...match.score)}.`); waiting(match.winner).forEach(m => { m.up = 3; }); }
   const first = won ? honours.won() : honours.lost(); if (first) $('call').lastChild.textContent = first; // this win earns an order
-  showHabits(); cup?.record(match.score); hud(); measure();
+  showHabit(); $('call').classList.toggle('plain', !first && !net?.gone); cup?.record(match.score); hud(); measure();
   if (net?.gone) { net.gone = false; $('call').lastChild.textContent += ' They left.'; }
 }
 

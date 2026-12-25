@@ -1,6 +1,6 @@
 // Online duel or team relay by link. The server owns the clock and the result: this file sends the pick and shows what comes back.
 {
-  const params = new URLSearchParams(location.search), small = t => { $('call').lastChild.textContent = t; }, say2 = t => { $('status').firstChild.textContent = t; };
+  const params = new URLSearchParams(location.search), small = t => { $('call').lastChild.textContent = t; $('call').classList.remove('plain'); }, say2 = t => { $('status').firstChild.textContent = t; };
   const rand = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghjkmnpqrstuvwxyz23456789x'[b & 31]).join('');
   let kind = params.has('t') ? 'relay' : 'duel'; // ?d=code is a duel, ?t=code a team relay
   const given = params.get(kind === 'relay' ? 't' : 'd') || '';
