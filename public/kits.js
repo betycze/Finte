@@ -109,7 +109,10 @@ for (const [id, list] of Object.entries({
   blue: [[{ '#2d74ff': BONE, [BONE]: '#2d74ff' }], [{ '#2d74ff': DARK, [BONE]: '#2d74ff' }, { shoe: BONE }]],
   pink: [[{ '#ff74b8': BONE, [INK]: '#ff4fa5' }, { shoe: '#ff4fa5' }], [{ '#ff74b8': DARK, [BONE]: '#ff74b8' }, { shoe: BONE }]],
   white: [[{ [BONE]: '#7d5cf0', [INK]: BONE }, { shoe: BONE }], [{ [BONE]: DARK, [INK]: BONE }, { shoe: BONE }]],
-  cz: [[{ '#e0232e': BONE, [BONE]: '#e0232e' }], [{ '#e0232e': '#2459bd', '#1f4fa3': '#e0232e' }]],
+  cz: [[{}, { suit: BONE, arms: BONE, front: BONE, legs: BONE, shin: BONE, shoe: '#e0232e', main: BONE, more: ['#2f6bd8', '#e0232e'], pat: (c, part) => { // an away kit of its own: a big arrow on white, stripes on the sleeves and socks
+    if (part === 'limb') { box(c, '#e0232e', 44, -40, 11, 80); return box(c, '#1f4fa3', 60, -40, 11, 80); }
+    c.translate(-34, 50); for (const [col, x, w] of [['#e0232e', 64, 15], ['#1f4fa3', 38, 90]]) poly(c, col, [[x - 70, 84], [x, 0], [x - 70, -84], [x - 70 - w, -84], [x - w, 0], [x - 70 - w, 84]]);
+  } }]],
   sk: [[{ '#1f55b0': BONE, [BONE]: '#1f55b0' }, { legs: BONE }]],
   pl: [[{ '#e0243f': BONE, [BONE]: '#e0243f' }, { arms: BONE, shin: '#e0243f' }]],
   hu: [[{ '#d8323f': BONE, [BONE]: '#d8323f' }, { legs: BONE }], [{ '#d8323f': '#2f9a55', '#3f8657': '#d8323f' }, { legs: '#2f9a55' }]],
