@@ -1,5 +1,6 @@
 // The ways between the screens, all of them made by a blade.
 // Play: the blade of the logo runs on and takes the whole word with it, a second one uncovers the names, and the box deals the jackets.
+// The first Play ever: the box claps shut and opens with the question whether you want the lessons.
 // Play a friend: the box claps shut and opens as the lobby, the opponent leaves and the shadow of a friend comes. Your jacket, from there: like Play.
 // Team relay: the same blade, but the rest of both teams run in and the box deals the numbers.
 // Menu, from those screens: the same backwards. Menu, from a match: the two halves of the poster close again, which is the slash after Fight backwards.
@@ -133,7 +134,7 @@ const turn = (() => {
   const NARROW = .34, WIDE = .46, EDGES = ['self', 'orders', 'learn'];
   function relabel(to) { if (to) document.body.dataset.lobby = to; else delete document.body.dataset.lobby; }
   function fold(to) {
-    const change = () => { relabel(to); setLooks(); measure(); (to ? $('copy') : $('play')).focus({ preventScroll: true }); };
+    const change = () => { relabel(to); setLooks(); measure(); $(to === 'ask' ? 'teach' : to ? 'copy' : 'play').focus({ preventScroll: true }); };
     if (calm) return change();
     const was = document.body.dataset.lobby, old = looks; relabel(to); setLooks(); const next = looks; relabel(was); setLooks();
     if (unlikeKit(old[1], next[1])) swapFoe(next); else folding = { t: 0, next: null };

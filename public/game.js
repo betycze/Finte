@@ -622,7 +622,7 @@ addEventListener('keydown', e => {
   if ((phase === 'greet' || phase === 'hand') && !net && !e.repeat && !e.ctrlKey && !e.metaKey && e.key !== 'Tab' && !e.target.closest?.('#sound,#mix')) { e.preventDefault(); return newRound(); }
   if (KEYS[e.key] && phase === 'pick' && !e.target.closest?.('#mix')) { e.preventDefault(); if (!e.repeat) choose(KEYS[e.key]); }
 });
-$('play').onclick = () => { wake(); coach.novice() ? coach.begin() : turn.play(); };
+$('play').onclick = () => { wake(); coach.novice() ? coach.ask() : turn.play(); };
 $('again').onclick = () => net ? net.again() : team ? startTeam(true) : start(true);
 $('order').onclick = () => turn.order();
 $('next').onclick = () => turn.close(true);

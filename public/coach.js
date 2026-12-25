@@ -216,6 +216,7 @@ const coach = (() => {
   // Two quick twitches, and once more in case you blinked. The eyebrows move every time, so only the moustache tells.
   const START = [.45, .7, 1.45, 1.7], jump = t => START.reduce((m, s) => Math.max(m, t > s && t < s + .2 ? Math.sin((t - s) / .2 * Math.PI) : 0), 0);
   function tick(dt) {
+    if (!poster.on && document.body.dataset.lobby) delete document.body.dataset.lobby; // the question, once its box is cut and gone
     since += dt; wiped += dt; sound(dt); const lying = now.twitch && !aside || now.reads && phase === 'pick' && them === 'feint', want = { ...PLAIN, ...FACES[mood] }, k = 1 - Math.exp(-dt * 12);
     for (const n in PLAIN) face[n] += (want[n] - face[n]) * k;
     const t = now.reads ? since : since % 2.4, brow = now.near === 'face' && phase === 'pick' ? Math.max(0, Math.sin((t - .5) * 2.6)) * 12 : 0;
@@ -259,6 +260,9 @@ const coach = (() => {
   // ---------- in and out ----------
   let met = false;
   const novice = () => !met && !recall('finte-tale', v => v, '') && !recall('finte-foe', v => v, '') && !recall('finte-wins', v => v, '');
+  function ask() { // the first Play ever: lessons or straight to the opponents? Either answer is for good, the button on the poster stays
+    if (turn.on) return; $('status').firstChild.textContent = 'First time here?'; $('link').textContent = 'Maestro Baldo can teach you'; turn.fold('ask');
+  }
   function begin() {
     if (turn.on || net || team) return; wake(); lines().forEach(learn); first = novice(); met = true; keep('finte-tale', '1'); tell = []; right = 0; foe = 0; tale = self; wiped = 9; now = STORY[0];
     if (poster.on) { sfx.whoosh(); sfx.clash(); if (calm) poster.on = false; else document.body.classList.add('cut'); fencers.forEach(f => { if (f.shown) f.pose = f.shown; f.wob = 0; }); bits = []; }
@@ -268,12 +272,13 @@ const coach = (() => {
   const self = { after, move, tick, paint, cellar, next, begin, stop,
     get timed() { return !!now.timed; }, get covers() { return closeUp(); }, get kit() { return now.masked ? MASKED : BARE; }, get bout() { return !!now.bout; },
     may: m => !now.want || now.want.includes(m), fit(v) { pane = { top: v.top, bottom: Math.round(v.bottom + (H < 480 ? 0 : 4)) }; placed = bubble.style.width = ''; } };
-  if (novice()) learn(STORY[0].say); // he speaks right after the first Play
+  if (novice()) learn(STORY[0].say); // he speaks right after the question
   const leave = pick => { stop(); turn.close(pick); };
   $('learn').onclick = begin; $('learn').firstElementChild.style.backgroundImage = icon();
   $('quit').onclick = () => { if (!turn.on && !poster.on) leave(first); };
   $('leave').addEventListener('click', stop, true);
-  $('retake').onclick = begin;
+  $('teach').onclick = $('retake').onclick = begin;
+  $('straight').onclick = () => { if (turn.on) return; wake(); met = true; keep('finte-tale', '1'); turn.play(); };
   $('hall').onclick = () => { stop(); foe = 0; start(true); };
-  return { begin, novice };
+  return { ask, novice };
 })();

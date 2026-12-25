@@ -33,7 +33,7 @@ function setLooks() {
 }
 
 function openPick() {
-  const from = document.body.dataset.lobby; pickFrom = from; choosing = picked = true; tab = KITS[myKit].flag ? 1 : 0; foeTab = rivalKit ? 1 : 0;
+  const lobby = document.body.dataset.lobby, from = lobby === 'ask' ? undefined : lobby; pickFrom = from; choosing = picked = true; tab = KITS[myKit].flag ? 1 : 0; foeTab = rivalKit ? 1 : 0;
   document.body.dataset.lobby = 'pick'; document.body.classList.toggle('jacket', !!from); $('go').textContent = from ? 'Done' : 'Fight'; $('cancel').textContent = 'Menu';
   fencers.forEach(f => { f.q = []; f.tw = { from: { ...f.shown || f.pose }, to: POSES.guard, t0: 0, dur: .3 }; }); duel.t = 0; duel.rest = 1; burst = null; bits = [];
   showPick(); measure(); $('go').focus({ preventScroll: true });
