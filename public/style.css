@@ -12,7 +12,7 @@ main{position:relative;height:100%;display:flex;flex-direction:column;
 header{display:grid;grid-template-columns:1fr minmax(60px,320px) 1fr;gap:16px;align-items:center}
 .side{display:flex;gap:12px;align-items:center;font-weight:700}
 .foe{justify-content:flex-end;text-align:right}
-.side b{font:400 56px/64px var(--display);flex:none;width:64px;height:64px;text-align:center;border-radius:8px;background:var(--me);color:var(--on-me)}
+.side b{font:400 56px/61px var(--display);flex:none;width:64px;height:64px;text-align:center;border-radius:8px;background:var(--me);color:var(--on-me)}
 .foe b{background:var(--foe);color:var(--on-foe)}
 .side small{display:block;font:500 13px/1.3 var(--ui);color:var(--soft)}
 /* the flag of a country jacket, pinned to the inner corner of the score */
@@ -187,7 +187,7 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
 @media(hover:hover){#mix button:enabled:hover{background:#3b3350}#mix div:not(.idle)>label:hover .tip{fill:var(--lilac)}}
 
 @media(min-width:601px),(max-height:480px){#call{top:-68px}.team:not([data-phase=end]) #call{top:8px}.team #count{top:14px!important}#call strong{font-size:clamp(60px,12vh,96px)}#call span{margin-top:2px}}
-@media(max-width:600px) and (min-height:481px){#call,#count{top:44px}header{grid-template-columns:1fr 1fr}#mid{grid-area:2/1/3/3}#sound{top:max(100px,calc(88px + env(safe-area-inset-top)))}#call span{font-size:16px}.side b{width:56px;height:58px;line-height:58px;font-size:48px}.side{gap:9px}header{gap:8px}}
+@media(max-width:600px) and (min-height:481px){#call,#count{top:44px}header{grid-template-columns:1fr 1fr}#mid{grid-area:2/1/3/3}#sound{top:max(100px,calc(88px + env(safe-area-inset-top)))}#call span{font-size:16px}.side b{width:56px;height:58px;line-height:55px;font-size:48px}.side{gap:9px}header{gap:8px}}
 @media(max-height:480px){
   main{padding-block:8px}
   .side b{width:46px;height:46px;font-size:40px;line-height:46px}
