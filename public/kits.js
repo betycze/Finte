@@ -147,11 +147,21 @@ function dress(k, face, dim = 0) {
 }
 
 // The same kit at the moment of a hit, when the screen turns lilac: a print in ink, violet and bone, so the cut and the pattern stay and only the colours go.
+// Of two strong colours the darker one turns to ink and the lighter one to violet, so the shades keep their order.
 const VIOLET = '#6a4fd0';
+const glow = x => { const [r, g, b] = [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)); return r * .3 + g * .59 + b * .11; };
+const probe = document.createElement('canvas').getContext('2d');
+function coloursOf(k) { // every colour a country kit shows, its pattern too
+  if (k.seen) return k.seen;
+  const all = new Set([k.suit, k.arms, k.front, k.legs, k.shin].filter(Boolean)), was = shade; shade = x => (all.add(x), x);
+  for (const part of ['limb', 'body']) if (k.pat) { probe.save(); k.pat(probe, part, k); probe.restore(); }
+  shade = was; return k.seen = [...all];
+}
 function inkPrint(k, face) {
   if (k.own) { const t = x => (x === INK ? DARK : x) === k.suit ? INK : BONE; return { ...dress(k, face), light: BONE, suit: INK, armB: t(k.arms), armF: t(k.arms), legs: t(k.legs), shin: t(k.shin), shoe: BONE, shade: t }; }
-  const rgb = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)), pale = x => { const [r, g, b] = rgb(x); return r * .3 + g * .59 + b * .11 > 160; }, hue = x => { const v = rgb(x); return v.indexOf(Math.max(...v)); };
-  const lead = [k.main, k.arms, k.shin, ...k.more].find(x => x && !pale(x)) || INK; // the colour that turns to ink
+  const rgb = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)), pale = x => glow(x) > 160, hue = x => { const v = rgb(x); return v.indexOf(Math.max(...v)); };
+  let lead = [k.main, k.arms, k.shin, ...k.more].find(x => x && !pale(x)) || INK; // the colour that turns to ink
+  if (k.flag) for (const x of coloursOf(k)) if (x !== INK && glow(x) < glow(lead) - 10) lead = x;
   const t = k.suit === DARK ? x => x === DARK || x === INK ? INK : BONE : x => x === INK ? (k.flag || k.suit === BONE ? INK : LILAC) : x === BONE ? BONE : !k.flag && x === k.suit ? INK : pale(x) ? BONE : k.flag && hue(x) !== hue(lead) ? VIOLET : INK;
   return { ...dress(k, face), light: BONE, suit: t(k.suit), armB: t(k.arms || k.suit), armF: t(k.front || k.arms || k.suit), legs: t(k.legs), shin: t(k.shin || k.suit), shoe: t(k.shoe), shade: t };
 }
