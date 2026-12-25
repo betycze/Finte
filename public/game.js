@@ -564,7 +564,7 @@ function frame(dt) {
   if (phase === 'start') team || (choosing || cup ? showKits(dt) : showDuel(dt));
   else if (phase === 'pick') {
     idle += dt; fencers.forEach(f => animate(f, idle, dt));
-    const t = tension(); if (net) left = net.left() + dt; cam.tz = calm ? 1 : Math.min(1 + .13 * t * (1 - left / RULES.seconds), W / base / (GAP + 225));
+    if (net) { net.shown(); left = net.left() + dt; } const t = tension(); cam.tz = calm ? 1 : Math.min(1 + .13 * t * (1 - left / RULES.seconds), W / base / (GAP + 225));
     beat -= dt; if (t && beat <= 0) { sfx.heart(); beat = t > .8 ? .72 : .95; }
     stepAt -= dt; if (stepAt <= 0) { sfx.step(.45); stepAt = .74; }
     const before = Math.ceil(left); if (!tale || tale.timed) left -= dt;
@@ -592,6 +592,7 @@ function frame(dt) {
     const a = worldX(0, fencers[0].pose.x - low(fencers[0])), b = worldX(1, fencers[1].pose.x - low(fencers[1]));
     cam.tx = (a + b) / 2; cam.tz = Math.min(cam.want, W / base / (b - a + 270));
   }
+  net?.quiet(dt);
   const k = 1 - Math.exp(-dt * 11);
   cam.x += (cam.tx - cam.x) * k; cam.y += (cam.ty - cam.y) * k; cam.z += (cam.tz - cam.z) * k;
   shake *= Math.exp(-dt * 12); cheer *= Math.exp(-dt * 1.3);
@@ -628,7 +629,8 @@ $('next').onclick = () => turn.close(true);
 
 // ---------- boot ----------
 let last = 0, manual = false;
-function loop(t) { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; requestAnimationFrame(loop); if (!manual) { frame(dt); if (!honours.covers && !entrance.covers) draw(); } } // the next frame is asked for first, so one bad frame cannot stop the game
+// Online a slow or hung screen catches up in small steps, or the other side would wait for its slow motion.
+function loop(t) { let gap = Math.min(net ? 2 : .05, (t - last) / 1000 || 0); last = t; requestAnimationFrame(loop); if (!manual) { do { frame(Math.min(.05, gap)); gap -= .05; } while (gap > .001 && ['reveal', 'greet', 'hand'].includes(phase)); if (!honours.covers && !entrance.covers) draw(); } } // the next frame is asked for first, so one bad frame cannot stop the game
 function boot(d) { // a match in progress survives a new version of the page
   if (d?.match && d.phase !== 'start' && d.match.winner < 0 && 'pos' in d.match) { match = d.match; foe = d.foe; newRound(); }
   setLooks(); hud(); measure(); requestAnimationFrame(loop);

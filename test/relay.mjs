@@ -81,7 +81,7 @@ const tests = {
   },
   async 'cheating is ignored, no pick is a hesitation'() {
     const c = join(id(8)); await c.when(() => c.room); c.send({ t: 'place', k: 0 }); await c.when(() => c.me() === 0); c.send({ t: 'go', on: true });
-    const s = await c.until(m => m.t === 'start'); c.send({ t: 'ready', n: s.n }); const r = await c.until(m => m.t === 'round'); assert.equal(r.hints.length, 2);
+    const s = await c.until(m => m.t === 'start'); c.send({ t: 'ready', n: s.n }); const r = await c.until(m => m.t === 'round'); assert.equal(r.hints.length, 2); c.send({ t: 'seen', n: r.n });
     for (const m of ['x', '[]', 'null', { t: 'pick', n: r.n + 1, move: 'lunge' }, { t: 'pick', n: r.n, move: 'win' }, { t: 'place', k: 1 }, { t: 'cross' }, { t: 'again' }, { t: 'go', on: true }, 'y'.repeat(900)]) c.send(m);
     const v = await c.until(m => m.t === 'reveal'); assert.equal(v.moves[0], 'none'); assert.ok(v.at - r.at > 3500); bye(c);
   },
@@ -107,7 +107,7 @@ const tests = {
     for (const c of [a, b]) { c.send({ t: 'place', k: 0 }); await c.when(() => c.me() === 0); c.send({ t: 'go', on: true }); }
     const s = await a.until(m => m.t === 'start'); for (const c of [a, b]) c.send({ t: 'ready', n: s.n });
     const r = await a.until(m => m.t === 'round'), rb = await b.until(m => m.t === 'round'); b.send({ t: 'pick', n: r.n, move: 'parry' }); await sleep(100); a.ws.close(); await sleep(700); assert.ok(!b.all.some(m => m.t === 'reveal'));
-    a.all.length = 0; a.connect(); const again = await a.until(m => m.t === 'round'); assert.equal(again.n, r.n); assert.ok(again.ms < 2600 && again.r.us[0].you); a.send({ t: 'pick', n: r.n, move: 'feint' });
+    a.all.length = 0; a.connect(); const again = await a.until(m => m.t === 'round'); assert.equal(again.n, r.n); assert.ok(again.ms === 3000 && again.r.us[0].you); a.send({ t: 'pick', n: r.n, move: 'feint' });
     const v = await a.until(m => m.t === 'reveal'); assert.deepEqual(v.moves, ['feint', 'parry']); for (const c of [a, b]) c.send({ t: 'ready', n: r.n });
     const r2 = await b.until(m => m.t === 'round' && m.n > r.n); b.send({ t: 'pick', n: r2.n, move: 'parry' }); await sleep(100); a.ws.close(); const v2 = await b.until(m => m.t === 'reveal' && m.n === r2.n); assert.ok(v2.at - r2.at > 3000); assert.notEqual(v2.moves[1], 'none'); bye(b);
   },
@@ -115,6 +115,14 @@ const tests = {
     const code = id(8), a = join(code); await a.when(() => a.room); const b = join(code); await b.when(() => b.room); a.send({ t: 'go', on: true }); await a.when(() => a.room.ready === 1);
     b.ws.close(); await a.when(() => a.room.people === 1); await sleep(1000); assert.ok(!a.all.some(m => m.t === 'start')); b.connect(); await a.when(() => a.room.people === 2); b.ws.close();
     const t = Date.now(); await a.until(m => m.t === 'start', 10000); assert.ok(Date.now() - t > 7000); bye(a);
+  },
+  async 'a fencer whose screen shows the exchange late gets the whole time'() {
+    const code = id(8), a = join(code); await a.when(() => a.room); const b = join(code); await b.when(() => b.room); b.room = null; b.send({ t: 'cross' }); await b.when(() => b.room);
+    for (const c of [a, b]) { c.send({ t: 'place', k: 0 }); await c.when(() => c.me() === 0); } a.send({ t: 'go', on: true }); b.send({ t: 'go', on: true });
+    for (const c of [a, b]) c.send({ t: 'ready', n: (await c.until(m => m.t === 'start')).n });
+    const r = await a.until(m => m.t === 'round'); await b.until(m => m.t === 'round'); a.send({ t: 'seen', n: r.n }); a.send({ t: 'pick', n: r.n, move: 'lunge' }); await sleep(5000); b.send({ t: 'seen', n: r.n });
+    const t = await b.until(m => m.t === 'time'), u = await a.until(m => m.t === 'time'); assert.deepEqual([t.ms, t.picked, t.locked, u.picked], [3000, null, true, 'lunge']); assert.ok(!JSON.stringify(t).includes('lunge'));
+    await sleep(2800); b.send({ t: 'pick', n: r.n, move: 'parry' }); assert.deepEqual((await a.until(m => m.t === 'reveal')).moves, ['lunge', 'parry']); bye(a, b);
   },
   async 'a sleeping screen is waited for once'() {
     const code = id(8), a = auto(join(code)); await a.when(() => a.room); const b = join(code); await b.when(() => b.room); a.send({ t: 'go', on: true }); b.send({ t: 'go', on: true });

@@ -44,9 +44,20 @@ const tests = {
   async 'time runs out, cheating is ignored'() {
     const [a, b] = await pair(), r = await a.next('round');
     for (const m of ['x', '[]', 'null', '{"t":"pick"}', { t: 'pick', n: r.n + 1, move: 'lunge' }, { t: 'pick', n: r.n, move: 'win' }, { t: 'pick', n: r.n, move: '__proto__' }, 'y'.repeat(5000)]) b.send(m);
-    a.send({ t: 'pick', n: r.n, move: 'lunge' });
+    b.send({ t: 'seen', n: r.n }); a.send({ t: 'pick', n: r.n, move: 'lunge' });
     const v = await a.next('reveal'); assert.deepEqual(v.moves, ['lunge', 'none']); assert.ok(v.at - r.at > 3500 && v.at - r.at < 4300, v.at - r.at); assert.equal(v.state.score[0], 1);
     a.ws.close(); b.ws.close();
+  },
+  async 'a screen that shows the exchange late still gets the whole time, and so does the other side'() {
+    const [a, b] = await pair(), r = await a.next('round'); await b.next('round'); a.send({ t: 'seen', n: r.n }); await sleep(3000); a.send({ t: 'pick', n: r.n, move: 'none' }); await b.next('locked'); await sleep(2000);
+    b.send({ t: 'seen', n: r.n }); const ta = await a.next('time'), tb = await b.next('time'); for (const x of [ta, tb]) { assert.equal(x.ms, 3000); assert.equal(x.picked, null); assert.equal(x.locked, false); }
+    a.send({ t: 'pick', n: r.n, move: 'lunge' }); await b.next('locked'); b.send({ t: 'seen', n: r.n }); await sleep(2800); assert.ok(!b.got.length); // once is enough
+    b.send({ t: 'pick', n: r.n, move: 'parry' }); assert.deepEqual((await a.next('reveal')).moves, ['lunge', 'parry']); a.ws.close(); b.ws.close();
+  },
+  async 'a screen that never wakes up is waited for once'() {
+    const [a, b] = await pair(); let last = 0; const gaps = [];
+    for (let k = 0; k < 3; k++) { const r = await a.next('round', 9000); if (last) gaps.push(r.at - last); a.send({ t: 'seen', n: r.n }); a.send({ t: 'pick', n: r.n, move: 'retreat' }); const v = await a.next('reveal', 9000); gaps.push(v.at - r.at); last = v.at; a.send({ t: 'ready', n: r.n }); }
+    assert.ok(gaps[0] > 7000 && gaps[0] < 8600, gaps.join()); assert.ok(gaps[1] < 600 && gaps[2] < 4400 && gaps[3] < 600 && gaps[4] < 4400, gaps.join()); a.ws.close(); b.ws.close();
   },
   async 'third person, bad key, wrong site'() {
     const [a, b, code] = await pair(), c = join(code); await c.next('full');

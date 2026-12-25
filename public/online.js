@@ -14,7 +14,7 @@
     if (ws) { ws.onclose = null; ws.close(); }
     const sock = ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/${kind}/${code}?k=${key}&c=${myKit}&n=${encodeURIComponent(myNick)}`);
     silent = 0;
-    const pulse = () => { if (sock !== ws || sock.readyState !== 1) return; if (++silent > 2) return lost(); ping(); beat = setTimeout(pulse, 2500); };
+    const pulse = () => { if (sock !== ws || sock.readyState !== 1) return; if (++silent > 2) return lost(); ping(); beat = setTimeout(pulse, 1500); };
     opening = setTimeout(() => { if (sock === ws && sock.readyState === 0) lost(); }, 5000); // a phone that changes networks can hang here for a minute
     sock.onopen = () => { tries = 0; pulse(); };
     sock.onmessage = e => { silent = 0; clearTimeout(proof); proof = 0; if (e.data === 'pong' && asked) { rtt = performance.now() - asked; asked = 0; } if (sock === ws && e.data !== 'pong') on(JSON.parse(e.data)); };
@@ -48,8 +48,18 @@
   }
 
   const net = {
-    note: '', them: '', locked: false, mates: false, hints: [],
+    fresh: null, idle: 0, note: '', them: '', locked: false, mates: false, hints: [],
     isReady: p => p ? net.locked : team && !team.mine ? net.mates : picks[0] && picks[0] !== 'none',
+    // Every frame of an exchange. The clock counts from the first one: a screen that hung has not seen anything yet, and the server hears when it has.
+    shown() {
+      const f = net.fresh, now = performance.now(); if (!f) return;
+      net.fresh = null; if (now - f.at > 250) due = now + f.ms; send({ t: 'seen', n });
+    },
+    // Nothing moves because somebody else's screen or connection is slow. Say so before it looks like the game froze.
+    quiet(dt) {
+      net.idle = phase === 'wait' || phase === 'pick' && net.left() <= 0 ? net.idle + dt : 0;
+      if (net.idle > .8 && !$('call').textContent.trim()) small(team ? 'Waiting for the others…' : 'Waiting for them…');
+    },
     left: () => (due - performance.now()) / 1000,
     pick(m) { if (m === 'none' && team && !team.mine) return; if (m !== 'none' && (!team || team.mine)) mine = { n, m }; send({ t: 'pick', n, move: m }); prove(); },
     // this screen is done with the exchange; the next one starts when both are
@@ -102,6 +112,7 @@
       latest = m; if (m.people > 1) small('They are setting a new order.'); if (wantsAgain) toLobby();
       return;
     }
+    if (m.t === 'time') return retime(m);
     if (m.t === 'who') { const b = team.bout; roster(m.r); team.bout = b; return hud(); }
     if (m.t === 'call') { const w = team.men[m.id]; if (m.n === n && w && phase === 'pick') { w.call = m.move; sfx.tick(); hud(); } return; }
     if (m.t === 'locked') { if (m.n === n) { if (m.side) net.locked = true; else net.mates = true; hud(); } return; }
@@ -114,13 +125,21 @@
     }
     if (m.t === 'round') {
       n = m.n; match = m.state; net.note = ''; net.locked = net.mates = false; net.hints = m.hints; team.span = () => m.span; due = performance.now() + m.ms;
-      newRound(); again(m);
+      begin(m);
     }
     if (m.t === 'wait') { n = m.n; match = m.state; net.ready(); }
     if (m.t === 'reveal') { ended = m.state.winner >= 0 && team.bout === TEAM_GATES.length - 1; showReveal(m.moves, m.state); }
     if (m.t === 'over') { match = m.state; if (phase !== 'end') { if (phase !== 'wait') wait(''); ended = true; finish(); } }
   }
 
+  function begin(m) { net.idle = 0; newRound(); net.fresh = { at: performance.now(), ms: m.ms }; again(m); }
+  // The server gives both sides the whole time again, because one screen showed the exchange late.
+  function retime(m) {
+    if (m.n !== n || phase !== 'pick') return;
+    due = performance.now() + m.ms; if (net.fresh) net.fresh = { at: performance.now(), ms: m.ms };
+    if (picks[0] === 'none' && !m.picked) picks[0] = null;
+    net.locked = m.locked; net.mates = !!m.mates; net.idle = 0; say('', ''); hud();
+  }
   // The same exchange once more after a lost connection: the move that was chosen still counts.
   function again(m) {
     if (!m.picked && mine?.n === m.n && legal(match, 0).includes(mine.m) && (!team || team.mine)) { m.picked = mine.m; send({ t: 'pick', n, move: mine.m }); }
@@ -140,8 +159,9 @@
     }
     if (m.t === 'round') {
       enter(true); n = m.n; match = m.state; net.note = ''; net.locked = false; due = performance.now() + m.ms;
-      newRound(); again(m);
+      begin(m);
     }
+    if (m.t === 'time') retime(m);
     if (m.t === 'wait') { enter(true); n = m.n; match = m.state; net.ready(); }
     if (m.t === 'locked' && m.n === n) { net.locked = true; hud(); }
     if (m.t === 'reveal') { ended = m.state.winner >= 0; showReveal(m.moves, m.state); }

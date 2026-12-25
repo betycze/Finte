@@ -40,6 +40,10 @@ export class Duel extends Room {
     });
   }
 
+  live() { return [0, 1]; }
+  late(i, on) { const l = this.s.late ??= [false, false]; return on === undefined ? l[i] : l[i] = on; }
+  retime() { for (const i of [0, 1]) this.send(i, { t: 'time', n: this.s.n, ms: this.s.ms, picked: this.s.picks[i], locked: !!this.s.picks[1 - i] }); }
+
   // ---------- joining ----------
   async fetch(req) {
     const query = new URL(req.url).searchParams, key = query.get('k'), s = this.s, [client, server] = Object.values(new WebSocketPair());
@@ -66,21 +70,27 @@ export class Duel extends Room {
       await this.save(this.after('forfeit', RETURN)); return this.send(seat, { t: 'away' });
     }
     await this.save();
+    if (s.phase === 'pick') await this.restart(seat);
     if (s.phase === 'pick') this.send(seat, { t: 'round', n: s.n, state: viewFor(seat, s.match), ms: Math.max(0, s.due.at - Date.now() - GRACE), picked: s.picks[seat] });
     else this.send(seat, { t: 'wait', n: s.n, state: viewFor(seat, s.match) });
   }
 
   // ---------- the duel ----------
   async begin() {
-    Object.assign(this.s, { phase: 'wait', match: newMatch(), picks: [null, null], ready: [false, false], again: [false, false] });
+    Object.assign(this.s, { phase: 'wait', match: newMatch(), picks: [null, null], ready: [false, false], again: [false, false], late: [false, false] });
     await this.save(this.after('round', SETTLE)); // the salute
     for (const i of [0, 1]) this.send(i, { t: 'start', n: this.s.n });
   }
   async round() {
     const s = this.s, ms = RULES.seconds * 1000;
-    Object.assign(s, { phase: 'pick', n: s.n + 1, picks: [null, null], ready: [false, false] });
+    Object.assign(s, { phase: 'pick', n: s.n + 1, picks: [null, null], ready: [false, false] }); this.openClock(ms);
     await this.save(this.after('reveal', ms + GRACE));
     for (const i of [0, 1]) this.send(i, { t: 'round', n: s.n, state: viewFor(i, s.match), ms });
+  }
+  // The next exchange starts when both screens are done. One that sleeps is waited for only once.
+  async proceed() {
+    if (this.s.ready.some(Boolean) && [0, 1].every(i => this.s.ready[i] || this.late(i))) return this.round();
+    await this.save();
   }
   async reveal() {
     const s = this.s, r = resolve(s.match, s.picks.map(p => p || 'none'));
@@ -96,15 +106,16 @@ export class Duel extends Room {
     let m; try { m = JSON.parse(text); } catch { return; }
     if (!m || typeof m !== 'object') return;
     const i = at.seat;
-    if (m.t === 'pick' && s.phase === 'pick' && m.n === s.n && !s.picks[i]) {
+    if (m.t === 'ready') this.late(i, false); // the screen is awake again, also when its answer comes too late
+    if (m.t === 'seen' && s.phase === 'pick' && m.n === s.n) await this.saw(i);
+    else if (m.t === 'pick' && s.phase === 'pick' && m.n === s.n && (!s.picks[i] || s.picks[i] === 'none')) {
       if (m.move !== 'none' && !(MOVES.includes(m.move) && legal(s.match, i).includes(m.move))) return;
       s.picks[i] = m.move;
       if (s.picks[1 - i]) return this.reveal();
       await this.save(); this.send(1 - i, { t: 'locked', n: s.n }); // that they chose, never what
     } else if (m.t === 'ready' && s.phase === 'wait' && m.n === s.n && !s.ready[i]) {
       s.ready[i] = true;
-      if (s.ready[1 - i]) return this.round();
-      await this.save();
+      await this.proceed();
     } else if (m.t === 'again' && s.phase === 'over' && !s.again[i] && this.here(1 - i)) {
       s.again[i] = true;
       if (s.again[1 - i]) return this.begin();
@@ -144,8 +155,8 @@ export class Duel extends Room {
     const s = this.s, due = s.due;
     if (!due) return;
     if (due.at > Date.now() + 20) return this.ctx.storage.setAlarm(due.at);
-    if (due.kind === 'round') return this.round();
-    if (due.kind === 'reveal') return this.reveal();
+    if (due.kind === 'round') { for (const i of [0, 1]) if (!s.ready[i]) this.late(i, true); return this.round(); }
+    if (due.kind === 'reveal') return await this.overtime() || this.reveal();
     if (due.kind === 'forfeit') { const loser = [0, 1].find(i => !this.here(i)); return loser === undefined ? this.round() : this.forfeit(loser); }
     if (due.kind === 'cleanup' && !this.here(0) && !this.here(1)) {
       await this.ctx.storage.deleteAll();

@@ -29,6 +29,9 @@ export class Relay extends Room {
 
   // ---------- who is who ----------
   side(i) { return i < 3 ? 0 : 1; }
+  live() { return this.s.live || []; }
+  late(i, on) { const x = this.s.seats[i]; return on === undefined ? x.late : x.late = on; }
+  retime() { const s = this.s; this.tell((i, t) => ({ t: 'time', n: s.n, ms: s.ms, picked: s.live[t] === i ? s.picks[t] : null, locked: !!s.picks[1 - t], mates: !!s.picks[t] })); }
   person(i) { return !!this.s.seats[i].key && this.here(i); }
   people() { return this.s.seats.map((_, i) => i).filter(i => this.person(i)); }
   fencer(t) { return this.s.order[t][this.s.bout]; }
@@ -82,6 +85,7 @@ export class Relay extends Room {
     else if (s.phase === 'idle') return this.round();
     else {
       await this.save();
+      if (s.phase === 'pick' && this.live().includes(i)) await this.restart(i);
       if (s.phase === 'pick') this.send(i, this.roundFor(i, Math.max(0, s.due.at - Date.now() - GRACE)));
       else this.send(i, { t: 'wait', n: s.n, r: this.roster(i), state: this.view(t) });
     }
@@ -106,7 +110,7 @@ export class Relay extends Room {
   async round() {
     const s = this.s; s.live = [0, 1].map(t => this.human(this.fencer(t)) ? this.hand(this.fencer(t)) : null); // who fences this exchange, null for a bot
     const alone = s.live.every(i => i === null); s.span = alone ? WATCH : RULES.seconds;
-    Object.assign(s, { phase: 'pick', n: s.n + 1, picks: [null, null] }); s.seats.forEach(x => { x.ready = false; });
+    Object.assign(s, { phase: 'pick', n: s.n + 1, picks: [null, null] }); s.seats.forEach(x => { x.ready = false; }); this.openClock(s.span * 1000);
     await this.save(this.after('reveal', s.span * 1000 + (alone ? 0 : GRACE)));
     this.tell(i => this.roundFor(i, s.span * 1000));
   }
@@ -138,7 +142,8 @@ export class Relay extends Room {
     if (!m || typeof m !== 'object') return;
     const i = at.seat, t = this.side(i), me = s.seats[i];
     if (m.t === 'ready') me.late = false; // the screen is awake again, also when its answer comes too late
-    if (m.t === 'pick' && s.phase === 'pick' && m.n === s.n && !s.picks[t]) {
+    if (m.t === 'seen' && s.phase === 'pick' && m.n === s.n) await this.saw(i);
+    else if (m.t === 'pick' && s.phase === 'pick' && m.n === s.n && (!s.picks[t] || s.picks[t] === 'none')) {
       const f = this.hand(this.fencer(t)), can = MOVES.includes(m.move) && legal(s.match, t).includes(m.move);
       if (f !== i) { if (can && this.person(f)) this.send(f, { t: 'call', n: s.n, id: i, move: m.move }); return; } // advice, only for your own fencer, and a bot fences alone
       if (!can && m.move !== 'none') return;
@@ -206,7 +211,7 @@ export class Relay extends Room {
     if (!due) return;
     if (due.at > Date.now() + 20) return this.ctx.storage.setAlarm(due.at);
     if (due.kind === 'round' && s.phase === 'wait') { for (const i of this.people()) if (!s.seats[i].ready) s.seats[i].late = true; return this.round(); }
-    if (due.kind === 'reveal' && s.phase === 'pick') return this.reveal();
+    if (due.kind === 'reveal' && s.phase === 'pick') return await this.overtime() || this.reveal();
     if (due.kind === 'begin' && s.phase === 'lobby') { s.due = null; return this.lobbyChanged(); }
     if (due.kind === 'cleanup' && !this.people().length) { await this.ctx.storage.deleteAll(); this.s = fresh(); }
   }
