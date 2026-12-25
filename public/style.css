@@ -303,9 +303,12 @@ body.editing #box>i:last-of-type{display:none!important}
 /* low phones on their side */
 @media(max-height:480px){.team:not([data-phase=start]) #sound{top:68px}}
 @media(max-height:479px) and (min-aspect-ratio:1/1) and (max-width:720px){#editor{--t:min(34px,4.1vw)}#rivals button{font-size:min(11px,1.6vw)}[data-lobby=pick] #box button{padding:0 .55em}
-  header{grid-template-columns:1fr minmax(60px,32vw) 1fr}
-  #habits section{top:56px;width:29vw;padding:.4em .8em .5em;font-size:11px}#habits h2{margin-bottom:.2em}#habits .rest{margin-top:.4em;padding-top:.4em;gap:.2em}#habits .row+.row{margin-top:.25em}#habits section>p:not(.big){display:none}}
+  header{grid-template-columns:1fr minmax(60px,32vw) 1fr}}
 /* screens above 1080p: --big from measure() in game.js. The panels with the habits have their own size */
 body:not([data-phase=start]) :is(header,footer,#count,#call,#sound,#quit,#chapter,#goon){zoom:var(--big)}#habits{zoom:calc(1/var(--big))}
 .tag{font-size:calc(17px*var(--big))}#bubble{font-size:calc(18px*var(--big));max-width:min(330px*var(--big),100vw - 32px)}
 @media(max-height:480px){#bubble{font-size:15px;max-width:min(300px,42vw)}}
+/* the habits on a phone on its side: two panels of one height, clear of the score above and of the buttons below. The colour says whose they are */
+@media(min-aspect-ratio:1/1) and (max-height:479px){#habits{font-size:clamp(11px,3.1vh,13px)}#habits h2,#habits section>p:not(.big){display:none}
+  #habits section{top:72px;height:min(100vh - 140px,15.5em);width:clamp(165px,27vw,17.6em);padding:.6em .9em .7em;display:flex;flex-direction:column;justify-content:space-between}#habits .rest{margin-top:0}#habits .row+.row{margin-top:0}
+  [data-phase=end] #menu .main{min-width:min(190px,20vw)}body[data-phase=end]:has(#habits section) #sound{color:#a9a3b8}}
