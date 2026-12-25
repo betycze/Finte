@@ -25,4 +25,4 @@ Screens above 1080p get the match enlarged by `--big`, set in `measure()` in `pu
 
 Run it with `npx wrangler dev --port 8799`, then test the server with `node test/online.mjs` and `node test/relay.mjs`. A push to `main` deploys to Cloudflare.
 
-The font Ehmcke Federfraktur by Peter Wiegel is under the license in `public/font/OFL.txt`.
+The font Ehmcke Federfraktur by Peter Wiegel is under the license in `public/font/OFL.txt`. Its capital T is redrawn by `tools/letter-t.py`, because the original read as an L.
