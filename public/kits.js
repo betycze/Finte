@@ -64,7 +64,10 @@ const KITS = {
   pink: kit('Pink', '#ff74b8', { pat: PATTERNS.diamonds, thigh: true }),
   white: kit('White', BONE, { shoe: '#8a80a6', pat: PATTERNS.piping, more: ['#8a80a6'] }),
 
-  cz: kit('Czechia', '#e0232e', { flag: 'cz', arms: BONE, shin: '#1f4fa3', more: ['#2f6bd8', BONE], pat: onBody(c => { box(c, BONE, -60, 52, 120, 120); poly(c, '#1f4fa3', [[-60, 150], [18, 52], [-60, -46]]); }) }),
+  cz: kit('Czechia', '#e0232e', { flag: 'cz', arms: BONE, front: '#1f4fa3', shin: BONE, more: ['#2f6bd8', BONE], pat: (c, part) => { // the wedge of the flag, on every part of the kit
+    if (part === 'limb') { box(c, BONE, -30, -40, 170, 80); poly(c, '#e0232e', [[8, -40], [58, 0], [8, 40], [28, 40], [78, 0], [28, -40]]); return poly(c, '#1f4fa3', [[-26, -56], [44, 0], [-26, 56]]); }
+    box(c, BONE, -60, 52, 120, 120); poly(c, '#1f4fa3', [[-60, 162], [24, 52], [-60, -52]]);
+  } }),
   sk: kit('Slovakia', '#1f55b0', { flag: 'sk', arms: '#1f55b0', legs: BONE, shin: '#e8202a', more: ['#e8202a', BONE], pat: onBody(c => { box(c, '#e8202a', -60, -60, 120, 84); box(c, BONE, -60, 24, 120, 14); box(c, BONE, -2, 48, 8, 62); box(c, BONE, -14, 88, 32, 8); box(c, BONE, -18, 70, 40, 8); }) }),
   pl: kit('Poland', '#e0243f', { flag: 'pl', arms: BONE, more: [BONE], pat: onBody(c => box(c, BONE, -60, 48, 120, 120)) }),
   hu: kit('Hungary', '#d8323f', { flag: 'hu', legs: BONE, shin: '#3f8657', more: ['#4aa868', BONE], pat: onBody(c => { box(c, BONE, -60, 24, 120, 50); box(c, '#3f8657', -60, -60, 120, 84); }) }),
@@ -106,7 +109,7 @@ for (const [id, list] of Object.entries({
   blue: [[{ '#2d74ff': BONE, [BONE]: '#2d74ff' }], [{ '#2d74ff': DARK, [BONE]: '#2d74ff' }, { shoe: BONE }]],
   pink: [[{ '#ff74b8': BONE, [INK]: '#ff4fa5' }, { shoe: '#ff4fa5' }], [{ '#ff74b8': DARK, [BONE]: '#ff74b8' }, { shoe: BONE }]],
   white: [[{ [BONE]: '#7d5cf0', [INK]: BONE }, { shoe: BONE }], [{ [BONE]: DARK, [INK]: BONE }, { shoe: BONE }]],
-  cz: [[{ '#e0232e': BONE, [BONE]: '#e0232e' }, { arms: BONE }], [{ '#e0232e': '#2459bd', '#1f4fa3': '#e0232e' }, { arms: '#2459bd' }]],
+  cz: [[{ '#e0232e': BONE, [BONE]: '#e0232e' }], [{ '#e0232e': '#2459bd', '#1f4fa3': '#e0232e' }]],
   sk: [[{ '#1f55b0': BONE, [BONE]: '#1f55b0' }, { legs: BONE }]],
   pl: [[{ '#e0243f': BONE, [BONE]: '#e0243f' }, { arms: BONE, shin: '#e0243f' }]],
   hu: [[{ '#d8323f': BONE, [BONE]: '#d8323f' }, { legs: BONE }], [{ '#d8323f': '#2f9a55', '#3f8657': '#d8323f' }, { legs: '#2f9a55' }]],
