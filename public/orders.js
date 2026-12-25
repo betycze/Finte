@@ -1,7 +1,7 @@
 // Orders: a decoration for 10, 25, 50, 100, 250 and 500 wins. Wins are counted on this device, against bots, friends and in the team relay alike, so an order is for show and never a rank.
 // After the match that earns one the hall goes dark, a master in black lays the blade on both your shoulders and ties the order round your neck. Then it goes into the case, which the menu opens. Nobody wears it in a match.
 const honours = (() => {
-  const AT = [10, 25, 50, 100, 250, 500], NAMED = ['Point', 'Bind', 'Guard', 'Fan', 'Visor', 'Finte'], full = n => n === 5 ? 'Grand Order of Finte' : `Order of the ${NAMED[n]}`; // no k in the names, it reads as t in the display font
+  const AT = [10, 25, 50, 100, 250, 500], NAMED = ['Point', 'Bind', 'Guard', 'Fan', 'Visor', 'Finte'], split = n => tr(n === 5 ? 'Grand Order|of Finte' : `Order of|the ${NAMED[n]}`).split('|'), full = n => split(n).join(' '); // no k in the names, it reads as t in the display font
   const wins = () => +recall('finte-wins', v => /^\d{1,7}$/.test(v), '0'), earned = (w = wins()) => AT.filter(a => a <= w).length;
   const mine = () => KITS[worn()], soft = (t, a, b) => inOut(clamp01((t - a) / (b - a))), mixed = (a, b, k) => a + (b - a) * k;
 
@@ -126,7 +126,7 @@ const honours = (() => {
     c.restore();
     const now = SAYS.find(([a, b]) => t >= a && t < b); if (!now) return;
     const line = H * (W > H ? .5 : .57) + (FLOOR - mixed(384, 351, q)) * k * z, f = Math.min(W * .125, H * .115), y = W > H ? (line + 18 * k * z + H) / 2 + f * .3 : line + f * 2; // in the dark under the piste
-    c.globalAlpha = Math.min(soft(t, now[0] - .02, now[0] + .05), 1 - soft(t, now[1] - .2, now[1])); print(c, now[2], W / 2, y, f, BONE, 'center', 1); c.globalAlpha = 1;
+    c.globalAlpha = Math.min(soft(t, now[0] - .02, now[0] + .05), 1 - soft(t, now[1] - .2, now[1])); print(c, tr(now[2]), W / 2, y, f, BONE, 'center', 1); c.globalAlpha = 1;
   }
 
   // Collar to waist, the mask under the arm. The master ties the ribbon from behind.
@@ -159,16 +159,16 @@ const honours = (() => {
       c.lineWidth = 5; c.strokeStyle = INK; c.beginPath(); for (const q of [-9, 8]) { c.moveTo(h[0] - d * 20, h[1] + q); c.lineTo(h[0] + d * 2, h[1] + q - 3); } c.stroke();
     }
     c.restore();
-    c.globalAlpha = soft(u, 1.2, 1.55); const [one, two] = n === 5 ? ['Grand Order', 'of Finte'] : ['Order of', 'the ' + NAMED[n]], d = 20 * (1 - c.globalAlpha) * k;
-    if (wide) { const X = x + 410 * k; print(c, one, X, 330 * k + d, 88 * k, INK, 'left', 1); print(c, two, X, 436 * k + d, 116 * k, INK, 'left', 1); print(c, AT[n] + ' wins', X + 4, 492 * k + d, Math.max(14, 30 * k), INK, 'left'); c.globalAlpha = 1; praise(c, u, n, X + 4, 580 * k, Math.max(16, 34 * k), W - X - 24, INK, 'left'); }
+    c.globalAlpha = soft(u, 1.2, 1.55); const [one, two] = split(n), d = 20 * (1 - c.globalAlpha) * k;
+    if (wide) { const X = x + 410 * k; print(c, one, X, 330 * k + d, 88 * k, INK, 'left', 1); print(c, two, X, 436 * k + d, 116 * k, INK, 'left', 1); print(c, tr('{n} wins', { n: AT[n] }), X + 4, 492 * k + d, Math.max(14, 30 * k), INK, 'left'); c.globalAlpha = 1; praise(c, u, n, X + 4, 580 * k, Math.max(16, 34 * k), W - X - 24, INK, 'left'); }
     c.globalAlpha = 1;
     if (!wide) {
-      c.fillStyle = INK; c.fillRect(0, pane, W, H); c.fillStyle = BONE; c.fillRect(0, pane - 2, W, 4); c.globalAlpha = soft(u, 1.2, 1.55); const f = Math.min(W * .17, H * .075), Y = pane + (H - pane) * .27, m = Math.min(19, H * .025);
-      print(c, one, W / 2, Y - f * .35 + d, f, BONE, 'center', 1); print(c, two, W / 2, Y + f * .65 + d, f, BONE, 'center', 1); print(c, AT[n] + ' wins', W / 2, Y + f * 1.25 + d, 16, BONE, 'center'); c.globalAlpha = 1; praise(c, u, n, W / 2, Y + f * 1.25 + 12 + m * 1.35, m, W - 40, BONE, 'center');
+      c.fillStyle = INK; c.fillRect(0, pane, W, H); c.fillStyle = BONE; c.fillRect(0, pane - 2, W, 4); c.globalAlpha = soft(u, 1.2, 1.55); const f = Math.min(W * .17, H * .075), Y = pane + (H - pane) * .27 + (/^[A-Z]/.test(one) ? 0 : f * .12), m = Math.min(19, H * .025);
+      print(c, one, W / 2, Y - f * .35 + d, f, BONE, 'center', 1); print(c, two, W / 2, Y + f * .65 + d, f, BONE, 'center', 1); print(c, tr('{n} wins', { n: AT[n] }), W / 2, Y + f * 1.25 + d, 16, BONE, 'center'); c.globalAlpha = 1; praise(c, u, n, W / 2, Y + f * 1.25 + 12 + m * 1.35, m, W - 40, BONE, 'center');
     }
   }
   function praise(c, u, n, x, y, size, room, col, side) { // one sentence a line
-    const all = PRAISE[n].match(/[^.!]+[.!]/g).map(p => p.trim()); print(c, '', x, y, size, col, side); size *= Math.min(1, room / Math.max(...all.map(p => c.measureText(p).width)));
+    const all = tr(PRAISE[n]).match(/[^.!]+[.!]/g).map(p => p.trim()); print(c, '', x, y, size, col, side); size *= Math.min(1, room / Math.max(...all.map(p => c.measureText(p).width)));
     all.forEach((p, i) => { c.globalAlpha = soft(u, LAST - T.near + BEAT[n][i] - .02, LAST - T.near + .05 + BEAT[n][i]); print(c, p, x, y + i * size * 1.35, size, col, side); }); c.globalAlpha = 1;
   }
   function mask(c, k) { // from the front, y down
@@ -207,7 +207,7 @@ const honours = (() => {
     const cols = W > H ? 6 : 3, rows = 6 / cols, cell = 207, w = cols * cell + 16, lid = W > H ? 200 : 170, h = lid + 12 + rows * 344 + 16, foot = Math.max(H < 480 ? 84 : 108, H * .13), k = Math.min(W * .94 / w, (H - foot - H * .04) / h, 1.5);
     const won = earned(), kit = mine(), S = .49; c.fillStyle = INK; c.fillRect(0, 0, W, H);
     c.save(); c.translate((W - w * k) / 2, Math.max(H * .04, (H - foot - h * k) / 2)); c.scale(k, k);
-    plate(c, 0, 0, w, lid, 18, '#2b2535'); plate(c, 14, 14, w - 28, lid - 28, 10, BONE); print(c, 'Orders', w / 2, lid * .62, 96, INK, 'center', 1); const count = wins(); print(c, `${count} win${count === 1 ? '' : 's'}`, w / 2, lid * .62 + 40, 28, INK, 'center');
+    plate(c, 0, 0, w, lid, 18, '#2b2535'); plate(c, 14, 14, w - 28, lid - 28, 10, BONE); print(c, tr('Orders'), w / 2, lid * .62, 96, INK, 'center', 1); const count = wins(); print(c, tr('{n} wins', { n: count }), w / 2, lid * .62 + 40, 28, INK, 'center');
     plate(c, 0, lid + 12, w, h - lid - 12, 18, '#2b2535');
     for (const x of [w * .14, w * .86 - 60]) { plate(c, x, lid - 10, 60, 32, 4, GOLD[1]); plate(c, x, lid - 10, 60, 13, 4, GOLD[0]); }
     const late = []; // what is falling in goes over everything
@@ -216,11 +216,11 @@ const honours = (() => {
       plate(c, x - 98, y, 196, 250, 10, '#3d2e7c');
       if (!got || down < 1) { const b = bed(i, Math.min(2, k * dpr * S)); c.drawImage(b, x - 230 * S, y + 137 - 290 * S, 460 * S, 560 * S); }
       if (got && (i !== fresh || u > .3)) late.push(() => { c.save(); c.translate(x, y + 137 - 150 * (1 - down)); c.rotate(.12 * (1 - down)); const s = S * (1.5 - .5 * down); c.scale(s, s); order(c, i, kit); c.restore(); });
-      const lit = got && down === 1; print(c, AT[i], x, y + 294, 46, lit ? BONE : '#8a80a6', 'center', 1); print(c, NAMED[i], x, y + 324, 24, lit ? BONE : '#8a80a6', 'center');
+      const lit = got && down === 1; print(c, AT[i], x, y + 294, 46, lit ? BONE : '#8a80a6', 'center', 1); print(c, tr(NAMED[i]), x, y + 324, 24, lit ? BONE : '#8a80a6', 'center');
     }
     late.forEach(f => f()); c.restore();
   }
-  function toGo() { const w = wins(), n = earned(w), left = AT[n] - w; return n === 6 ? 'All six. Nothing left to prove.' : `Next: ${full(n)}, ${left} win${left === 1 ? '' : 's'} to go.`; }
+  function toGo() { const w = wins(), n = earned(w), left = AT[n] - w; return n === 6 ? tr('All six. Nothing left to prove.') : tr('Next: {order}, {n} wins to go.', { order: full(n), n: left }); }
 
   // ---------- what is on the screen ----------
   const box = $('honour'), screen = box.firstElementChild, ctx2 = screen.getContext('2d');
@@ -280,7 +280,7 @@ const honours = (() => {
     // A match counts once, and only if some of it was played on this page: a reload after the end must not count it again.
     playing() { open = true; const w = wins() + 1; if (AT.includes(w)) [w, ...SAYS.map(l => l[3])].forEach(learn); },
     won() { // returns what to say when this win earned an order
-      if (!open) return ''; open = false; const w = wins() + 1; keep('finte-wins', w); chip(); n = AT.indexOf(w); if (n < 0 || wins() !== w) return ''; to('wait'); return `Your ${w}th win.`;
+      if (!open) return ''; open = false; const w = wins() + 1; keep('finte-wins', w); chip(); n = AT.indexOf(w); if (n < 0 || wins() !== w) return ''; to('wait'); return tr('Your {n}th win.', { n: w });
     },
     lost() { open = false; },
     clear() { if (show && show !== 'case' && show !== 'shut') { then = null; to(null); } }, // the next match has begun

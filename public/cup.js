@@ -5,7 +5,7 @@ const tournament = (() => {
   // Places in `who`, three bouts a round. With these pairs two wins are always enough for the best four, and without a win you are always out.
   const ROUNDS = [[[0, 1], [3, 4], [2, 5]], [[1, 2], [4, 5], [0, 3]], [[2, 0], [5, 3], [1, 4]]];
   const WORDS = ['one', 'two', 'three'], PLACES = ['', '', '', '', 'Fifth', 'Sixth'], YOU = -1;
-  const nameOf = id => id === YOU ? 'You' : FENCERS[id].name, kitFor = id => id === YOU ? KITS[myKit] : against(KITS[myKit], KITS[FENCERS[id].kit]);
+  const nameOf = id => id === YOU ? tr('You') : tr(FENCERS[id].name), kitFor = id => id === YOU ? KITS[myKit] : against(KITS[myKit], KITS[FENCERS[id].kit]);
 
   // Each situation is dealt out separately. Nobody may answer two situations with the same move, or one look would be enough.
   function mixHabits() {
@@ -49,25 +49,25 @@ const tournament = (() => {
       const n = stage(), foe = next(), t = table(), i = t.findIndex(r => r.id === YOU), me = t[i], k = kind();
       if (k === 'podium') {
         const final = at(4)[0], fought = bouts.filter(b => b[1] === YOU || b[2] === YOU), won = fought.filter(b => winner(b) === YOU).length;
-        return [winner(final) === YOU ? 'Champion' : of(YOU, 4) ? 'Second' : 'Third', winner(final) === YOU ? `Five bouts, ${won === 5 ? 'five' : won === 4 ? 'four' : 'three'} wins.` : `${nameOf(winner(final))} takes the title.`];
+        return [winner(final) === YOU ? tr('Champion') : of(YOU, 4) ? tr('Second') : tr('Third'), winner(final) === YOU ? tr(`Five bouts, ${won === 5 ? 'five' : won === 4 ? 'four' : 'three'} wins.`) : tr('{name} takes the title.', { name: nameOf(winner(final)) })];
       }
       if (k === 'out') { // how many more touches of your own would have done it
         const d = r => r.hits - r.got, four = t[3], more = d(four) - d(me) + (me.hits + d(four) - d(me) > four.hits ? 0 : 1);
-        return ['Out', PLACES[i] + (me.wins < four.wins ? '. The top four go through.' : more === 1 ? '. One touch short.' : ', on touches.')];
+        return [tr('Out'), tr(PLACES[i] + (me.wins < four.wins ? '. The top four go through.' : more === 1 ? '. One touch short.' : ', on touches.'))];
       }
-      if (k === 'table') return ['Round ' + WORDS[n], n === 0 ? 'Three bouts each. The top four go through.' : me.wins > 1 ? `You are through. ${nameOf(foe)} is next.` : me.wins ? `Beat ${nameOf(foe)} and you are through.` : n === 2 ? `Beat ${nameOf(foe)} or you are out.` : `Next: ${nameOf(foe)}.`];
+      if (k === 'table') return [tr('Round ' + WORDS[n]), tr(n === 0 ? 'Three bouts each. The top four go through.' : me.wins > 1 ? 'You are through. {name} is next.' : me.wins ? 'Beat {name} and you are through.' : n === 2 ? 'Beat {name} or you are out.' : 'Next: {name}.', { name: nameOf(foe) })];
       const b = last(foe), [my, their] = b ? b[1] === YOU ? [b[3], b[4]] : [b[4], b[3]] : [];
-      return [k === 'semi' ? 'Semifinal' : 'Final', b ? (my > their ? `You beat it ${my}–${their}` : `It beat you ${their}–${my}`) + ` in round ${WORDS[b[0]]}. Its habits are the same.` : k === 'semi' ? 'Two bouts to the title.' : 'You have not met yet. One bout to the title.'];
+      return [k === 'semi' ? tr('Semifinal') : tr('Final'), b ? tr(`${my > their ? 'You beat it' : 'It beat you'} {score} in round ${WORDS[b[0]]}. Its habits are the same.`, { score: `${Math.max(my, their)}–${Math.min(my, their)}` }) : k === 'semi' ? tr('Two bouts to the title.') : tr('You have not met yet. One bout to the title.')];
     }
     const lamp = id => `<i style='background-image:${swatch(kitFor(id), 60, 42)}'></i>`;
     function show() {
       const el = $('cup'), k = kind(), t = table(); el.dataset.kind = k; el.setAttribute('aria-label', words().join('. '));
-      const card = id => `<div class="card${id === YOU ? ' me' : ''}"><b style='background-image:${id === YOU ? portrait(KITS[myKit]) : portrait(kitFor(id))}'></b><span>${nameOf(id)}<small>Seed ${t.findIndex(r => r.id === id) + 1}</small></span></div>`;
+      const card = id => `<div class="card${id === YOU ? ' me' : ''}"><b style='background-image:${id === YOU ? portrait(KITS[myKit]) : portrait(kitFor(id))}'></b><span>${nameOf(id)}<small>${tr('Seed {n}', { n: t.findIndex(r => r.id === id) + 1 })}</small></span></div>`;
       const pair = p => `<div class="pair${p.includes(YOU) ? ' on' : ''}">${[...p].sort((a, b) => (b === YOU) - (a === YOU)).map(card).join('')}</div>`;
-      el.innerHTML = k === 'table' || k === 'out' ? `<table><tr><th></th><th></th><th></th><th>Wins</th><th>Touches</th><th>+/−</th></tr>${t.map((r, i) => `<tr class="${r.id === YOU ? 'me' : ''}${i > 3 ? ' low' : ''}"><td>${i + 1}</td><td>${lamp(r.id)}</td><td>${nameOf(r.id)}</td><td>${r.wins}</td><td>${r.hits}–${r.got}</td><td>${r.hits > r.got ? '+' : r.hits < r.got ? '−' : ''}${Math.abs(r.hits - r.got)}</td></tr>`).join('')}</table>`
-        : k === 'semi' ? [...pairs(3)].sort((a, b) => b.includes(YOU) - a.includes(YOU)).map(pair).join('<div class="last">Final</div>') : '';
+      el.innerHTML = k === 'table' || k === 'out' ? `<table><tr><th></th><th></th><th></th><th>${tr('Wins')}</th><th>${tr('Touches')}</th><th>+/−</th></tr>${t.map((r, i) => `<tr class="${r.id === YOU ? 'me' : ''}${i > 3 ? ' low' : ''}"><td>${i + 1}</td><td>${lamp(r.id)}</td><td>${nameOf(r.id)}</td><td>${r.wins}</td><td>${r.hits}–${r.got}</td><td>${r.hits > r.got ? '+' : r.hits < r.got ? '−' : ''}${Math.abs(r.hits - r.got)}</td></tr>`).join('')}</table>`
+        : k === 'semi' ? [...pairs(3)].sort((a, b) => b.includes(YOU) - a.includes(YOU)).map(pair).join(`<div class="last">${tr('Final')}</div>`) : '';
       document.body.classList.toggle('over', next() === null);
-      $('bout').textContent = next() === null ? 'New tournament' : 'Fight'; $('cancel').textContent = 'Menu';
+      $('bout').textContent = next() === null ? tr('New tournament') : tr('Fight'); $('cancel').textContent = tr('Menu');
     }
 
     // ---------- the poster ----------
@@ -95,12 +95,12 @@ const tournament = (() => {
     function draw() { // instead of the logo
       if (!bill) return; const { title, lines, s, y, u, left, edge } = bill, x = left ? edge : W / 2;
       ctx.fillStyle = INK; ctx.textBaseline = 'alphabetic'; ctx.textAlign = left ? 'left' : 'center';
-      ctx.font = `400 ${s}px "Ehmcke Federfraktur"`; ctx.fillText(title, x, y);
+      fitFont(title, s, left ? W * .6 : W - 24, true); ctx.fillText(title, x, y);
       ctx.font = `700 ${u}px Archivo, "Helvetica Neue", Arial, sans-serif`; lines.forEach((l, i) => ctx.fillText(l, x + (left ? 2 : 0), y + u * (1.75 + i * 1.35)));
       const wide = W > H, z = poster.base; if (kind() === 'final') for (const [id, d] of [[YOU, -1], [next(), 1]]) { // who they beat on the way
         const b = of(id, 3), other = b[1] === id ? b[2] : b[1], fx = W / 2 + d * (GAP / 2 + (wide ? 150 : 0)) * z, fy = floor - (wide ? 250 * z : 400 * z + u * 2.4);
         ctx.textAlign = !wide ? 'center' : d < 0 ? 'right' : 'left'; ctx.font = `700 ${u * 1.3}px Archivo, sans-serif`; ctx.fillText(nameOf(id), fx, fy);
-        ctx.font = `500 ${u * .9}px Archivo, sans-serif`; ctx.fillText(`Beat ${nameOf(other)} ${Math.max(b[3], b[4])}–${Math.min(b[3], b[4])}`, fx, fy + u * 1.5);
+        ctx.font = `500 ${u * .9}px Archivo, sans-serif`; ctx.fillText(tr('Beat {name} {score}', { name: nameOf(other), score: `${Math.max(b[3], b[4])}–${Math.min(b[3], b[4])}` }), fx, fy + u * 1.5);
       }
     }
     function figure(id, x, y, z, face, pose) {
@@ -117,7 +117,7 @@ const tournament = (() => {
       [[thirds[0], 3], [first, 1], [second, 2], [thirds[1], 3]].forEach(([id, place], i) => {
         const x = W / 2 + (i - 1.5) * bw * 1.03, h = h1 * [0, 1, .86, .74][place], me = id === YOU;
         ctx.fillStyle = INK; ctx.fillRect(x - bw / 2, floor - h, bw, h + 1); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = me ? LILAC : place === 1 ? BONE : '#a9a3b8';
-        ctx.font = `700 ${u}px Archivo, sans-serif`; ctx.fillText(nameOf(id).replace('The ', ''), x, floor - u * .75);
+        ctx.font = `700 ${u}px Archivo, sans-serif`; ctx.fillText(id === YOU ? tr('You') : tr(FENCERS[id].name.slice(4)), x, floor - u * .75);
         const size = Math.min(n, (h - u * 1.9) * .95); if (size > 12) { ctx.font = `400 ${size}px "Ehmcke Federfraktur"`; ctx.fillText(place, x, floor - u * 2.1); }
         figure(id, x, floor - h, z * (place === 1 ? 1 : .93), i < 2 ? 1 : -1, place === 1 ? PROUD : POSES.salute);
       });
@@ -135,7 +135,7 @@ const tournament = (() => {
       fencers.forEach(f => { f.q = []; f.tw = { from: { ...f.shown || f.pose }, to: POSES.guard, t0: 0, dur: .3 }; }); duel.t = 0; duel.rest = 1; burst = null; bits = [];
       setLooks(); show(); measure(); $('bout').focus({ preventScroll: true });
     }
-    function hide() { delete document.body.dataset.lobby; document.body.classList.remove('over'); $('cancel').textContent = 'Cancel'; $('cup').textContent = ''; } // the poster is gone
+    function hide() { delete document.body.dataset.lobby; document.body.classList.remove('over'); $('cancel').textContent = tr('Cancel'); $('cup').textContent = ''; } // the poster is gone
     return { habits, cast, table, record, words, open, hide, layout, draw, people, store, next, bouts, get kind() { return kind(); }, get over() { return next() === null; } };
   }
 

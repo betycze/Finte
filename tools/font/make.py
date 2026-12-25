@@ -68,6 +68,25 @@ for name in 'zero one two three four five six seven eight nine'.split():
     wide = 1 + (tall - 1) * .5
     new[name] = letter(name, (wide, 0, 0, tall, 12 - 2 * wide, -6 - g.yMin * tall)), round(hmtx[name][0] * wide) + 20
 
+# Czech: the accents of the font on the letters it does not have. d and t carry an apostrophe, as they do in print.
+def box(p): return p.bounds
+def accent(mark, base, lift, dx=0):
+    b, m = box(letter(base)) if base not in new else box(new[base][0]), box(letter(mark))
+    return both(new[base][0] if base in new else letter(base), letter(mark, (1, 0, 0, 1, (b[0] + b[2] - m[0] - m[2]) / 2 + dx, b[3] + lift - m[1])))
+def beside(base, x, top):
+    m = box(letter('quoteright'))
+    return both(letter(base), letter('quoteright', (.8, 0, 0, .8, x - m[0] * .8, top - m[3] * .8)))
+CZECH = {'č': ('ccaron', 'c'), 'ě': ('ecaron', 'e'), 'ň': ('ncaron', 'n'), 'ř': ('rcaron', 'r'), 'Č': ('Ccaron', 'C'), 'Ď': ('Dcaron', 'D'), 'Ě': ('Ecaron', 'E'), 'Ň': ('Ncaron', 'N'), 'Ř': ('Rcaron', 'R'), 'Ť': ('Tcaron', 'T')}
+for name, base in CZECH.values():
+    new[name] = accent('caron', base, 14 if base.islower() else 6), new[base][1] if base in new else hmtx[base][0]
+new['uring'], new['Uring'] = (accent('ring', 'u', 14), hmtx['u'][0]), (accent('ring', 'U', 6), hmtx['U'][0])
+new['dcaron'], new['tcaron'] = (beside('d', hmtx['d'][0] - 4, 770), hmtx['d'][0] + 96), (beside('t', hmtx['t'][0] + 22, 770), hmtx['t'][0] + 118)
+CZECH |= {'ů': ('uring', 'u'), 'Ů': ('Uring', 'U'), 'ď': ('dcaron', 'd'), 'ť': ('tcaron', 't')}
+font.setGlyphOrder(font.getGlyphOrder() + [name for name, _ in CZECH.values()])
+for char, (name, _) in CZECH.items():
+    for table in font['cmap'].tables:
+        if table.isUnicode(): table.cmap[ord(char)] = name
+
 for name, (path, width) in new.items():
     pen = TTGlyphPen(None)
     path.draw(Cu2QuPen(pen, 1))
@@ -79,5 +98,6 @@ for name in font.getGlyphOrder():  # letters with accents are as wide as the let
     if g.isComposite() and g.components[0].glyphName in new:
         g.recalcBounds(glyf)
         hmtx[name] = (hmtx[g.components[0].glyphName][0], g.xMin)
-if 'hdmx' in font: del font['hdmx']  # widths of the old letters for small sizes
+for table in 'hdmx', 'LTSH', 'VDMX':
+    if table in font: del font[table]  # widths of the old letters for small sizes
 font.save(sys.argv[1] if len(sys.argv) > 1 else 'public/font/EhmckeFederfraktur.woff2')

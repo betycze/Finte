@@ -7,6 +7,6 @@ function habitLine(log) {
   log.forEach((e, i) => { if (i) rows[situation(log.slice(0, i), 0)].push(e.moves[0]); });
   const best = Object.entries(rows).flatMap(([sit, moves]) => MOVES.map(m => ({ sit, m, n: moves.filter(x => x === m).length, of: moves.length })))
     .filter(h => h.n >= ENOUGH && h.n / h.of >= SHARE).sort((a, b) => b.n - a.n)[0];
-  return best ? `${AFTER[best.sit]}, you <b>${PAST[best.m]} ${best.n} of ${best.of}</b> times.` : '';
+  return best ? tr(`${AFTER[best.sit]}, you <b>${PAST[best.m]} {n} of {of}</b> times.`, best) : '';
 }
 const showHabit = () => { $('habit').innerHTML = team || tale ? '' : habitLine(match.log); };

@@ -11,7 +11,7 @@ function newTeam() {
   const man = (name, foe, you) => ({ name, foe, you, up: 0, call: null, from: null, pose: null });
   const them = [0, 1, 2].map(i => man(rivals[i], styles[i]));
   return {
-    sides: [[man(mates[0], styles[3]), man('You', 0, true), man(mates[1], styles[4])], them],
+    sides: [[man(mates[0], styles[3]), man(tr('You'), 0, true), man(mates[1], styles[4])], them],
     shown: shuffle([...them]), // how they line up before the match, not the real order
     bout: 0, swap: 1, hints: [], note: '',
     get mine() { return this.sides[0][this.bout].you; },
@@ -36,8 +36,8 @@ function freshOrder() { // the same people, but the opponents line up anew
   shuffle(team.sides[1]); team.bout = 0; team.swap = 1; team.hints = [];
 }
 function lineUp() {
-  const name = m => m.name + (team.online && m.bot ? ' <small>bot</small>' : ''), other = team.online ? 'button' : 'div';
-  $('us').innerHTML = team.sides[0].map((m, k) => `<button data-k="${k}" ${m.you ? 'class="on"' : ''} aria-label="${m.name}, bout ${k + 1}"><b>${k + 1}</b><span>${name(m)}</span></button>`).join('');
+  const name = m => m.name + (team.online && m.bot ? ` <small>${tr('bot')}</small>` : ''), other = team.online ? 'button' : 'div';
+  $('us').innerHTML = team.sides[0].map((m, k) => `<button data-k="${k}" ${m.you ? 'class="on"' : ''} aria-label="${tr('{name}, bout {n}', { name: m.name, n: k + 1 })}"><b>${k + 1}</b><span>${name(m)}</span></button>`).join('');
   $('them').innerHTML = team.shown.map(m => `<${other}><b>?</b><span>${name(m)}</span></${other}>`).join('');
 }
 $('us').onclick = e => { // take that place; whoever stood there takes yours
@@ -58,8 +58,8 @@ function teamPlaces() {
 function drawTeamPoster() { // instead of the logo
   const wide = W > H, low = !wide && H < 720, s = wide ? Math.min(H * .15, W * .085) : low ? Math.min(W * .115, H * .065) : Math.min(W * .13, H * .075), y = wide ? H * .1 : Math.max(low ? 76 : 66, H * .095); // low: under the jacket button
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#121016';
-  ctx.font = `400 ${s}px "Ehmcke Federfraktur"`; ctx.fillText(dressing ? 'Dress your team' : 'Set your order', W / 2, y);
-  const note = dressing ? (team.online ? 'One jacket for all. Anyone can change it.' : 'All three wear the same.') : team.note || (wide ? 'Take a place. They won’t see it until the salute.' : 'Take a place. They won’t see it.'), small = Math.max(14, s * .24), set = u => { ctx.font = `700 ${u}px Archivo, sans-serif`; };
+  const title = dressing ? tr('Dress your team') : tr('Set your order'); fitFont(title, s, W - 24, true); ctx.fillText(title, W / 2, y);
+  const note = dressing ? (team.online ? tr('One jacket for all. Anyone can change it.') : tr('All three wear the same.')) : team.note || (wide ? tr('Take a place. They won’t see it until the salute.') : tr('Take a place. They won’t see it.')), small = Math.max(14, s * .24), set = u => { ctx.font = `700 ${u}px Archivo, sans-serif`; };
   set(small); set(small * Math.min(1, (W - 24) / ctx.measureText(note).width)); ctx.fillText(note, W / 2, y + s * .8);
 }
 
@@ -149,7 +149,7 @@ function handOver() {
   Object.assign(cam, { tx: ground, tz: 1, want: 1 });
   [0, 1].forEach(i => go(i, 0, .8, 'guard')); team.steps = 0;
   setPhase('hand'); const n = team.up[0].name, last = team.bout === TEAM_GATES.length - 1;
-  say('Hand over', `${n} ${team.mine ? 'take' : 'takes'} it from ${score.join('–')}. First to ${match.target} ${last ? 'wins the match' : 'ends the bout'}.`);
+  say(tr('Hand over'), tr(`${team.mine ? 'You take' : '{name} takes'} it from {score}. First to {target} ${last ? 'wins the match' : 'ends the bout'}.`, { name: n, score: score.join('–'), target: match.target }));
   hud(); measure();
 }
 function teamFrame(dt) {
@@ -171,21 +171,21 @@ function teamPick(gone) { // during a pick: hints arrive, a teammate decides alo
 function teamHud() {
   [0, 1].forEach(p => {
     $('note' + p).parentNode.firstChild.data = team.up[p].you && net && myNick || team.up[p].name; $('bar' + p).style.width = match.score[p] / TEAM_GATES[2] * 100 + '%';
-    if (!p && !team.mine && !$('note0').textContent && phase === 'pick') $('note0').textContent = picks[0] && picks[0] !== 'none' ? 'You called ' + picks[0] : team.watching ? 'A bot, fencing alone' : team.up[0].bot === false ? 'Call a move for them' : 'Call a move or watch';
+    if (!p && !team.mine && !$('note0').textContent && phase === 'pick') $('note0').textContent = picks[0] && picks[0] !== 'none' ? tr('You called ' + picks[0]) : team.watching ? tr('A bot, fencing alone') : team.up[0].bot === false ? tr('Call a move for them') : tr('Call a move or watch');
   });
   [...$('gates').children].forEach(e => e.classList.toggle('on', +e.textContent === match.target));
   MOVES.forEach(m => { $('m-' + m).dataset.calls = team.mine && phase === 'pick' ? waiting(0).filter(w => w.call === m).map(w => w.name[0]).join('') : ''; });
 }
 function teamWhy(r) { // the same as why(), for a bout somebody else fences
-  const [A, B] = team.up.map(m => m.name), [a, b] = r.moves, two = Math.max(...r.points) > 1 ? ' Cornered: 2 points.' : '';
-  if (r.cancelled) return 'A double can’t finish it for both.';
-  if (r.both) return `Both lunged. ${r.points.join('–')}.`;
-  if (r.points[0]) return (b === 'none' ? `${B} hesitated.` : `${A}’s ${a} beats ${B}’s ${b}.`) + two;
-  if (r.points[1]) return (a === 'none' ? `${A} hesitated.` : `${B}’s ${b} beats ${A}’s ${a}.`) + two;
-  if (r.pushed >= 0) return `${[A, B][r.pushed]} fell for the feint` + (isCornered(r.state, r.pushed) ? ' and is cornered.' : '.');
-  if (a === 'lunge' && b === 'retreat') return `Out of range. ${A} can’t lunge next.`;
-  if (b === 'lunge' && a === 'retreat') return `${B} missed and can’t lunge next.`;
-  return 'No touch.';
+  const [A, B] = team.up.map(m => m.name), [a, b] = r.moves, two = Math.max(...r.points) > 1 ? ' ' + tr('Cornered: 2 points.') : '';
+  if (r.cancelled) return tr('A double can’t finish it for both.');
+  if (r.both) return tr('Both lunged. {score}.', { score: r.points.join('–') });
+  if (r.points[0]) return (b === 'none' ? tr('{A} hesitated.', { A: B }) : tr(`{A}’s ${a} beats {B}’s ${b}.`, { A, B })) + two;
+  if (r.points[1]) return (a === 'none' ? tr('{A} hesitated.', { A }) : tr(`{A}’s ${b} beats {B}’s ${a}.`, { A: B, B: A })) + two;
+  if (r.pushed >= 0) return isCornered(r.state, r.pushed) ? tr('{A} fell for the feint and is cornered.', { A: [A, B][r.pushed] }) : tr('{A} fell for the feint.', { A: [A, B][r.pushed] });
+  if (a === 'lunge' && b === 'retreat') return tr('Out of range. {A} can’t lunge next.', { A });
+  if (b === 'lunge' && a === 'retreat') return tr('{A} missed and can’t lunge next.', { A: B });
+  return tr('No touch.');
 }
 
 $('team').onclick = () => { wake(); turn.team(); };

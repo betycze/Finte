@@ -1,17 +1,17 @@
 // The sound menu: all of it, the music and the voices, each with its own volume. The slider is an epee: the further the blade is out, the louder.
 const soundMenu = (() => {
   const menu = $('mix'), HILT = 30, TIP = 6, STILL = matchMedia('(prefers-reduced-motion: reduce)').matches, NAMED = { sound: 'All sound', music: 'Music', voice: 'Voice' };
-  menu.innerHTML = Object.entries(NAMED).map(([k, name]) => `<div data-of="${k}"><button>${name}</button><label><svg aria-hidden="true"><path class="rest"/><path class="grip" d="M2 22H20"/><path class="steel"/><path class="bell" d="M17 11C26 12 30 17 30 22S26 32 17 33Z"/><rect class="tip" width="9" height="12" rx="3"/><text x="${HILT + 18}" y="27">Off</text></svg><input type="range" min="0" max="100" step="5" aria-label="${name} volume"></label></div>`).join('');
+  menu.innerHTML = Object.keys(NAMED).map(k => `<div data-of="${k}"><button></button><label><svg aria-hidden="true"><path class="rest"/><path class="grip" d="M2 22H20"/><path class="steel"/><path class="bell" d="M17 11C26 12 30 17 30 22S26 32 17 33Z"/><rect class="tip" width="9" height="12" rx="3"/><text x="${HILT + 18}" y="27"></text></svg><input type="range" min="0" max="100" step="5"></label></div>`).join('');
   const rows = [...menu.children].map(el => ({ el, of: el.dataset.of, button: el.firstChild, track: el.lastChild, input: el.querySelector('input'), at: null, v: 0, bend: 0, bv: 0 }));
   const shown = k => hears[k] ? loud[k] : 0, keep = k => { try { localStorage.setItem('finte-' + k, hears[k] ? 'on' : 'off'); localStorage.setItem(`finte-${k}-level`, loud[k]); } catch { } };
   let drag = null, sample = null;
 
   function show() {
-    $('sound').textContent = hears.sound ? 'Sound' : 'Sound off';
+    $('sound').textContent = hears.sound ? tr('Sound') : tr('Sound off'); document.documentElement.style.setProperty('--sound', $('sound').offsetWidth + 'px'); // the button of the languages stands next to it
     for (const { el, of, button, input } of rows) {
       const on = hears[of], idle = of !== 'sound' && !hears.sound;
       el.className = idle ? 'idle' : on ? '' : 'off'; button.disabled = input.disabled = idle; button.setAttribute('aria-pressed', on);
-      input.value = shown(of) * 100; input.setAttribute('aria-valuetext', on ? input.value + ' %' : 'Off');
+      input.value = shown(of) * 100; input.setAttribute('aria-valuetext', on ? input.value + ' %' : tr('Off'));
     }
     setLevels();
   }
@@ -60,6 +60,7 @@ const soundMenu = (() => {
   }
   $('sound').onclick = () => { wake(); open(menu.hidden); };
   menu.addEventListener('focusout', e => { if (e.relatedTarget && !e.relatedTarget.closest('#sound,#mix')) open(false); });
-  show();
+  function name() { for (const { of, button, track, input } of rows) { button.textContent = tr(NAMED[of]); track.querySelector('text').textContent = tr('Off'); input.setAttribute('aria-label', tr(NAMED[of] + ' volume')); } show(); }
+  name(); language.change(name); document.fonts?.ready.then(show); addEventListener('resize', show);
   return { open, tick(dt) { if (menu.hidden) return; place(); draw(dt); } };
 })();

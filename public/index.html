@@ -14,6 +14,8 @@
 </head>
 <body data-phase="start">
 <div id="loader"><canvas aria-hidden="true"></canvas><button hidden></button></div>
+<script src="lang.js"></script>
+<script src="lang/cs.js"></script>
 <script src="loader.js"></script>
 <canvas id="stage" aria-hidden="true"></canvas>
 <main>
@@ -78,10 +80,13 @@
   </section>
   <div id="chapter"></div><div id="bubble" role="status" hidden><span></span></div><p id="goon" aria-hidden="true">Tap to go on</p><button id="quit">Skip</button>
   <button id="sound" aria-expanded="false" aria-controls="mix">Sound</button>
+  <button id="lang" aria-expanded="false" aria-controls="langs"></button>
+  <div id="langs" role="group" aria-label="Language" hidden></div>
   <div id="mix" role="group" aria-label="Sound" hidden></div>
   <div id="honour" role="dialog" aria-label="Orders" hidden><canvas aria-hidden="true"></canvas><p id="honour-next" role="status"></p><button id="honour-close" class="main">Close</button></div>
   <canvas id="film" aria-hidden="true" hidden></canvas>
 </main>
+<script src="langpick.js"></script>
 <script src="rules.js"></script>
 <script src="bot.js"></script>
 <script src="fencer.js"></script>

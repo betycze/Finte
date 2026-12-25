@@ -155,17 +155,17 @@ const coach = (() => {
       else if (!b || !audible() || waited > 1.2) { due = null; show(); } // no voice, so all of it at once. One that is still loading gets a moment
     } else if (speech && shown < spans.length) {
       const t = ac.currentTime - speech.at; waited += dt; if (!speech.words || !t && waited > 1) return show(); // the sound is stuck
-      show(speech.words.filter(w => w < t - (ac.outputLatency || 0) + .03).length);
+      const now = t - (ac.outputLatency || 0) + .03, of = speech.words; show([...spans].filter((_, i) => of[Math.floor(i * of.length / spans.length)] < now).length); // a translation has another number of words, so they are spread over his
     }
   }
   let waited = 0;
   function speak(words) {
-    hush(); shown = waited = 0; bubble.firstElementChild.innerHTML = (words || '').split(' ').map(w => `<i>${w}</i>`).join(' '); bubble.hidden = !words; placed = ''; bubble.style.width = '';
+    hush(); shown = waited = 0; bubble.firstElementChild.innerHTML = tr(words || '').split(' ').map(w => `<i>${w}</i>`).join(' '); bubble.hidden = !words; placed = ''; bubble.style.width = '';
     if (words) { due = words; show(0); sound(0); }
   }
   function enter(i, words) {
     const was = closeUp() && now.near, wasMasked = now.masked; at = i; now = STORY[i]; mood = now.mood || 'calm'; since = 0; aside = null;
-    if (now.lesson) { named = now.lesson; const n = STORY.slice(0, i + 1).filter(b => b.lesson).length; $('chapter').innerHTML = `<small>Lesson ${n}</small>${named}`; match = newMatch([0, 0], 99); right = 0; }
+    if (now.lesson) { named = now.lesson; const n = STORY.slice(0, i + 1).filter(b => b.lesson).length; $('chapter').innerHTML = `<small>${tr('Lesson {n}', { n })}</small>${tr(named)}`; match = newMatch([0, 0], 99); right = 0; }
     if (now.bout) { match = newMatch([0, 0], now.bout); $('chapter').textContent = ''; } else if (now.end) $('chapter').textContent = '';
     if (now.lesson || now.bout || !!wasMasked !== !!now.masked) setLooks();
     before = structuredClone(match); document.body.dataset.tale = now.bout ? 'bout' : 'lesson'; document.body.classList.toggle('timed', !!now.timed);
@@ -247,7 +247,7 @@ const coach = (() => {
   function place(spot) { // the bubble, with its tail to his mouth
     if (bubble.hidden || phase === 'reveal') return;
     if (!bubble.style.width) { const r = document.createRange(); r.selectNodeContents(bubble.firstElementChild); const w = r.getBoundingClientRect().width; if (w) bubble.style.width = Math.ceil(w) + 34 + 'px'; } // no wider than its lines
-    const w = bubble.offsetWidth, h = bubble.offsetHeight, l = spot.side ? Math.max(16, spot.x - w - 26) : Math.max(16, Math.min(W - w - 16, spot.x - w * .5)), t = Math.max(8, spot.side ? spot.y - h * .75 : spot.y - h - 20);
+    const w = bubble.offsetWidth, h = bubble.offsetHeight, t = Math.max(8, spot.side ? spot.y - h * .75 : spot.y - h - 20), skip = $('quit').getBoundingClientRect(), edge = skip.width && t < skip.bottom ? skip.left - 8 : W - 16, l = spot.side ? Math.max(16, spot.x - w - 26) : Math.max(16, Math.min(edge - w, spot.x - w * .5));
     const css = `${Math.round(l)}px ${Math.round(t)}px ${Math.round(Math.max(24, Math.min(w - 24, spot.x - l)))}px`; if (css === placed) return; placed = css;
     bubble.style.left = Math.round(l) + 'px'; bubble.style.top = Math.round(t) + 'px'; bubble.style.setProperty('--tail', css.split(' ')[2]); bubble.classList.toggle('beside', !!spot.side);
   }
@@ -261,7 +261,7 @@ const coach = (() => {
   let met = false;
   const novice = () => !met && !recall('finte-tale', v => v, '') && !recall('finte-foe', v => v, '') && !recall('finte-wins', v => v, '');
   function ask() { // the first Play ever: lessons or straight to the opponents? Either answer is for good, the button on the poster stays
-    if (turn.on) return; $('status').firstChild.textContent = 'First time here?'; $('link').textContent = 'Maestro Baldo can teach you'; turn.fold('ask');
+    if (turn.on) return; $('status').firstChild.textContent = tr('First time here?'); $('link').textContent = tr('Maestro Baldo can teach you'); turn.fold('ask');
   }
   function begin() {
     if (turn.on || net || team) return; wake(); lines().forEach(learn); first = novice(); met = true; keep('finte-tale', '1'); tell = []; right = 0; foe = 0; tale = self; wiped = 9; now = STORY[0];

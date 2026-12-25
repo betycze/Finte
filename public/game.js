@@ -23,7 +23,8 @@ var cup = null; // the tournament, see cup.js
 var choosing = false; // the screen where you pick a kit and an opponent, see pick.js
 let match = newMatch(), foe = 0, phase = 'start', left = 0, picks = [null, null];
 
-$('moves').innerHTML = MOVES.map(m => `<button id="m-${m}" data-m="${m}">${icon(m)}${NAMES[m]}<small></small></button>`).join('');
+const showMoves = () => { $('moves').innerHTML = MOVES.map(m => `<button id="m-${m}" data-m="${m}">${icon(m)}${tr(NAMES[m])}<small></small></button>`).join(''); };
+showMoves(); language.change(() => { showMoves(); hud(); });
 
 // ---------- sound (all synthesized) ----------
 let ac;
@@ -134,7 +135,7 @@ function buildScene(r) {
     });
     at(.25, () => { say('', why(r));
       if (lesson(r)) {
-        say('', r.pushed ? 'They retreated from a feint and lost ground. Cornered: no retreat, and a hit on them counts double.' : 'You retreated from a feint and lost ground. Cornered: no retreat, and a hit on you counts double.');
+        say('', r.pushed ? tr('They retreated from a feint and lost ground. Cornered: no retreat, and a hit on them counts double.') : tr('You retreated from a feint and lost ground. Cornered: no retreat, and a hit on you counts double.'));
         taught = true; try { localStorage.setItem('finte-corner', '1'); } catch { }
       }
       if (r.pushed >= 0) { sfx.gasp(); cheer = .35; } });
@@ -179,7 +180,7 @@ function land(r, scorers) {
   if (!r.cancelled) scorers.forEach(p => document.querySelectorAll('.side')[p].classList.add('lit'));
   match = r.state; hud();
   scorers.forEach(p => pop($('score' + p), 1.45, 260));
-  say(r.cancelled ? 'Double' : r.both ? 'Double' : 'Touch', why(r));
+  say(r.both ? tr('Double') : tr('Touch'), why(r));
 }
 
 // The piste rule is explained once per browser, at the moment it first matters.
@@ -188,17 +189,16 @@ const lesson = r => !taught && !tale && !(team && !team.mine) && r.pushed >= 0 &
 
 function why(r) {
   if (team && !team.mine) return teamWhy(r);
-  const [a, b] = r.moves;
-  if (r.cancelled) return 'A double can’t finish it for both.';
-  const twice = Math.max(...r.points) > 1;
-  if (r.both) return !twice ? 'Both of you lunged. A point each.' : r.points[0] > 1 ? 'Both lunged. They were cornered: 2 for you, 1 for them.' : 'Both lunged. You were cornered: 2 for them, 1 for you.';
-  if (r.points[0]) return (b === 'none' ? 'They hesitated.' : `Your ${a} beats their ${b}.`) + (twice ? ' Cornered: 2 points.' : '');
-  if (r.points[1]) return (a === 'none' ? 'You hesitated.' : `Their ${b} beats your ${a}.`) + (twice ? ' Cornered: 2 points.' : '');
-  if (r.pushed === 0) return isCornered(r.state, 0) ? 'You fell for the feint. You’re cornered.' : 'You fell for the feint. Back to the centre.';
-  if (r.pushed === 1) return isCornered(r.state, 1) ? 'They fell for the feint. They’re cornered.' : 'They fell for the feint. Back to the centre.';
-  if (a === 'lunge' && b === 'retreat') return 'Out of range. You can’t lunge next.';
-  if (b === 'lunge' && a === 'retreat') return 'They missed and can’t lunge next.';
-  return 'No touch.';
+  const [a, b] = r.moves, two = Math.max(...r.points) > 1 ? ' ' + tr('Cornered: 2 points.') : '';
+  if (r.cancelled) return tr('A double can’t finish it for both.');
+  if (r.both) return !two ? tr('Both of you lunged. A point each.') : r.points[0] > 1 ? tr('Both lunged. They were cornered: 2 for you, 1 for them.') : tr('Both lunged. You were cornered: 2 for them, 1 for you.');
+  if (r.points[0]) return (b === 'none' ? tr('They hesitated.') : tr(`Your ${a} beats their ${b}.`)) + two;
+  if (r.points[1]) return (a === 'none' ? tr('You hesitated.') : tr(`Their ${b} beats your ${a}.`)) + two;
+  if (r.pushed === 0) return isCornered(r.state, 0) ? tr('You fell for the feint. You’re cornered.') : tr('You fell for the feint. Back to the centre.');
+  if (r.pushed === 1) return isCornered(r.state, 1) ? tr('They fell for the feint. They’re cornered.') : tr('They fell for the feint. Back to the centre.');
+  if (a === 'lunge' && b === 'retreat') return tr('Out of range. You can’t lunge next.');
+  if (b === 'lunge' && a === 'retreat') return tr('They missed and can’t lunge next.');
+  return tr('No touch.');
 }
 
 function animate(f, t, dt) {
@@ -224,6 +224,11 @@ let W = 0, H = 0, dpr = 1, floor = 0, base = 1;
 const logo = new Image(), poster = { cut: 0, on: true, x: 0, floor: 0, base: 1, logo: null, box: null, cords: null };
 const posterFloor = () => H * (choosing ? W < H ? (H < 600 ? .4 : H < 700 ? .42 : .45) : H < 480 ? .56 : document.body.classList.contains('editing') ? .66 : .68 : W > H || cup ? .74 : team ? .66 : .62);
 logo.src = 'finte-ink.svg';
+function fitBox() { // smaller letters on the buttons when the words of some language are too long for one row
+  const box = $('buttons'), all = [...box.children]; all.forEach(b => { b.style.fontSize = ''; });
+  const row = all.filter(b => b.offsetWidth), room = box.parentNode.getBoundingClientRect().right - parseFloat(getComputedStyle(box.parentNode).paddingRight) + 1; if (turn.on || row.length < 2 || row[0].offsetTop !== row[1].offsetTop) return;
+  for (let size = parseFloat(getComputedStyle(row[0]).fontSize); size > 9 && (row.at(-1).getBoundingClientRect().right > room || row.some(b => b.scrollWidth > b.clientWidth + 1)); ) { size -= .5; row.forEach(b => { b.style.fontSize = size + 'px'; }); }
+}
 function measure() {
   const d = dpr = Math.min(2, devicePixelRatio || 1);
   W = innerWidth; H = innerHeight;
@@ -231,7 +236,7 @@ function measure() {
   ctx.setTransform(d, 0, 0, d, 0, 0);
   const big = Math.max(1, Math.min(H / 1080, W / 1500)); document.documentElement.style.setProperty('--big', big); // on a screen above 1080p the match grows with it, buttons and all
   if (phase === 'start') {
-    poster.floor = floor = posterFloor(); poster.box = $('box').getBoundingClientRect(); poster.logo = $('wordmark').getBoundingClientRect();
+    fitBox(); poster.floor = floor = posterFloor(); poster.box = $('box').getBoundingClientRect(); poster.logo = $('wordmark').getBoundingClientRect();
     poster.base = base = choosing ? Math.min(W > H ? H * (H < 480 ? .37 : .43) / 380 : H * (H < 600 ? .19 : H < 700 ? .22 : .25) / 380, W / (W > H ? 1050 : 860), (floor - 12) / 390) : W > H ? Math.min(H * .44 / 380, W / 1000) : Math.min(H * .34 / 380, W / 890);
     if (team) teamPlaces(); poster.x = 0; if (cup) cup.layout();
     return draw();
@@ -442,7 +447,7 @@ function hud() {
   [0, 1].forEach(p => {
     $('score' + p).textContent = match.score[p];
     const bad = isCornered(match, p);
-    $('note' + p).textContent = [bad && 'Cornered', match.noLunge[p] && 'can’t lunge', phase === 'pick' && net && net.isReady(p) && 'ready'].filter(Boolean).join(', ').replace(/^[cr]/, l => l.toUpperCase());
+    $('note' + p).textContent = [bad && tr('Cornered'), match.noLunge[p] && tr('can’t lunge'), phase === 'pick' && net && net.isReady(p) && tr('ready')].filter(Boolean).join(', ').replace(/^./u, l => l.toUpperCase());
     $('note' + p).parentNode.parentNode.classList.toggle('bad', bad);
   });
   [...$('strip').children].forEach((e, i) => { e.className = (i === match.pos + 1 ? 'on ' : '') + (i !== 1 ? 'bad' : ''); });
@@ -450,13 +455,13 @@ function hud() {
   MOVES.forEach(m => {
     const b = $('m-' + m), can = ok.includes(m);
     b.disabled = phase !== 'pick' || !can || !!picks[0] || !!team?.watching; b.classList.toggle('no', !can); b.classList.toggle('on', picks[0] === m);
-    b.lastChild.textContent = m === 'retreat' ? (can ? 'Dodges' : legal(match, 0).includes(m) ? 'Not now' : 'No room')
-      : !can ? 'Not now' : 'Beats ' + RULES.beats[m][0];
+    b.lastChild.textContent = m === 'retreat' ? (can ? tr('Dodges') : legal(match, 0).includes(m) ? tr('Not now') : tr('No room'))
+      : !can ? tr('Not now') : tr('Beats ' + RULES.beats[m][0]);
   });
-  $('note1').parentNode.firstChild.data = tale ? 'Baldo' : net ? net.them || 'Opponent' : FENCERS[foe].name; $('note0').parentNode.firstChild.data = net && myNick || 'You';
+  $('note1').parentNode.firstChild.data = tale ? 'Baldo' : net ? net.them || tr('Opponent') : tr(FENCERS[foe].name); $('note0').parentNode.firstChild.data = net && myNick || tr('You');
   if (team) teamHud();
   const rows = match.log.slice(-8), mark = tale?.bout ? i => match.log[match.log.length - rows.length + i - 1]?.points[0] : () => 0; // Baldo marks the rounds after you hit him
-  $('log').innerHTML = rows.length ? `<div><span>${team ? team.up[0].name : 'You'}</span><span>${team ? team.up[1].name : 'Them'}</span></div>` + rows.map((e, i) =>
+  $('log').innerHTML = rows.length ? `<div><span>${team ? team.up[0].name : tr('You')}</span><span>${team ? team.up[1].name : tr('Them')}</span></div>` + rows.map((e, i) =>
     `<div${mark(i) ? ' class="mark"' : ''}>${e.moves.map((m, p) => icon(m).replace('<svg', `<svg class="${e.points[p] ? 'p' + p : ''}"`)).join('')}</div>`).join('') + (mark(rows.length) && match.winner < 0 ? '<div class="mark"><b></b><b>?</b></div>' : '') : '';
 }
 
@@ -497,7 +502,7 @@ function reveal() {
 function showReveal(moves, state) {
   const r = resolve(match, moves); if (state) r.state = state; // online, the server's word counts
   setPhase('reveal'); $('count').textContent = '';
-  [0, 1].forEach(i => $('tag' + i).textContent = NAMES[r.moves[i]]);
+  [0, 1].forEach(i => $('tag' + i).textContent = tr(NAMES[r.moves[i]]));
   fencers.forEach(f => { f.q = []; f.tw = null; if (f.shown) f.pose = f.shown; });
   buildScene(r); hud();
 }
@@ -511,11 +516,11 @@ function finish() {
   idle = 0; go(match.winner, .1, .5, 'salute', { x: fencers[match.winner].pose.x * .4 }); go(lose, 0, .3, down, { x: fencers[lose].pose.x }); document.documentElement.classList.toggle('flip', won);
   document.querySelectorAll('.lit').forEach(e => e.classList.remove('lit'));
   Object.assign(cam, { tx: ground, tz: 1, want: 1 });
-  say(won ? 'Won' : 'Lost', won ? `You read them ${match.score.join('–')}.` : `They read you ${match.score[1]}–${match.score[0]}.`);
-  if (team) { say(won ? 'Won' : 'Lost', `${won ? 'Your' : 'Their'} team won ${Math.max(...match.score)}–${Math.min(...match.score)}.`); waiting(match.winner).forEach(m => { m.up = 3; }); }
+  say(won ? tr('Won') : tr('Lost'), won ? tr('You read them {score}.', { score: match.score.join('–') }) : tr('They read you {score}.', { score: `${match.score[1]}–${match.score[0]}` }));
+  if (team) { const score = `${Math.max(...match.score)}–${Math.min(...match.score)}`; say(won ? tr('Won') : tr('Lost'), won ? tr('Your team won {score}.', { score }) : tr('Their team won {score}.', { score })); waiting(match.winner).forEach(m => { m.up = 3; }); }
   const first = won ? honours.won() : honours.lost(); if (first) $('call').lastChild.textContent = first; // this win earns an order
   showHabit(); $('call').classList.toggle('plain', !first && !net?.gone); cup?.record(match.score); hud(); measure();
-  if (net?.gone) { net.gone = false; $('call').lastChild.textContent += ' They left.'; }
+  if (net?.gone) { net.gone = false; $('call').lastChild.textContent += ' ' + tr('They left.'); }
 }
 
 // On the poster they fence for show: one lunges, the other parries, then they swap. Silent.
@@ -561,7 +566,7 @@ function greet() {
   fencers.forEach(f => { f.pin = false; f.q = []; f.tw = null; });
   [0, 1].forEach(i => { go(i, 0, .4, 'salute'); go(i, .8, .26, 'raise'); go(i, 1.1, .12, 'tap'); go(i, 1.5, .3, 'guard'); });
   greeting = [
-    [.05, sfx.whoosh], [.5, () => say('', 'Good luck.')], [1.2, () => {
+    [.05, sfx.whoosh], [.5, () => say('', tr('Good luck.'))], [1.2, () => {
       sfx.clink(); wobble(0, 12); wobble(1, 12);
       const h = handOf(POSES.tap), d = GAP / 2 - POSES.tap.x - h[0];
       spark = { x: ground, y: h[1] + d * Math.tan(POSES.tap.bl * RAD), t: 0 };

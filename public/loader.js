@@ -24,7 +24,7 @@
 
   const invited = /[?&][dt]=/.test(location.search);
   const silent = () => typeof ac !== 'undefined' && ac?.state !== 'running' && hears.sound && hears.music;
-  enter.textContent = matchMedia('(hover: hover)').matches ? 'Click to enter' : 'Tap to enter';
+  lang = firstLang(); enter.textContent = matchMedia('(hover: hover)').matches ? tr('Click to enter') : tr('Tap to enter');
 
   function size() { W = innerWidth; H = innerHeight; D = Math.min(2, devicePixelRatio || 1); c.width = W * D; c.height = H * D; }
 

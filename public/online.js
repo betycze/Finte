@@ -1,6 +1,7 @@
 // Online duel or team relay by link. The server owns the clock and the result: this file sends the pick and shows what comes back.
 {
-  const params = new URLSearchParams(location.search), small = t => { $('call').lastChild.textContent = t; $('call').classList.remove('plain'); }, say2 = t => { $('status').firstChild.textContent = t; };
+  let said = ''; // what the box says, in English
+  const params = new URLSearchParams(location.search), small = t => { $('call').lastChild.textContent = t; $('call').classList.remove('plain'); }, say2 = t => { said = t; $('status').firstChild.textContent = tr(t); };
   const rand = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghjkmnpqrstuvwxyz23456789x'[b & 31]).join('');
   let kind = params.has('t') ? 'relay' : 'duel'; // ?d=code is a duel, ?t=code a team relay
   const given = params.get(kind === 'relay' ? 't' : 'd') || '';
@@ -26,14 +27,14 @@
   function lost() {
     if (ended && phase === 'end') { left(); return; }
     ws.onclose = null; ws.close(); clearTimeout(beat); clearTimeout(opening); clearTimeout(proof); proof = 0; clearTimeout(retry); back = true;
-    if (phase === 'start') { say2('Connecting…'); if (team) { team.note = 'Connection lost. Trying again…'; draw(); } } else hold('Connection lost. Trying again…');
+    if (phase === 'start') { say2('Connecting…'); if (team) { team.note = tr('Connection lost. Trying again…'); draw(); } } else hold(tr('Connection lost. Trying again…'));
     retry = setTimeout(connect, Math.min(4000, 400 * 2 ** tries++));
   }
   // Nothing more will come: say why and offer the way back.
   function stop(why) {
     if (turn.on) turn.skip();
     ended = true;
-    if (phase === 'start') { if (dressing) closeDress(); team = null; document.body.classList.remove('team', 'room'); say2(why); lobby('dead'); } else { setPhase('end'); say('', why); left(); hud(); measure(); }
+    if (phase === 'start') { if (dressing) closeDress(); team = null; document.body.classList.remove('team', 'room'); say2(why); lobby('dead'); } else { setPhase('end'); say('', tr(why)); left(); hud(); measure(); }
   }
   const left = () => document.body.classList.add('gone'); // no rematch any more
   // Stand on guard and wait.
@@ -58,13 +59,13 @@
     // Nothing moves because somebody else's screen or connection is slow. Say so before it looks like the game froze.
     quiet(dt) {
       net.idle = phase === 'wait' || phase === 'pick' && net.left() <= 0 ? net.idle + dt : 0;
-      if (net.idle > .8 && !$('call').textContent.trim()) small(team ? 'Waiting for the others…' : 'Waiting for them…');
+      if (net.idle > .8 && !$('call').textContent.trim()) small(team ? tr('Waiting for the others…') : tr('Waiting for them…'));
     },
     left: () => (due - performance.now()) / 1000,
     pick(m) { if (m === 'none' && team && !team.mine) return; if (m !== 'none' && (!team || team.mine)) mine = { n, m }; send({ t: 'pick', n, move: m }); prove(); },
     // this screen is done with the exchange; the next one starts when both are
     ready(back) { wait(net.note); send({ t: 'ready', n, back }); prove(); },
-    again() { if (team) { if (latest) return toLobby(); wantsAgain = true; return send({ t: 'again' }); } send({ t: 'again' }); $('again').disabled = true; $('again').textContent = 'Waiting for them'; },
+    again() { if (team) { if (latest) return toLobby(); wantsAgain = true; return send({ t: 'again' }); } send({ t: 'again' }); $('again').disabled = true; $('again').textContent = tr('Waiting for them'); },
   };
 
   // ---------- the team relay ----------
@@ -72,7 +73,7 @@
   let latest = null, amReady = false, wantsAgain = false; // latest: the line-up came while the result of the last match is still on screen
   function roster(r) {
     if (!team?.men) { team = newTeam(); team.men = {}; }
-    const man = m => Object.assign(team.men[m.id] ??= { id: m.id, up: 0, call: null, from: null, pose: null, foe: 0 }, { name: m.you ? 'You' : m.name, bot: m.bot, you: m.you, twice: m.twice });
+    const man = m => Object.assign(team.men[m.id] ??= { id: m.id, up: 0, call: null, from: null, pose: null, foe: 0 }, { name: m.you ? tr('You') : m.name, bot: m.bot, you: m.you, twice: m.twice });
     team.sides = [r.us.map(man), r.them.map(man)]; team.online = lineup;
     const [kit, foeKit] = (r.kits || []).map(k => kitOf(k) ? k : ''); if (kit !== team.kit || foeKit !== team.foeKit) { Object.assign(team, { kit, foeKit }); if (dressing) showPick(); else setLooks(); }
   }
@@ -95,12 +96,12 @@
     roster(m.r); team.bout = 0; team.swap = 1; team.shown = team.sides[1]; Object.values(team.men).forEach(x => { x.call = null; x.up = 0; x.from = x.was = null; });
     if (back && wantGo && !m.you) send({ t: 'go', on: true }); else if (!back) wantGo = m.you; back = false; // Ready was lost with the connection
     amReady = m.you; const me = [...m.r.us].find(x => x.you).name;
-    team.note = m.people < 2 ? `You are ${me}. Send the link, or start with bots.` : m.ready ? `You are ${me}. ${m.ready} of ${m.people} ready.` : `You are ${me}. Tap a ? to change teams.`;
+    team.note = m.people < 2 ? tr('You are {me}. Send the link, or start with bots.', { me }) : m.ready ? tr('You are {me}. {ready} of {people} ready.', { me, ready: m.ready, people: m.people }) : tr('You are {me}. Tap a ? to change teams.', { me });
     const pair = team.sides[0].filter(x => !x.bot && !x.twice), spare = team.sides[0].find(x => x.bot || x.twice), twice = spare?.twice;
-    if (twice && !m.ready) team.note = 'Tap a number to change the order.';
+    if (twice && !m.ready) team.note = tr('Tap a number to change the order.');
     document.body.classList.toggle('pair', pair.length === 2);
-    $('third').innerHTML = pair.length === 2 ? '<span>Third fencer</span>' + [{ id: '', name: 'Bot', on: !twice }, ...pair.sort((a, b) => !!b.you - !!a.you).map(x => ({ ...x, on: twice && spare.name === x.name && spare.you === x.you }))].map(x => `<button data-id="${x.id}" aria-pressed="${!!x.on}" ${x.on ? 'class="on"' : ''}>${x.name}</button>`).join('') : '';
-    $('ready').textContent = m.people < 2 ? 'Start' : amReady ? 'Not yet' : 'Ready'; $('ready').classList.toggle('on', amReady);
+    $('third').innerHTML = pair.length === 2 ? `<span>${tr('Third fencer')}</span>` + [{ id: '', name: tr('Bot'), on: !twice }, ...pair.sort((a, b) => !!b.you - !!a.you).map(x => ({ ...x, on: twice && spare.name === x.name && spare.you === x.you }))].map(x => `<button data-id="${x.id}" aria-pressed="${!!x.on}" ${x.on ? 'class="on"' : ''}>${x.name}</button>`).join('') : '';
+    $('ready').textContent = m.people < 2 ? tr('Start') : amReady ? tr('Not yet') : tr('Ready'); $('ready').classList.toggle('on', amReady);
     document.body.classList.add('team', 'room'); burst = null; bits = []; document.body.dataset.lobby = 'team'; lineUp(); measure();
   }
   function onRelay(m) {
@@ -109,7 +110,7 @@
     if (m.t === 'room') {
       if (phase === 'start') return team || turn.on || calm || document.documentElement.classList.contains('loading') ? showRoom(m) : comeIn(m);
       if (phase !== 'end') { ended = true; match.winner = Math.max(match.winner, 0); setPhase('end'); } // it ended while this screen was away
-      latest = m; if (m.people > 1) small('They are setting a new order.'); if (wantsAgain) toLobby();
+      latest = m; if (m.people > 1) small(tr('They are setting a new order.')); if (wantsAgain) toLobby();
       return;
     }
     if (m.t === 'time') return retime(m);
@@ -121,7 +122,7 @@
     }
     if (m.t === 'round' || m.t === 'wait' || m.t === 'over') { // also the way in for someone who comes late or comes back
       if (m.r) { roster(m.r); team.bout = m.r.bout; }
-      document.body.classList.add('team', 'room'); $('again').disabled = false; $('again').textContent = 'Rematch'; enter(true); team.swap = 1;
+      document.body.classList.add('team', 'room'); $('again').disabled = false; $('again').textContent = tr('Rematch'); enter(true); team.swap = 1;
     }
     if (m.t === 'round') {
       n = m.n; match = m.state; net.note = ''; net.locked = net.mates = false; net.hints = m.hints; team.span = () => m.span; due = performance.now() + m.ms;
@@ -154,7 +155,7 @@
     if (kind === 'relay') return onRelay(m);
     if (m.t === 'lobby') { joined = true; lobby('open'); say2(m.met ? 'Waiting for them to come back' : 'Waiting for your friend'); }
     if (m.t === 'start') {
-      n = m.n; ended = false; net.note = ''; enter(); $('again').disabled = false; $('again').textContent = 'Rematch';
+      n = m.n; ended = false; net.note = ''; enter(); $('again').disabled = false; $('again').textContent = tr('Rematch');
       start(true);
     }
     if (m.t === 'round') {
@@ -165,15 +166,15 @@
     if (m.t === 'wait') { enter(true); n = m.n; match = m.state; net.ready(true); }
     if (m.t === 'locked' && m.n === n) { net.locked = true; hud(); }
     if (m.t === 'reveal') { ended = m.state.winner >= 0; showReveal(m.moves, m.state); }
-    if (m.t === 'away') { enter(true); hold('They lost connection. Waiting 30 seconds…'); }
-    if (m.t === 'again' && phase === 'end') small('They want a rematch.');
+    if (m.t === 'away') { enter(true); hold(tr('They lost connection. Waiting 30 seconds…')); }
+    if (m.t === 'again' && phase === 'end') small(tr('They want a rematch.'));
     if (m.t === 'left' || m.t === 'over') {
       if (m.t === 'over') enter(true);
       if (m.t === 'left' || m.alone) left();
-      if (phase === 'end') { if (m.t === 'left') small('They left.'); return; }
+      if (phase === 'end') { if (m.t === 'left') small(tr('They left.')); return; }
       if (!m.state) { net.gone = true; return; } // the last exchange is still playing
       match = m.state; if (phase !== 'wait') wait(''); ended = true; finish();
-      if (m.t === 'left') say('Won', 'They left the duel.');
+      if (m.t === 'left') say(tr('Won'), tr('They left the duel.'));
     }
   }
 
@@ -198,24 +199,24 @@
     wake(); code = rand(8); history.replaceState(null, '', '?d=' + code);
     say2('Waiting for your friend'); turn.fold('open'); sit();
   };
-  $('invite').onclick = () => { wake(); kind = 'relay'; code = rand(8); history.replaceState(null, '', '?t=' + code); team.note = 'Connecting…'; draw(); sit(); };
+  $('invite').onclick = () => { wake(); kind = 'relay'; code = rand(8); history.replaceState(null, '', '?t=' + code); team.note = tr('Connecting…'); draw(); sit(); };
   $('copy').onclick = async () => {
-    const done = t => { $('copy').textContent = t; setTimeout(() => { $('copy').textContent = label; }, 1800); };
+    const done = t => { $('copy').textContent = t; setTimeout(() => { $('copy').textContent = label(); }, 1800); };
     try {
-      if (touch && navigator.share) return await navigator.share({ title: 'Finte', text: kind === 'relay' ? 'Fence with me.' : 'Fence me.', url: link() });
-      await navigator.clipboard.writeText(link()); done('Copied');
-    } catch (e) { if (e?.name === 'AbortError') return; if (team) return done('See address bar'); const r = document.createRange(); r.selectNodeContents($('link')); getSelection().removeAllRanges(); getSelection().addRange(r); done('Copy it here'); }
+      if (touch && navigator.share) return await navigator.share({ title: 'Finte', text: kind === 'relay' ? tr('Fence with me.') : tr('Fence me.'), url: link() });
+      await navigator.clipboard.writeText(link()); done(tr('Copied'));
+    } catch (e) { if (e?.name === 'AbortError') return; if (team) return done(tr('See address bar')); const r = document.createRange(); r.selectNodeContents($('link')); getSelection().removeAllRanges(); getSelection().addRange(r); done(tr('Copy it here')); }
   };
   $('fight').onclick = () => { wake(); if (ws) return; say2('Connecting…'); sit(); };
-  const touch = matchMedia('(pointer: coarse)').matches, label = touch && navigator.share ? 'Send link' : 'Copy link';
-  $('copy').textContent = label;
+  const touch = matchMedia('(pointer: coarse)').matches, label = () => touch && navigator.share ? tr('Send link') : tr('Copy link'), relabel = () => { $('copy').textContent = label(); if (said) say2(said); };
+  relabel(); language.change(relabel);
   // Out of the room for good, without loading the page again, so the way back to the menu can be shown.
   function forget() {
     if (joined || window.net) send({ t: 'leave' });
     for (const t of [beat, retry, typing, opening, proof]) clearTimeout(t);
     if (ws) { ws.onclose = ws.onmessage = null; ws.close(); }
     ws = code = latest = window.net = null; key = ''; kind = 'duel'; n = tries = 0; ended = joined = amReady = wantsAgain = wantGo = back = false; mine = coming = null; proof = 0; theirKit = 'green';
-    Object.assign(net, { note: '', them: '', locked: false, mates: false, hints: [], gone: false }); $('again').disabled = false; $('again').textContent = 'Rematch';
+    Object.assign(net, { note: '', them: '', locked: false, mates: false, hints: [], gone: false }); $('again').disabled = false; $('again').textContent = tr('Rematch');
     document.body.classList.remove('online', 'gone'); history.replaceState(null, '', location.pathname);
   }
   $('leave').onclick = () => {

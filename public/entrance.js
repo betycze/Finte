@@ -112,7 +112,7 @@ const entrance = (() => {
     const w = Math.sin(t * 11), walk = { ...POSES.guard, hy: 180, lean: 4, ff: 40 + 34 * w, bf: -40 - 34 * w, fy: 16 * Math.max(0, w), by: 16 * Math.max(0, -w), ax: 62, ay: -70, bl: -22, bx: -60, bh: -60 };
     const pose = t > T.match ? mixed(POSES.salute, POSES.guard, ease(part(t, T.match, T.fade - .1))) : u < 1.25 ? walk : mixed(walk, POSES.salute, ease(part(u, 1.25, 1.6)));
     two((kit, s) => side(kit, X(s * wide), y, z, -s, pose, 0, flash ? { ...inkPrint(kit, -s), gap: LILAC, blade: INK } : { ...dress(kit, -s), gap: INK }));
-    const gone = part(t, T.open, T.fade); if (slam > 0 && gone < 1) { const s = mix(1.5, 1, out(clamp01(slam / .16))) * (1 + slam * .02); c.save(); c.globalAlpha = 1 - ease(gone); c.translate(640, tall ? 210 : 196); c.scale(s, s); c.font = '400 150px "Ehmcke Federfraktur"'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = flash ? INK : BONE; c.fillText('Final', 0, 40); c.restore(); }
+    const gone = part(t, T.open, T.fade); if (slam > 0 && gone < 1) { const s = mix(1.5, 1, out(clamp01(slam / .16))) * (1 + slam * .02); c.save(); c.globalAlpha = 1 - ease(gone); c.translate(640, tall ? 210 : 196); c.scale(s, s); c.font = '400 150px "Ehmcke Federfraktur"'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = flash ? INK : BONE; c.fillText(tr('Final'), 0, 40); c.restore(); }
   }
 
   function paint() {

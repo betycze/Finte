@@ -177,6 +177,14 @@ button:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
 #sound{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(88px,calc(74px + env(safe-area-inset-top)));min-height:44px;padding:0 4px;background:none;color:var(--soft);font:500 14px var(--ui)}
 [data-phase=start] #sound{top:calc(max(14px,2.6vh,env(safe-area-inset-top)) - 11px);right:max(16px,2vw,env(safe-area-inset-right));color:var(--ink);font:700 clamp(15px,1vw,22px)/1.4 var(--ui)}
 
+/* the language: a small button beside Sound, and its list. Only in the menu */
+#lang{position:absolute;right:calc(max(16px,2vw,env(safe-area-inset-right)) + var(--sound,50px) + 6px);top:calc(max(14px,2.6vh,env(safe-area-inset-top)) - 11px);min-height:44px;padding:0 6px;background:none;color:var(--ink);font:700 clamp(15px,1vw,22px)/1.4 var(--ui);z-index:0}
+#lang::before{content:"";position:absolute;inset:50% 0;margin:-.95em 0;border:2px solid;border-radius:.45em;transition:opacity .25s}#lang[aria-expanded=true]{color:var(--lilac)}#lang[aria-expanded=true]::before{background:var(--ink);border-color:var(--ink);z-index:-1}
+body:not([data-phase=start]) :is(#lang,#langs),[data-lobby] :is(#lang,#langs),.cut :is(#lang,#langs),#langs[hidden]{display:none}.turning #lang{opacity:0}#lang{transition:opacity .25s}
+#langs{position:fixed;z-index:6;display:grid;gap:2px;padding:6px;border-radius:12px;background:var(--key);box-shadow:0 0 0 2px var(--ink);font-size:clamp(17px,1vw,24px)}
+#langs button{min-height:max(44px,2.3em);padding:0 1.1em 0 .8em;font-size:1em;border-radius:8px;background:none;text-align:left;white-space:nowrap}#langs .on{background:var(--lilac);color:var(--ink)}@media(hover:hover){#langs button:not(.on):hover{background:#3b3350}}
+@media(max-height:479px){#langs{grid-template-columns:auto auto}}
+
 #mix{position:fixed;z-index:6;width:min(290px,100vw - 16px);padding:6px;border-radius:12px;background:var(--key);box-shadow:0 0 0 2px var(--ink)}#mix[hidden]{display:none}
 #mix>div{display:grid;grid-template-columns:96px 1fr;align-items:center;height:46px;padding-right:8px}#mix>.idle{opacity:.4}
 #mix button{min-height:44px;margin-right:6px;padding:0 0 0 10px;border-radius:8px;background:none;font:700 16px/1.2 var(--ui);text-align:left;white-space:nowrap}#mix button:disabled{cursor:default}#mix .off button{color:#a9a3b8}
