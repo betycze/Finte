@@ -178,7 +178,7 @@ const turn = (() => {
     shut = { t: 0, ...arena }; floor = arena.floor; base = arena.base; poster.cut = 1; poster.mix = 1; document.body.classList.add('cut', 'turning'); logoArt.seek(1); sfx.whoosh();
   }
   function land() { // the halves meet
-    poster.cut = 0; poster.mix = undefined; document.body.classList.remove('turning', 'cut'); document.body.classList.add('lamps'); Object.assign(shut, { landed: true, t: SHUT }); shake = 4; sfx.clash(); measure();
+    poster.cut = 0; poster.mix = undefined; document.body.classList.remove('turning', 'cut'); Object.assign(shut, { landed: true, t: SHUT }); shake = 4; sfx.clash(); measure();
     if (choosing) deal(); else if (cup) { dealCup(); $('bout').focus({ preventScroll: true }); } else if (march) dealTeam(); else $('play').focus({ preventScroll: true });
     if (guest) { swapFoe(guest); guest = null; }
   }
@@ -227,7 +227,7 @@ const turn = (() => {
           floor = shut.floor; base = shut.base; // a measure on the way must not move the arena
           const k = clamp01(shut.t / SHUT), open = Math.sqrt(.6 * (1 - soft(k))); // from just outside the screen, slowing down before they meet
           poster.cut = .22 + .78 * open; poster.mix = inOut(1 - k); logoArt.seek(1); if (k === 1) land();
-        } else if (shut.t > SHUT + .2) { shut = null; document.body.classList.remove('lamps'); } // the lamps stay lit for a moment
+        } else if (shut.t > SHUT + .2) shut = null; // a short rest before anything else moves
         return;
       }
       if (folding) {
