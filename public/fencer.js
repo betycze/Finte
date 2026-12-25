@@ -41,14 +41,19 @@ function drawFencer(c, p, col, pin) {
   const fill = f => { c.fillStyle = f; c.fill(); };
   const path = (pts) => { c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.closePath(); };
 
-  // Tapered limb from circle a,ra to circle b,rb.
+  const solid = (rim, f) => { c.lineWidth = 9; c.strokeStyle = col.gap; c.lineJoin = 'round'; c.stroke(rim); c.fillStyle = f; c.fill(rim); };
+  // A pattern inside a part of the body. The cloth under it would shine through along the rim as a thin line of another colour, so the outline goes over the rim once more.
+  const print = (rim, paint) => { c.save(); c.clip(rim); paint(c); c.restore(); c.lineWidth = 2; c.strokeStyle = col.gap; c.stroke(rim); };
+
+  // Tapered limb from circle a,ra to circle b,rb. The sides touch both circles, so there is no corner where they meet.
   function limb(a, ra, b, rb, color, pat, square) {
-    const t = Math.atan2(b[1] - a[1], b[0] - a[0]), q = Math.PI / 2;
-    c.beginPath(); c.arc(...a, ra, t + q, t - q);
-    if (square) { c.lineTo(b[0] + rb * Math.cos(t - q), b[1] + rb * Math.sin(t - q)); c.lineTo(b[0] + rb * Math.cos(t + q), b[1] + rb * Math.sin(t + q)); }
-    else c.arc(...b, rb, t - q, t + q);
-    c.closePath(); edge(); fill(color);
-    if (pat) { c.save(); c.clip(); c.translate(...a); c.rotate(t); pat(c, 'limb', col); c.restore(); }
+    const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.atan2(dy, dx), q = Math.acos(Math.max(-1, Math.min(1, (ra - rb) / (Math.hypot(dx, dy) || 1))));
+    const rim = new Path2D();
+    rim.arc(...a, ra, t + q, t - q);
+    if (square) { rim.lineTo(b[0] + rb * Math.cos(t - q), b[1] + rb * Math.sin(t - q)); rim.lineTo(b[0] + rb * Math.cos(t + q), b[1] + rb * Math.sin(t + q)); }
+    else rim.arc(...b, rb, t - q, t + q);
+    rim.closePath(); solid(rim, color);
+    if (pat) print(rim, g => { g.translate(...a); g.rotate(t); pat(g, 'limb', col); });
   }
   function leg(fx, fy, side, bend) {
     const ankle = [fx, fy + 20], hip = [H[0] + side * 9, H[1]], k = joint(hip, ankle, 98, 96, bend);
@@ -68,15 +73,15 @@ function drawFencer(c, p, col, pin) {
   // torso, neck and head share one rotated space
   c.save(); c.translate(...H); c.rotate(-p.lean * RAD);
   c.beginPath(); c.moveTo(-8, 118); c.lineTo(20, 116); c.lineTo(24, 152); c.lineTo(-6, 150); c.closePath(); edge(); fill(col.light);
-  c.beginPath(); c.moveTo(-6, -34); c.quadraticCurveTo(-34, -10, -31, 18); c.quadraticCurveTo(-24, 60, -32, 100);
-  c.quadraticCurveTo(-26, 132, 2, 134); c.quadraticCurveTo(32, 128, 33, 92); c.quadraticCurveTo(31, 52, 29, 16);
-  c.quadraticCurveTo(24, -12, -6, -34); c.closePath(); edge(); fill(col.suit);
-  if (col.pat) { c.save(); c.clip(); col.pat(c, 'body', col); c.restore(); }
+  const trunk = new Path2D(); trunk.moveTo(-6, -34); trunk.quadraticCurveTo(-34, -10, -31, 18); trunk.bezierCurveTo(-26, 48, -32, 78, -32, 100);
+  trunk.bezierCurveTo(-32, 120, -18, 134, 2, 134); trunk.bezierCurveTo(20, 134, 33, 116, 33, 92); trunk.quadraticCurveTo(31, 52, 29, 16);
+  trunk.quadraticCurveTo(24, -12, -6, -34); trunk.closePath(); solid(trunk, col.suit);
+  if (col.pat) print(trunk, g => col.pat(g, 'body', col));
   if (col.neck) col.neck(c);
   c.translate(8, 174); c.rotate((p.lean * .75 + (p.look || 0)) * RAD);
   if (col.head) { col.head(c); c.restore(); } else {
-  c.beginPath(); c.ellipse(0, 0, 31, 36, 0, 0, 7); edge(); fill(col.suit);
-  c.save(); c.clip();
+  const mask = new Path2D(); mask.ellipse(0, 0, 31, 36, 0, 0, 7); solid(mask, col.suit);
+  print(mask, () => {
   c.beginPath(); c.moveTo(4, 40); c.lineTo(-3, -40); c.lineTo(50, -40); c.lineTo(50, 40); c.closePath();
   if (col.flag) { c.save(); c.scale(1, -1); FLAGS[col.flag](c, 64, 74); c.restore(); } else fill(col.light);
   c.lineWidth = 2.6; c.strokeStyle = col.gap; c.beginPath();
@@ -85,7 +90,7 @@ function drawFencer(c, p, col, pin) {
   c.beginPath(); for (let i = -90; i < 90; i += 9) { c.moveTo(i, -40); c.lineTo(i + 46, 40); c.moveTo(i + 46, -40); c.lineTo(i, 40); }
   c.stroke(); c.restore();
   c.lineWidth = 4; c.beginPath(); c.moveTo(4, 40); c.lineTo(-3, -40); c.stroke();
-  c.restore(); c.restore(); }
+  }); c.restore(); }
 
   // blade: straight, or bent when the tip is stuck in a target
   let tip = [hand[0] + BLADE * Math.cos(p.bl * RAD), hand[1] + BLADE * Math.sin(p.bl * RAD)], sag = p.flex || 0;
@@ -102,7 +107,8 @@ function drawFencer(c, p, col, pin) {
   // front arm, glove, guard
   const e = joint(S, hand, 63, 62, -1), t = Math.atan2(hand[1] - e[1], hand[0] - e[0]);
   const cuff = [hand[0] - 30 * Math.cos(t), hand[1] - 30 * Math.sin(t)];
-  limb(e, 15, cuff, 13, col.armF, col.pat, true); limb(S, 23, e, 16, col.armF, col.pat);
+  // The forearm is so short between the elbow and the glove that only its corners would peek out, as specks beside the hand. It is painted only when the arm is stretched further than it can reach.
+  const far = Math.hypot(hand[0] - S[0], hand[1] - S[1]) > 125; limb(e, 15, cuff, 13, far ? col.armF : col.gap, far && col.pat, true); limb(S, 23, e, 16, col.armF, col.pat);
   limb(cuff, 14, hand, 10, col.light, false, true);
   c.save(); c.translate(...hand); c.rotate(pin ? Math.atan2(tip[1] - hand[1], tip[0] - hand[0]) : p.bl * RAD);
   c.beginPath(); c.moveTo(-6, -19); c.quadraticCurveTo(16, 0, -6, 19); c.quadraticCurveTo(-1, 0, -6, -19); c.closePath(); edge(); fill(col.blade);

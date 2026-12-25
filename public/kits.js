@@ -53,6 +53,7 @@ const PATTERNS = {
   sash: (c, part) => { if (part === 'limb') return box(c, BONE, 30, -40, 20, 80); c.save(); c.rotate(.62); box(c, BONE, -10, -60, 30, 240); c.restore(); },
   piping: (c, part) => part === 'limb' ? box(c, INK, 38, -40, 13, 80) : box(c, INK, -3, -60, 7, 220),
 };
+// Where two colours meet, the one painted first goes 2 further, under the other one. Edge to edge the cloth shines through the seam.
 const onBody = f => (c, part, k) => { if (part === 'body') f(c, k); };
 // main: the colour of the score, the lamp and the marks. more: other colours for them when two kits share one.
 const kit = (name, suit, o) => ({ name, suit, main: suit, legs: suit, shoe: BONE, more: [BONE], ...o });
@@ -65,13 +66,13 @@ const KITS = {
   white: kit('White', BONE, { shoe: '#8a80a6', pat: PATTERNS.piping, more: ['#8a80a6'] }),
 
   cz: kit('Czechia', '#e0232e', { flag: 'cz', arms: BONE, shin: '#1f4fa3', more: ['#2f6bd8', BONE], pat: onBody(c => { box(c, BONE, -60, 52, 120, 120); poly(c, '#1f4fa3', [[-60, 150], [18, 52], [-60, -46]]); }) }),
-  sk: kit('Slovakia', '#1f55b0', { flag: 'sk', arms: '#1f55b0', legs: BONE, shin: '#e8202a', more: ['#e8202a', BONE], pat: onBody(c => { box(c, '#e8202a', -60, -60, 120, 84); box(c, BONE, -60, 24, 120, 14); box(c, BONE, -2, 48, 8, 62); box(c, BONE, -14, 88, 32, 8); box(c, BONE, -18, 70, 40, 8); }) }),
+  sk: kit('Slovakia', '#1f55b0', { flag: 'sk', arms: '#1f55b0', legs: BONE, shin: '#e8202a', more: ['#e8202a', BONE], pat: onBody(c => { box(c, '#e8202a', -60, -60, 120, 86); box(c, BONE, -60, 24, 120, 14); box(c, BONE, -2, 48, 8, 62); box(c, BONE, -14, 88, 32, 8); box(c, BONE, -18, 70, 40, 8); }) }),
   pl: kit('Poland', '#e0243f', { flag: 'pl', arms: BONE, more: [BONE], pat: onBody(c => box(c, BONE, -60, 48, 120, 120)) }),
-  hu: kit('Hungary', '#d8323f', { flag: 'hu', legs: BONE, shin: '#3f8657', more: ['#4aa868', BONE], pat: onBody(c => { box(c, BONE, -60, 24, 120, 50); box(c, '#3f8657', -60, -60, 120, 84); }) }),
-  de: kit('Germany', '#ffcb1f', { flag: 'de', arms: '#3f394c', legs: '#3f394c', shin: '#e3222c', more: ['#e3222c', BONE], pat: onBody(c => { box(c, '#3f394c', -60, 78, 120, 100); box(c, '#e3222c', -60, 30, 120, 48); }) }),
-  ua: kit('Ukraine', '#ffd91f', { flag: 'ua', arms: '#1f63c4', more: ['#2f7ae0', BONE], pat: onBody(c => { box(c, '#1f63c4', -60, 28, 120, 120); for (let i = -3; i < 4; i++) poly(c, '#1f63c4', [[i * 18 - 9, 29], [i * 18, 8], [i * 18 + 9, 29]]); }) }),
-  fr: kit('France', '#2447b2', { flag: 'fr', legs: BONE, shin: '#ec2f3c', more: ['#ec2f3c', BONE], pat: onBody((c, k) => { c.scale(k.face || 1, 1); box(c, BONE, -12, -60, 22, 240); box(c, '#ec2f3c', 10, -60, 60, 240); }) }),
-  it: kit('Italy', '#0f9a50', { flag: 'it', front: '#dc2f3c', legs: BONE, more: ['#dc2f3c', BONE], pat: onBody(c => { box(c, BONE, -60, -60, 120, 240); c.rotate(.5); box(c, '#0f9a50', -80, 20, 160, 24); box(c, '#dc2f3c', -80, -6, 160, 24); }) }),
+  hu: kit('Hungary', '#d8323f', { flag: 'hu', legs: BONE, shin: '#3f8657', more: ['#4aa868', BONE], pat: onBody(c => { box(c, BONE, -60, 22, 120, 52); box(c, '#3f8657', -60, -60, 120, 84); }) }),
+  de: kit('Germany', '#ffcb1f', { flag: 'de', arms: '#3f394c', legs: '#3f394c', shin: '#e3222c', more: ['#e3222c', BONE], pat: onBody(c => { box(c, '#3f394c', -60, 76, 120, 102); box(c, '#e3222c', -60, 30, 120, 48); }) }),
+  ua: kit('Ukraine', '#ffd91f', { flag: 'ua', arms: '#1f63c4', more: ['#2f7ae0', BONE], pat: onBody(c => { box(c, '#1f63c4', -60, 28, 120, 120); for (let i = -3; i < 4; i++) poly(c, '#1f63c4', [[i * 18 - 9, 28.5], [i * 18 - 9, 31], [i * 18 + 9, 31], [i * 18 + 9, 28.5], [i * 18, 8]]); }) }),
+  fr: kit('France', '#2447b2', { flag: 'fr', legs: BONE, shin: '#ec2f3c', more: ['#ec2f3c', BONE], pat: onBody((c, k) => { c.scale(k.face || 1, 1); box(c, BONE, -12, -60, 24, 240); box(c, '#ec2f3c', 10, -60, 60, 240); }) }),
+  it: kit('Italy', '#0f9a50', { flag: 'it', front: '#dc2f3c', legs: BONE, more: ['#dc2f3c', BONE], pat: onBody(c => { box(c, BONE, -60, -60, 120, 240); c.rotate(.5); box(c, '#0f9a50', -80, 20, 160, 24); box(c, '#dc2f3c', -80, -12, 160, 24); }) }),
   se: kit('Sweden', '#1467ae', { flag: 'se', more: ['#ffd01f', BONE], pat: (c, part) => { if (part === 'limb') return box(c, '#ffd01f', 34, -40, 15, 80); box(c, '#ffd01f', -16, -60, 17, 240); box(c, '#ffd01f', -60, 58, 120, 17); } }),
   us: kit('USA', '#2b3f7f', { flag: 'us', main: '#c8233a', arms: '#c8233a', shin: '#c8233a', more: ['#4a63b8', BONE], pat: (c, part) => {
     if (part === 'limb') for (let x = 6; x < 130; x += 18) box(c, BONE, x, -40, 9, 80);
@@ -83,7 +84,7 @@ const KITS = {
     if (part === 'limb') { box(c, INK, 27, -40, 6, 80); box(c, INK, 37, -40, 6, 38); box(c, INK, 37, 2, 6, 38); return box(c, INK, 47, -40, 6, 80); }
     c.fillStyle = shade('#d8263c'); c.beginPath(); c.moveTo(-60, 160); c.lineTo(-60, 56); c.lineTo(-33, 56); c.bezierCurveTo(-24, 24, -6, 28, 0, 54); c.bezierCurveTo(6, 80, 24, 84, 33, 52); c.lineTo(60, 52); c.lineTo(60, 160); c.fill();
   } }),
-  in: kit('India', '#ff8a1f', { flag: 'in', legs: BONE, shin: '#12904a', more: ['#22b060', BONE], pat: onBody(c => { box(c, BONE, -60, 34, 120, 54); box(c, '#12904a', -60, -60, 120, 94); wheel(c, 1, 61, 23); }) }),
+  in: kit('India', '#ff8a1f', { flag: 'in', legs: BONE, shin: '#12904a', more: ['#22b060', BONE], pat: onBody(c => { box(c, BONE, -60, 32, 120, 56); box(c, '#12904a', -60, -60, 120, 94); wheel(c, 1, 61, 23); }) }),
 };
 const MYSTERY = kit('?', '#4a4458', { main: '#a9a3b8', shoe: '#6d6485', light: '#8a80a6' }); // an opponent not yet known
 
@@ -101,7 +102,7 @@ const version = (k, swap, o, n) => {
 };
 for (const [id, list] of Object.entries({
   red: [[{ '#f23d27': BONE }, { arms: '#f23d27', shin: '#f23d27', shoe: '#f23d27' }], [{ '#f23d27': DARK }, { arms: '#f23d27', shin: '#f23d27' }]],
-  green: [[{ '#4fe0a0': BONE, [INK]: '#22b877' }, { legs: '#22b877', shoe: INK }], [{ '#4fe0a0': DARK, [INK]: '#4fe0a0' }, { legs: DARK, shoe: '#4fe0a0' }]],
+  green: [[{ '#4fe0a0': BONE, [INK]: '#22b877' }, { legs: '#22b877', shoe: '#22b877' }], [{ '#4fe0a0': DARK, [INK]: '#4fe0a0' }, { legs: DARK, shoe: '#4fe0a0' }]],
   yellow: [[{ '#ffc933': BONE }, { shoe: '#ffc933' }], [{ '#ffc933': DARK, [INK]: '#ffc933' }]],
   blue: [[{ '#2d74ff': BONE, [BONE]: '#2d74ff' }], [{ '#2d74ff': DARK, [BONE]: '#2d74ff' }, { shoe: BONE }]],
   pink: [[{ '#ff74b8': BONE, [INK]: '#ff4fa5' }, { shoe: '#ff4fa5' }], [{ '#ff74b8': DARK, [BONE]: '#ff74b8' }, { shoe: BONE }]],
