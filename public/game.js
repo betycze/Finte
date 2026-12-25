@@ -38,7 +38,18 @@ function speaker(k = 'sound') { // where a sound goes instead of straight to the
   if (!bus[k]) { bus[k] = ac.createGain(); bus[k].gain.value = gainOf(k); bus[k].connect(k === 'sound' ? ac.destination : speaker()); }
   return bus[k];
 }
-function setLevels() { for (const k in bus) bus[k].gain.setTargetAtTime(gainOf(k), ac.currentTime, .02); }
+function setLevels() {
+  for (const k in bus) bus[k].gain.setTargetAtTime(gainOf(k), ac.currentTime, .02);
+  // An iPhone in silent mode mutes a page like this unless it says that it plays media (iOS 17 and later). That pauses music from other apps, so not with the sound off.
+  try { if (navigator.audioSession) navigator.audioSession.type = hears.sound ? 'playback' : 'ambient'; } catch { }
+}
+// Back from another app an iPhone sometimes says that the sound is running while its clock stands still. Off and on again helps.
+let checking = false;
+function unstick() {
+  if (checking || ac?.state !== 'running') return;
+  const t = ac.currentTime; checking = true;
+  setTimeout(() => { checking = false; if (ac.state === 'running' && ac.currentTime === t && !document.hidden) ac.suspend().then(() => ac.resume()).catch(() => { }); }, 400);
+}
 // Before the first tap the browser keeps sounds back, and they would all come at once with it.
 const audible = () => ac && hears.sound && (ac.state === 'running' || navigator.userActivation?.hasBeenActive !== false);
 function tone(f, dur, vol, type = 'sine', to = f, delay = 0) {
