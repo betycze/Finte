@@ -1,4 +1,4 @@
-// What the fencers wear: six colours, each with its own pattern, and thirteen countries with the flag on the mask.
+// What the fencers wear: six colours, each with its own pattern, and fourteen countries with the flag on the mask.
 // Patterns are painted inside a clipped part of the body: 'limb' (x runs along it) or 'body' (y up, x forward). Flags are w by h, centred, y down.
 const INK = '#121016', BONE = '#f4f3f8', LILAC = '#b9a5ff', KEY = '#262230';
 const mixHex = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
@@ -10,6 +10,11 @@ const disc = (c, col, x, y, r) => { c.fillStyle = shade(col); c.beginPath(); c.a
 const star = (c, col, x, y, r) => poly(c, col, Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .42 : r; return [x + q * Math.cos(a), y + q * Math.sin(a)]; }));
 const upright = (...cs) => (c, w, h) => cs.forEach((q, i) => box(c, q, -w / 2 + i * w / cs.length, -h / 2, w / cs.length + .6, h));
 const level = (...cs) => (c, w, h) => cs.forEach((q, i) => box(c, q, -w / 2, -h / 2 + i * h / cs.length, w, h / cs.length + .6));
+
+const wheel = (c, x, y, r) => { // the wheel of the flag of India
+  c.strokeStyle = shade('#22388f'); c.lineWidth = r * .2; c.beginPath(); c.arc(x, y, r * .9, 0, 7); c.stroke(); c.lineWidth = r * .09; c.beginPath();
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 12, u = r * .85 * Math.cos(a), v = r * .85 * Math.sin(a); c.moveTo(x - u, y - v); c.lineTo(x + u, y + v); } c.stroke(); disc(c, '#22388f', x, y, r * .2);
+};
 
 const FLAGS = {
   cz: (c, w, h) => { level(BONE, '#e0232e')(c, w, h); poly(c, '#1f4fa3', [[-w / 2, -h / 2], [0, 0], [-w / 2, h / 2]]); },
@@ -35,6 +40,7 @@ const FLAGS = {
     }
     c.rotate(Math.atan2(2, 3)); disc(c, '#d8263c', 0, 0, 12); c.fillStyle = shade('#1f52b0'); c.beginPath(); c.arc(0, 0, 12, 0, Math.PI); c.arc(-6, 0, 6, Math.PI, 0, true); c.arc(6, 0, 6, Math.PI, 0); c.fill(); c.restore();
   },
+  in: (c, w, h) => { level('#ff8a1f', BONE, '#12904a')(c, w, h); wheel(c, 0, 0, Math.min(w, h) * .15); },
 };
 
 const PATTERNS = {
@@ -77,6 +83,7 @@ const KITS = {
     if (part === 'limb') { box(c, INK, 27, -40, 6, 80); box(c, INK, 37, -40, 6, 38); box(c, INK, 37, 2, 6, 38); return box(c, INK, 47, -40, 6, 80); }
     c.fillStyle = shade('#d8263c'); c.beginPath(); c.moveTo(-60, 160); c.lineTo(-60, 56); c.lineTo(-33, 56); c.bezierCurveTo(-24, 24, -6, 28, 0, 54); c.bezierCurveTo(6, 80, 24, 84, 33, 52); c.lineTo(60, 52); c.lineTo(60, 160); c.fill();
   } }),
+  in: kit('India', '#ff8a1f', { flag: 'in', legs: BONE, shin: '#12904a', more: ['#22b060', BONE], pat: onBody(c => { box(c, BONE, -60, 34, 120, 54); box(c, '#12904a', -60, -60, 120, 94); wheel(c, 1, 61, 23); }) }),
 };
 const MYSTERY = kit('?', '#4a4458', { main: '#a9a3b8', shoe: '#6d6485', light: '#8a80a6' }); // an opponent not yet known
 
@@ -112,6 +119,7 @@ for (const [id, list] of Object.entries({
   br: [[{ '#12a04a': '#ffdc1f', '#ffdc1f': '#12a04a' }, { arms: '#ffdc1f', shin: BONE }], [{ '#12a04a': '#2748b8', '#22388f': '#12a04a' }, { arms: '#2748b8' }]],
   jp: [[{ [BONE]: '#c8102e', '#c8102e': BONE }]],
   kr: [[{ '#d8263c': '#1f52b0', '#1f52b0': '#d8263c' }, { main: '#2f6bd8' }], [{ '#d8263c': BONE, [BONE]: '#1f52b0', [INK]: BONE }, { main: BONE }]],
+  in: [[{ '#ff8a1f': BONE, [BONE]: '#ff8a1f' }, { legs: '#ff8a1f', shoe: BONE }], [{ '#ff8a1f': '#2a63d6', '#12904a': '#ff8a1f' }, { legs: '#2a63d6' }]],
 })) KITS[id].versions = [KITS[id], ...list.map(([swap, o], n) => version(KITS[id], swap, o, n))];
 const COLOURS = Object.keys(KITS).filter(k => !KITS[k].flag), COUNTRIES = Object.keys(KITS).filter(k => KITS[k].flag);
 
