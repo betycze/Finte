@@ -4,6 +4,10 @@
 // Where the browser holds the sound back until the first tap, the point waits in front of your face for that tap, so the music starts with
 // the dive. An invite link, or music switched off, goes straight in. A second tap skips the dive.
 {
+  // Ctrl and the wheel (or a pinch on a trackpad) would zoom the browser, which a mouse does by accident and which only pulls the picture apart:
+  // the game fills the window anyway. Here because it is the first script. The zoom keys still work, so nobody is stuck with a size.
+  addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+
   const root = document.documentElement, box = document.getElementById('loader'), c = box.firstElementChild, enter = box.lastElementChild, x = c.getContext('2d');
   const INK = '#121016', BONE = '#f4f3f8', LIL = '#b9a5ff', DIM = '#3a3643', LEAST = .9, DIVE = .75; // seconds
   const cl = v => Math.max(0, Math.min(1, v)), ease = v => (v = cl(v), v * v * (3 - 2 * v));
