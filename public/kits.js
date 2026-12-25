@@ -159,10 +159,11 @@ function coloursOf(k) { // every colour a country kit shows, its pattern too
 }
 function inkPrint(k, face) {
   if (k.own) { const t = x => (x === INK ? DARK : x) === k.suit ? INK : BONE; return { ...dress(k, face), light: BONE, suit: INK, armB: t(k.arms), armF: t(k.arms), legs: t(k.legs), shin: t(k.shin), shoe: BONE, shade: t }; }
-  const rgb = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)), pale = x => glow(x) > 160, hue = x => { const v = rgb(x); return v.indexOf(Math.max(...v)); };
+  const rgb = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)), pale = x => glow(x) > 165, hue = x => { const v = rgb(x); return v.indexOf(Math.max(...v)); };
   let lead = [k.main, k.arms, k.shin, ...k.more].find(x => x && !pale(x)) || INK; // the colour that turns to ink
   if (k.flag) for (const x of coloursOf(k)) if (x !== INK && glow(x) < glow(lead) - 10) lead = x;
-  const t = k.suit === DARK ? x => x === DARK || x === INK ? INK : BONE : x => x === INK ? (k.flag || k.suit === BONE ? INK : LILAC) : x === BONE ? BONE : !k.flag && x === k.suit ? INK : pale(x) ? BONE : k.flag && hue(x) !== hue(lead) ? VIOLET : INK;
+  const top = k.flag ? Math.max(...coloursOf(k).filter(x => !pale(x)).map(glow)) : 0, mid = top - glow(lead) > 60 ? (top + glow(lead)) / 2 : 0; // with a third strong colour, as on India, the middle one goes to the nearer end
+  const t = k.suit === DARK ? x => x === DARK || x === INK ? INK : BONE : x => x === INK ? (k.flag || k.suit === BONE ? INK : LILAC) : x === BONE ? BONE : !k.flag && x === k.suit ? INK : pale(x) ? BONE : k.flag && hue(x) !== hue(lead) && glow(x) >= mid ? VIOLET : INK;
   return { ...dress(k, face), light: BONE, suit: t(k.suit), armB: t(k.arms || k.suit), armF: t(k.front || k.arms || k.suit), legs: t(k.legs), shin: t(k.shin || k.suit), shoe: t(k.shoe), shade: t };
 }
 
