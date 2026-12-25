@@ -37,7 +37,7 @@ header{display:grid;grid-template-columns:1fr minmax(60px,320px) 1fr;gap:16px;al
 #poster>p{position:absolute;margin:0;left:max(16px,2vw,env(safe-area-inset-left));top:max(14px,2.6vh,env(safe-area-inset-top));width:calc((100vw - min(72vw,110vh))/2 - 24px);text-wrap:balance;font-weight:700;color:var(--ink)}
 #wordmark{position:absolute;left:50%;top:4.5%;translate:-50% 0;width:min(72vw,110vh);aspect-ratio:2329/930}
 #box{position:absolute;left:50%;top:calc(var(--floor) + (100% - var(--floor))*var(--box));translate:-50% -50%;font-size:clamp(56px,12vh,150px);height:1em;width:max-content;min-width:min(7.4em,96vw);max-width:96vw;padding:.12em;display:flex;gap:.12em;background:var(--bone);color:var(--ink);border-radius:.2em}
-#box i{flex:none;width:.76em;border-radius:.12em;background:var(--lamp-me) center/cover;box-shadow:inset 0 0 0 2px var(--ink);transition:box-shadow .06s}
+#box i{flex:none;width:.76em;border-radius:.12em;background:var(--lamp-me) center/cover;box-shadow:inset 0 0 0 2px var(--ink)}
 #box i:last-child{background:var(--lamp-foe) center/cover}
 #buttons{flex:1 0 auto;display:flex;gap:.12em}
 #box button{flex:1 1 auto;min-width:0;min-height:0;font-size:max(15px,.29em);padding:0 .9em;border-radius:.4em;white-space:nowrap}
@@ -132,7 +132,6 @@ body:not([data-honour=case]) #honour-close{visibility:hidden}[data-honour=hero] 
 @media(max-height:479px){.team:not([data-phase=pick]) #race{display:none}.team:not([data-phase=end]) #call{top:-52px!important}.team #count{top:-4px!important}#moves button[data-calls]:not([data-calls=""])::after{top:-13px;right:-4px;height:20px;line-height:20px}}
 body.cut #poster{display:block;pointer-events:none}body.cut #poster>:not(#box){visibility:hidden}
 body.turning #poster{pointer-events:none}:is(.turning,.folding) #buttons{flex-shrink:1;overflow:hidden}.turning #poster>p{opacity:0;transition:opacity .3s}
-body:is(.cut,.lamps) #box i{box-shadow:0 0 0 .13em var(--me)}body:is(.cut,.lamps) #box i:last-child{box-shadow:0 0 0 .13em var(--foe)}
 [data-phase=greet] :is(header,#moves,#sound){animation:in .3s .3s backwards}@keyframes in{from{opacity:0}}
 #loader{display:none;position:fixed;inset:0;z-index:9;background:var(--ink);cursor:pointer}
 .loading #loader{display:block}
