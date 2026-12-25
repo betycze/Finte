@@ -73,8 +73,8 @@ body:not([data-honour=case]) #honour-close{visibility:hidden}[data-honour=hero] 
 [data-lobby=pick] #poster{--floor:68%;--box:.72;--s:clamp(44px,min(4vw,7.2vh),84px)}[data-lobby=pick] #box{font-size:clamp(48px,9.8vh,120px);min-width:0;max-width:30vw}
 #kits,#foes{position:absolute;top:calc(var(--floor) + min(3.2vh,30px));color:var(--soft);font-weight:700}#kits{left:max(16px,3.6vw,env(safe-area-inset-left))}#foes{right:max(16px,3.6vw,env(safe-area-inset-right))}
 .tabs{display:flex;gap:4px}#kits .tabs,#foes>.tabs{margin-left:-.9em}.tabs button{min-height:0;padding:.35em .9em;border-radius:2em;background:none;color:var(--soft);font:700 1em/1.3 var(--ui)}.tabs .on{background:var(--lilac);color:var(--ink)}#own{margin-left:auto;padding-right:0!important;color:var(--bone)!important;text-decoration:underline;text-underline-offset:.2em}.tabs button:focus-visible{outline:3px solid var(--bone)}#own[hidden],.grid[hidden]{display:none}
-.grid{display:grid;grid-template-columns:repeat(6,var(--s));gap:calc(var(--s)*.18);margin-top:calc(var(--s)*.2)}
-.grid button{min-height:0;padding:0;border-radius:calc(var(--s)*.13);background:var(--key) center/cover;height:var(--s);outline-offset:3px}.flags button{height:calc(var(--s)*.7)}
+.grid{display:grid;grid-template-columns:repeat(6,var(--s));--g:calc(var(--s)*.18);gap:var(--g);margin-top:calc(var(--s)*.2)}
+.grid button{min-height:0;padding:0;border-radius:calc(var(--s)*.13);background:var(--key) center/cover;height:var(--s);outline-offset:3px}.flags{--f:calc((var(--s)*6 - var(--g))/7);grid-template-columns:repeat(7,var(--f))}.flags button{height:calc(var(--f)*.7);position:relative}.flags button::after{content:"";position:absolute;inset:calc(var(--g)/-2)}
 .grid .on{outline:4px solid var(--lilac)}.grid button:focus-visible:not(.on){outline:3px solid var(--bone)}
 #rivals button{display:block;background:none;height:auto;color:var(--bone);font:700 max(11px,calc(var(--s)*.2))/1.3 var(--ui);outline:none}#rivals b{display:grid;place-items:center;height:calc(var(--s)*1.14);margin-bottom:.45em;border-radius:calc(var(--s)*.13);background:var(--key) center/cover;font:400 calc(var(--s)*.9)/1 var(--display);color:var(--soft);outline-offset:3px}
 #rivals .on{color:var(--lilac);outline:none}#rivals .on b{outline:4px solid var(--lilac)}#rivals button:focus-visible:not(.on) b{outline:3px solid var(--bone)}
@@ -114,7 +114,7 @@ body:not([data-honour=case]) #honour-close{visibility:hidden}[data-honour=hero] 
 @media(max-aspect-ratio:1/1) and (min-height:640px){[data-lobby=team] #box{--h:2}}
 @media(max-width:379px){body:not([data-lobby=team]:not(.room)) #jacket{font-size:0;gap:0;padding:0 8px}.pair[data-lobby=team] #third span{display:none}}
 @media(max-height:479px) and (min-aspect-ratio:1/1){[data-lobby=team] #box{max-width:33vw}[data-lobby=team]:not(.cut) #box i{display:none}[data-lobby=team] #box button{min-width:0;padding:0 .5em;font-size:min(14px,1.95vw)}
-  .room #jacket{font-size:0;gap:0;padding:0 8px}.room #nick{width:6.6em}.dressing #poster{--s:min(4.4vw,8.8vh)}.dressing #kits{top:calc(var(--floor) + 5px);font-size:12px}.dressing .grid{margin-top:5px;gap:4px}}
+  .room #jacket{font-size:0;gap:0;padding:0 8px}.room #nick{width:6.6em}.dressing #poster{--s:min(4.4vw,8.8vh)}.dressing #kits{top:calc(var(--floor) + 5px);font-size:12px}.dressing .grid{margin-top:5px;--g:4px}}
 #race{display:none}.team #race{display:grid;gap:4px;position:relative;padding-bottom:22px}
 #race>i{height:9px;border-radius:3px;background:var(--me);transition:width .3s}#bar1{background:var(--foe)!important}
 #us small,#them small{font-size:.85em;font-weight:400;opacity:.75}#ready.on{background:var(--key);color:var(--lilac)}.room #copy{background:var(--key);color:var(--bone)}.online #order{display:none!important}@media(hover:hover){#them button:hover b{background:#4a4458}.room #box :is(#copy,#ready.on):hover{background:#3b3350}}

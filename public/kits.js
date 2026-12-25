@@ -1,4 +1,4 @@
-// What the fencers wear: six colours, each with its own pattern, and twelve countries with the flag on the mask.
+// What the fencers wear: six colours, each with its own pattern, and thirteen countries with the flag on the mask.
 // Patterns are painted inside a clipped part of the body: 'limb' (x runs along it) or 'body' (y up, x forward). Flags are w by h, centred, y down.
 const INK = '#121016', BONE = '#f4f3f8', LILAC = '#b9a5ff', KEY = '#262230';
 const mixHex = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
@@ -28,6 +28,13 @@ const FLAGS = {
   },
   br: (c, w, h) => { box(c, '#12a04a', -w / 2, -h / 2, w, h); poly(c, '#ffdc1f', [[-w * .42, 0], [0, -h * .4], [w * .42, 0], [0, h * .4]]); disc(c, '#22388f', 0, 0, Math.min(w, h) * .21); },
   jp: (c, w, h) => { box(c, BONE, -w / 2, -h / 2, w, h); disc(c, '#c8102e', 0, 0, Math.min(w, h) * .3); },
+  kr: (c, w, h) => { // drawn on a field of 72 by 48. A trigram: three bars, 1 is a whole one, 0 a broken one, from the outside in
+    box(c, BONE, -w / 2, -h / 2, w, h); c.save(); const u = Math.min(w / 72, h / 48); c.scale(u, u);
+    for (const [x, y, bars] of [[-1, -1, '111'], [1, -1, '010'], [-1, 1, '101'], [1, 1, '000']]) {
+      c.save(); c.rotate(Math.atan2(y * 2, x * 3)); [...bars].forEach((b, i) => { const q = 25 - i * 4; if (+b) box(c, INK, q, -6, 2.2, 12); else { box(c, INK, q, -6, 2.2, 5.4); box(c, INK, q, .6, 2.2, 5.4); } }); c.restore();
+    }
+    c.rotate(Math.atan2(2, 3)); disc(c, '#d8263c', 0, 0, 12); c.fillStyle = shade('#1f52b0'); c.beginPath(); c.arc(0, 0, 12, 0, Math.PI); c.arc(-6, 0, 6, Math.PI, 0, true); c.arc(6, 0, 6, Math.PI, 0); c.fill(); c.restore();
+  },
 };
 
 const PATTERNS = {
@@ -66,6 +73,10 @@ const KITS = {
   } }),
   br: kit('Brazil', '#12a04a', { flag: 'br', arms: '#ffdc1f', shin: '#ffdc1f', more: ['#ffdc1f', BONE], pat: onBody(c => { poly(c, '#ffdc1f', [[-34, 54], [1, 110], [36, 54], [1, -2]]); disc(c, '#22388f', 1, 54, 17); }) }),
   jp: kit('Japan', BONE, { flag: 'jp', shoe: '#c8102e', more: ['#c8102e', '#8a80a6'], pat: (c, part) => part === 'limb' ? box(c, '#c8102e', 40, -40, 12, 80) : disc(c, '#c8102e', 2, 66, 25) }),
+  kr: kit('South Korea', '#1f52b0', { flag: 'kr', main: '#d8263c', arms: BONE, legs: BONE, shin: BONE, more: ['#2f6bd8', BONE], pat: (c, part) => { // the wave of the flag, and its bars on the sleeves and socks
+    if (part === 'limb') { box(c, INK, 27, -40, 6, 80); box(c, INK, 37, -40, 6, 38); box(c, INK, 37, 2, 6, 38); return box(c, INK, 47, -40, 6, 80); }
+    c.fillStyle = shade('#d8263c'); c.beginPath(); c.moveTo(-60, 160); c.lineTo(-60, 56); c.lineTo(-33, 56); c.bezierCurveTo(-24, 24, -6, 28, 0, 54); c.bezierCurveTo(6, 80, 24, 84, 33, 52); c.lineTo(60, 52); c.lineTo(60, 160); c.fill();
+  } }),
 };
 const MYSTERY = kit('?', '#4a4458', { main: '#a9a3b8', shoe: '#6d6485', light: '#8a80a6' }); // an opponent not yet known
 
@@ -100,6 +111,7 @@ for (const [id, list] of Object.entries({
   us: [[(x, part) => x === '#2b3f7f' ? BONE : x === BONE && part ? part === 'limb' ? '#c8233a' : '#2b3f7f' : x, { arms: BONE, shin: BONE, shoe: '#2b3f7f' }], [{ '#2b3f7f': '#c8233a', '#c8233a': '#2b3f7f' }]],
   br: [[{ '#12a04a': '#ffdc1f', '#ffdc1f': '#12a04a' }, { arms: '#ffdc1f', shin: BONE }], [{ '#12a04a': '#2748b8', '#22388f': '#12a04a' }, { arms: '#2748b8' }]],
   jp: [[{ [BONE]: '#c8102e', '#c8102e': BONE }]],
+  kr: [[{ '#d8263c': '#1f52b0', '#1f52b0': '#d8263c' }, { main: '#2f6bd8' }], [{ '#d8263c': BONE, [BONE]: '#1f52b0', [INK]: BONE }, { main: BONE }]],
 })) KITS[id].versions = [KITS[id], ...list.map(([swap, o], n) => version(KITS[id], swap, o, n))];
 const COLOURS = Object.keys(KITS).filter(k => !KITS[k].flag), COUNTRIES = Object.keys(KITS).filter(k => KITS[k].flag);
 
