@@ -288,7 +288,7 @@ const honours = (() => {
     get covers() { return show === 'hero' || show === 'rite' && t > T.from + CUT || show === 'stow' && t < STOW || show === 'case' && (calm || t > CUT); }, // nothing of the arena is seen
     tick(dt) {
       if (!show) return; t += dt; if (!hears.sound || !hears.voice) hush(); while (cues.length && cues[0][0] <= t) cues.shift()[1]();
-      if (show === 'wait' && t >= WAIT) calm ? to('hero', 9) : to('rite', T.from);
+      if (show === 'wait' && t >= WAIT && !finale.on) calm ? to('hero', 9) : to('rite', T.from);
       else if (show === 'rite' && t >= light()) to('hero');
       else if (show === 'stow' && t >= STOW && then) { const f = then; then = null; to('shut', CUT); f(); } // the other half of the cut opens on what comes next
       else if (show === 'stow' && t >= STOW + CUT || show === 'shut' && t >= CUT * 2) to(null);

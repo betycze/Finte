@@ -165,16 +165,16 @@ const turn = (() => {
   function folded() { if (folding.change) reopen(); if (folding.next) comeIn(); folding = null; tiles.forEach(a => a.cancel()); tiles = []; document.body.classList.remove('folding'); measure(); }
 
   // ---------- Menu after a match ----------
-  function close(pick) { // pick: straight to the next opponent
+  function close(pick, now = calm) { // pick: straight to the next opponent. now: without the way there
     const arena = { floor, base }, d = ground;
     document.documentElement.classList.remove('flip'); document.querySelectorAll('.lit').forEach(e => e.classList.remove('lit'));
     fencers[0].pose.x += d; fencers[1].pose.x -= d; ground = 0; Object.assign(cam, { tx: 0, tz: 1, want: 1 });
     scene = null; spark = null; burst = null; bits = []; freeze = 0; slowLeft = 0; say('', '');
     poster.on = true; poster.cut = 0; setPhase('start'); $('box').style.transform = '';
-    const old = looks[1]; if (pick === 'cup') { cup.open(); if (!cup.over && !calm && unlikeKit(old, looks[1])) { guest = looks; looks = [looks[0], old]; } } else if (pick) openPick(); else { setLooks(); if (!march && !calm && unlikeKit(old, looks[1])) { guest = looks; looks = [looks[0], old]; } measure(); } // a friend stays until the poster is shut, then he makes room
+    const old = looks[1]; if (pick === 'cup') { cup.open(); if (!cup.over && !now && unlikeKit(old, looks[1])) { guest = looks; looks = [looks[0], old]; } } else if (pick) openPick(); else { setLooks(); if (!march && !now && unlikeKit(old, looks[1])) { guest = looks; looks = [looks[0], old]; } measure(); } // a friend stays until the poster is shut, then he makes room
     Object.assign(duel, { t: 0, by: 1, rest: 0, hit: true });
-    fencers.forEach(f => { f.pin = false; f.wob = 0; f.trail = []; f.q = []; f.tw = calm ? null : { from: { ...f.pose }, to: POSES.guard, t0: 0, dur: SHUT, walk: 16 }; if (calm) f.pose = { ...POSES.guard }; });
-    if (calm) { cam.x = 0; measure(); return; }
+    fencers.forEach(f => { f.pin = false; f.wob = 0; f.trail = []; f.q = []; f.tw = now ? null : { from: { ...f.pose }, to: POSES.guard, t0: 0, dur: SHUT, walk: 16 }; if (now) f.pose = { ...POSES.guard }; });
+    if (now) { cam.x = 0; measure(); return; }
     shut = { t: 0, ...arena }; floor = arena.floor; base = arena.base; poster.cut = 1; poster.mix = 1; document.body.classList.add('cut', 'turning'); logoArt.seek(1); sfx.whoosh();
   }
   function land() { // the halves meet
@@ -208,7 +208,7 @@ const turn = (() => {
       if (!calm) march = { crew: team, from, looks, run: RUN, mix: MIX, t: 0 };
       close();
     },
-    close(pick) { if (!this.on) close(pick); },
+    close(pick, now) { if (!this.on) close(pick, now); },
     skip() { // a tap or a key on the way: be there at once
       if (way) { if ((way > 0) === (p < SWAP)) swap(); done(); }
       else if (shut && !shut.landed) land();

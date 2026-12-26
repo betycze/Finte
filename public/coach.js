@@ -280,5 +280,5 @@ const coach = (() => {
   $('teach').onclick = $('retake').onclick = begin;
   $('straight').onclick = () => { if (turn.on) return; wake(); met = true; keep('finte-tale', '1'); turn.play(); };
   $('hall').onclick = () => { stop(); foe = 0; start(true); };
-  return { ask, novice };
+  return { ask, novice, head };
 })();
